@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Entrar - Secretária digital</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<main class="centro">
+  <p class="marca" style="font-size:1.3rem;margin-bottom:24px"><a href="index.html" style="color:inherit;text-decoration:none">Automatik<b>ai</b></a></p>
+  <div class="cartao">
+    <h1>Entrar no painel</h1>
+    <p class="sub">Use o e-mail e a senha do cadastro.</p>
+    <form id="f" autocomplete="on">
+      <label>E-mail<input id="email" type="email" autocomplete="username" required></label>
+      <label>Senha<input id="senha" type="password" autocomplete="current-password" required minlength="8"></label>
+      <label class="inline" style="margin-top:12px"><input id="lembrar" type="checkbox" checked> Manter conectado neste aparelho</label>
+      <div class="acoes"><button type="submit" id="btn">Entrar</button></div>
+      <p class="msg" id="msg" role="alert"></p>
+    </form>
+  </div>
+  <p class="miudo">Esqueceu a senha? Peça ao responsável pelo negócio ou fale com a Automatikai no WhatsApp (12) 99762-1359.</p>
+  <p class="miudo">Ainda não tem conta? <a href="cadastro.html">Criar com convite</a></p>
+</main>
+<script src="api.js"></script>
+<script>
+$("f").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const btn = $("btn"), msg = $("msg");
+  btn.disabled = true; mostrar(msg, "Entrando…");
+  try {
+    const { status, d } = await postar("sec-entrar", { email: $("email").value.trim(), senha: $("senha").value });
+    if (!d.ok) { mostrar(msg, d.erro || "Não foi possível entrar.", "erro"); return; }
+    guardarToken(d.token, $("lembrar").checked);
+    location.replace("painel.html");
+  } catch (e) { mostrar(msg, e.message, "erro"); }
+  finally { btn.disabled = false; }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Painel - Secretária digital</title>
+<link rel="stylesheet" href="estilo.css">
+<style>
+header{background:#fff;border-bottom:1px solid var(--linha);position:sticky;top:0;z-index:5}
+.topo{max-width:960px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.topo .nome{flex:1;min-width:160px}
+.topo .nome strong{display:block;font-size:1.05rem}
+nav.abas{max-width:960px;margin:0 auto;padding:0 10px;display:flex;gap:2px;overflow-x:auto}
+nav.abas button{background:none;color:var(--suave);border-radius:0;border-bottom:3px solid transparent;padding:10px 12px;white-space:nowrap}
+nav.abas button[aria-selected=true]{color:var(--tinta);border-bottom-color:var(--azul)}
+main{max-width:960px;margin:0 auto;padding:16px 16px 60px}
+.status-robo{display:flex;align-items:center;gap:8px;font-size:.9rem}
+.dia{margin:18px 0 6px;font-weight:700;text-transform:capitalize}
+.ev{display:grid;grid-template-columns:78px 1fr auto;gap:10px;align-items:start;background:#fff;border:1px solid var(--linha);border-radius:10px;padding:10px 12px;margin-bottom:6px}
+.ev.bloq{background:repeating-linear-gradient(135deg,#fff,#fff 8px,#f4f1ea 8px,#f4f1ea 16px)}
+.ev .hora{font-weight:700;font-variant-numeric:tabular-nums}
+.ev .hora small{display:block;font-weight:400;color:var(--suave)}
+.ev .info strong{display:block}
+.ev .info .miudo{white-space:pre-line}
+.vazio{color:var(--suave);padding:18px 0}
+.grade-dias{display:grid;grid-template-columns:90px 1fr;gap:6px 10px;align-items:center;margin-top:8px}
+.grade-dias span{font-size:.88rem;color:var(--suave)}
+.grade-dias input{margin:0}
+dialog{border:1px solid var(--linha);border-radius:14px;max-width:460px;width:calc(100% - 32px);padding:18px}
+dialog::backdrop{background:rgba(20,24,32,.45)}
+.robo-grande{display:flex;align-items:center;gap:16px}
+.robo-grande .chave{width:64px;height:36px}
+.robo-grande .chave span::after{width:30px;height:30px}
+.robo-grande .chave input:checked+span::after{transform:translateX(28px)}
+@media (max-width:560px){.ev{grid-template-columns:64px 1fr}.ev .botoes{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header>
+  <div class="topo">
+    <div class="nome"><span class="marca">Automatik<b>ai</b></span><strong id="h-negocio">Carregando…</strong></div>
+    <select id="sel-negocio" class="esconde" style="width:auto" aria-label="Negócio"></select>
+    <label class="status-robo" style="margin:0"><span class="chave"><input type="checkbox" id="robo-topo" aria-label="Secretária respondendo"><span></span></span><span id="robo-txt">…</span></label>
+    <button class="sec peq" id="sair">Sair</button>
+  </div>
+  <nav class="abas" role="tablist">
+    <button role="tab" data-aba="agenda" aria-selected="true">Agenda</button>
+    <button role="tab" data-aba="servicos" id="aba-servicos">Serviços</button>
+    <button role="tab" data-aba="equipe" id="aba-equipe">Equipe e horários</button>
+    <button role="tab" data-aba="negocio" class="so-dono">Negócio</button>
+    <button role="tab" data-aba="secretaria" class="so-dono">Secretária</button>
+    <button role="tab" data-aba="acessos">Acessos</button>
+  </nav>
+</header>
+<main>
+  <p class="msg" id="msg-geral" role="alert"></p>
+
+  <!-- AGENDA -->
+  <section id="s-agenda">
+    <div class="cartao">
+      <div class="linha">
+        <label>De<input type="date" id="ag-de"></label>
+        <label>Até<input type="date" id="ag-ate"></label>
+        <label>Profissional<select id="ag-prof"><option value="">Todos</option></select></label>
+        <div class="fixo"><button id="ag-hoje" class="sec">Hoje</button> <button id="ag-semana" class="sec">7 dias</button></div>
+      </div>
+    </div>
+    <div id="ag-lista"><p class="vazio">Carregando…</p></div>
+    <div class="cartao" style="margin-top:18px">
+      <h2>Bloquear horário</h2>
+      <p class="sub">A secretária não marca nada no período bloqueado. Para folga o dia todo, deixe as horas vazias.</p>
+      <div class="linha">
+        <label>Profissional<select id="bl-prof"></select></label>
+        <label>Dia<input type="date" id="bl-data"></label>
+        <label>Das<input type="time" id="bl-ini"></label>
+        <label>Até<input type="time" id="bl-fim"></label>
+      </div>
+      <label>Motivo (opcional)<input id="bl-motivo" maxlength="120" placeholder="Ex.: curso, médico"></label>
+      <div class="acoes"><button id="bl-btn">Bloquear</button></div>
+      <p class="msg" id="bl-msg"></p>
+    </div>
+  </section>
+
+  <!-- SERVIÇOS -->
+  <section id="s-servicos" class="esconde">
+    <div class="cartao">
+      <h2 id="sv-titulo">Novo serviço</h2>
+      <input type="hidden" id="sv-id">
+      <div class="linha">
+        <label style="flex:2 1 220px">Nome<input id="sv-nome" maxlength="80"></label>
+        <label>Duração (min)<input id="sv-dur" inputmode="numeric"></label>
+        <label>Preço (R$)<input id="sv-preco" inputmode="decimal" placeholder="Vazio = a combinar"></label>
+      </div>
+      <div class="linha">
+        <label class="so-pet">Porte<select id="sv-porte"><option value="">Qualquer</option><option value="pequeno">Pequeno</option><option value="medio">Médio</option><option value="grande">Grande</option><option value="gigante">Gigante</option></select></label>
+        <label>Retorno sugerido (dias)<input id="sv-ret" inputmode="numeric" placeholder="Ex.: 20 para corte"></label>
+      </div>
+      <label>Quem faz (nenhum marcado = todos)</label><div id="sv-profs" class="acoes" style="margin-top:4px"></div>
+      <div class="acoes"><button id="sv-salvar">Salvar serviço</button><button class="sec" id="sv-limpar">Limpar</button></div>
+      <p class="msg" id="sv-msg"></p>
+    </div>
+    <div class="cartao"><table><thead><tr><th>Serviço</th><th>Duração</th><th>Preço</th><th></th></tr></thead><tbody id="sv-lista"></tbody></table></div>
+  </section>
+
+  <!-- EQUIPE -->
+  <section id="s-equipe" class="esconde">
+    <div id="eq-lista"></div>
+    <div class="cartao" id="eq-form">
+      <h2 id="eq-titulo">Adicionar profissional</h2>
+      <input type="hidden" id="eq-id">
+      <div class="linha">
+        <label>Nome<input id="eq-nome" maxlength="120"></label>
+        <label>Especialidade ou função<input id="eq-esp" maxlength="120"></label>
+      </div>
+      <div class="linha so-clinica">
+        <label>Cobra consulta?<select id="eq-cobra"><option value="true">Sim, particular</option><option value="false">Não (avaliação gratuita)</option></select></label>
+        <label>Valor (R$)<input id="eq-valor" inputmode="decimal" placeholder="Vazio = valor padrão"></label>
+      </div>
+      <label>Feriados<select id="eq-feriados"><option value="">Igual ao negócio</option><option value="true">Atende nos feriados</option><option value="false">Não atende nos feriados</option></select></label>
+      <p class="miudo" style="margin-top:10px">Horários no formato 09:00-12:00. Dois turnos: 08:00-12:00, 14:00-18:00. Vazio = não atende.</p>
+      <div class="grade-dias" id="eq-dias"></div>
+      <div class="acoes"><button id="eq-salvar">Salvar profissional</button><button class="sec" id="eq-limpar">Limpar</button></div>
+      <p class="msg" id="eq-msg"></p>
+    </div>
+    <div class="cartao">
+      <h2>Próximos feriados</h2>
+      <p class="sub">Escolha quem atende em cada feriado. Sem escolha, vale a regra do profissional ou do negócio.</p>
+      <div id="fer-lista"></div>
+    </div>
+  </section>
+
+  <!-- NEGÓCIO -->
+  <section id="s-negocio" class="esconde">
+    <div class="cartao">
+      <h2>Dados do negócio</h2>
+      <label>Nome<input id="ng-nome" maxlength="120"></label>
+      <label>Endereço<input id="ng-endereco"></label>
+      <label>Horário de funcionamento (como fala para o cliente)<input id="ng-horario"></label>
+      <label>Outros contatos<input id="ng-contatos"></label>
+      <label class="so-clinica">Convênios aceitos<input id="ng-convenios"></label>
+      <label>Valores e formas de pagamento<textarea id="ng-pagamento"></textarea></label>
+      <div class="linha">
+        <label id="ng-l-dur">Grade dos horários (min)<select id="ng-dur"><option>10</option><option>15</option><option>20</option><option>30</option><option>40</option><option>45</option><option>60</option><option>90</option><option>120</option></select></label>
+        <label>Feriados (regra do negócio)<select id="ng-feriados"><option value="">Fecha nos feriados</option><option value="true">Abre nos feriados</option></select></label>
+      </div>
+      <label class="inline nao-clinica" style="margin-top:14px"><input type="checkbox" id="ng-pix"> Cobrar por Pix antes do atendimento (a secretária pede CPF e manda o Pix)</label>
+      <label class="so-pet">Leva e traz (vazio = não faz)<input id="ng-leva"></label>
+      <label>Lembretes antes do horário<select id="ng-lembretes"><option value="[24,1]">1 dia antes e 1 hora antes</option><option value="[24]">Só 1 dia antes</option><option value="[2]">Só 2 horas antes</option><option value="[]">Não mandar lembrete</option></select></label>
+      <div class="acoes"><button id="ng-salvar">Salvar</button></div>
+      <p class="msg" id="ng-msg"></p>
+    </div>
+  </section>
+
+  <!-- SECRETÁRIA -->
+  <section id="s-secretaria" class="esconde">
+    <div class="cartao">
+      <div class="robo-grande">
+        <span class="chave"><input type="checkbox" id="robo" aria-label="Secretária respondendo"><span></span></span>
+        <div><h2 style="margin:0" id="robo-titulo"></h2><p class="sub" style="margin:0" id="robo-sub"></p></div>
+      </div>
+    </div>
+    <div class="cartao">
+      <h2>Atendente</h2>
+      <label>Nome da atendente<input id="sc-nome" maxlength="40"></label>
+      <label>Regras extras (a atendente segue sempre)<textarea id="sc-extras" style="min-height:130px" placeholder="Ex.: crianças só com responsável; não atendemos encaixe; avisar que tem estacionamento"></textarea></label>
+      <div class="acoes"><button id="sc-salvar">Salvar</button></div>
+      <p class="msg" id="sc-msg"></p>
+    </div>
+    <div class="cartao">
+      <h2>WhatsApp</h2>
+      <p id="sc-whats"></p>
+    </div>
+  </section>
+
+  <!-- ACESSOS -->
+  <section id="s-acessos" class="esconde">
+    <div class="cartao so-dono">
+      <h2>Quem acessa o painel</h2>
+      <table><thead><tr><th>Nome</th><th>E-mail</th><th>Acesso</th><th></th></tr></thead><tbody id="us-lista"></tbody></table>
+      <h3 style="margin-top:18px">Dar acesso a alguém</h3>
+      <div class="linha">
+        <label>Nome<input id="us-nome"></label>
+        <label>E-mail<input id="us-email" type="email" autocomplete="off"></label>
+      </div>
+      <div class="linha">
+        <label>Senha provisória<input id="us-senha" type="text" autocomplete="off" placeholder="Mínimo 8 caracteres"></label>
+        <label>Acesso<select id="us-papel"><option value="equipe">Recepção (agenda e bloqueios)</option><option value="dono">Responsável (tudo)</option></select></label>
+      </div>
+      <div class="acoes"><button id="us-criar">Dar acesso</button></div>
+      <p class="msg" id="us-msg"></p>
+    </div>
+    <div class="cartao">
+      <h2>Trocar minha senha</h2>
+      <div class="linha">
+        <label>Senha atual<input id="pw-atual" type="password" autocomplete="current-password"></label>
+        <label>Nova senha<input id="pw-nova" type="password" autocomplete="new-password"></label>
+      </div>
+      <div class="acoes"><button id="pw-btn">Trocar senha</button></div>
+      <p class="msg" id="pw-msg"></p>
+    </div>
+  </section>
+</main>
+
+<dialog id="dlg-desmarcar">
+  <h2>Desmarcar horário</h2>
+  <p id="dm-info" class="sub"></p>
+  <label>Mensagem para o cliente (vazio = mensagem padrão)<textarea id="dm-msg" placeholder="Olá! Precisamos desmarcar o seu horário… Responda para marcarmos outro."></textarea></label>
+  <div class="acoes"><button class="perigo" id="dm-sim">Desmarcar e avisar</button><button class="sec" id="dm-nao">Voltar</button></div>
+  <p class="msg" id="dm-msg-st"></p>
+</dialog>
+
+<script src="api.js"></script>
+<script>
+if (!pegarToken()) location.replace("entrar.html");
+const DIAS = ["segunda", "terça", "quarta", "quinta", "sexta", "sabado", "domingo"];
+const NOMES_DIA = { segunda: "Segunda", "terça": "Terça", quarta: "Quarta", quinta: "Quinta", sexta: "Sexta", sabado: "Sábado", domingo: "Domingo" };
+let D = null, DONO = false;
+const tipo = () => (D && D.negocio.tipo) || "clinica";
+const ePet = () => ["petshop", "veterinaria"].includes(tipo());
+const hojeISO = (soma = 0) => { const d = new Date(); d.setDate(d.getDate() + soma); return d.toLocaleDateString("sv-SE"); };
+const brData = iso => { const [a, m, d] = String(iso).slice(0, 10).split("-"); return d + "/" + m + "/" + a; };
+const hm = iso => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+const num = s => { const t = String(s || "").replace(/[^\d,.]/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", "."); return t === "" ? "" : Number(t); };
+
+// ---------- Abas ----------
+document.querySelectorAll("nav.abas button").forEach(b => b.addEventListener("click", () => abrirAba(b.dataset.aba)));
+function abrirAba(nome) {
+  document.querySelectorAll("nav.abas button").forEach(b => b.setAttribute("aria-selected", b.dataset.aba === nome));
+  document.querySelectorAll("main > section").forEach(s => s.classList.toggle("esconde", s.id !== "s-" + nome));
+  try { sessionStorage.setItem("sec_aba", nome); } catch (e) {}
+  if (nome === "agenda") carregarAgenda();
+}
+
+// ---------- Carregar ----------
+async function carregar() {
+  try {
+    D = await api("carregar");
+  } catch (e) {
+    if (/Escolha um negócio/.test(e.message)) return escolherNegocio();
+    mostrar($("msg-geral"), e.message, "erro"); return;
+  }
+  DONO = ["dono", "admin"].includes(D.eu.papel);
+  const n = D.negocio;
+  $("h-negocio").textContent = n.nome;
+  document.title = n.nome + " - Painel";
+  document.querySelectorAll(".so-dono").forEach(e => e.classList.toggle("esconde", !DONO));
+  document.querySelectorAll(".so-clinica").forEach(e => e.classList.toggle("esconde", tipo() !== "clinica"));
+  document.querySelectorAll(".nao-clinica").forEach(e => e.classList.toggle("esconde", tipo() === "clinica"));
+  document.querySelectorAll(".so-pet").forEach(e => e.classList.toggle("esconde", !ePet()));
+  $("aba-servicos").classList.toggle("esconde", tipo() === "clinica" || !DONO);
+  $("aba-equipe").classList.toggle("esconde", !DONO);
+  $("ng-l-dur").firstChild.textContent = tipo() === "clinica" ? "Duração da consulta (min)" : "Grade dos horários (min)";
+  desenharRobo(); desenharProfsSelects(); desenharServicos(); desenharEquipe(); desenharFeriados(); preencherNegocio(); preencherSecretaria(); desenharUsuarios();
+}
+async function escolherNegocio() {
+  const r = await postar("sec-api", { token: pegarToken(), acao: "negocios", dados: {} });
+  const lista = (r.d && r.d.negocios) || [];
+  const s = $("sel-negocio"); s.classList.remove("esconde");
+  s.innerHTML = '<option value="">Escolha o negócio</option>' + lista.map(n => '<option value="' + n.id + '">' + esc(n.nome) + ' (' + esc(n.tipo) + ')</option>').join("");
+  s.onchange = () => { CLINICA_ADMIN = s.value; try { sessionStorage.setItem("sec_admin_cli", s.value); } catch (e) {} if (s.value) { carregar().then(() => abrirAba(sessionStorage.getItem("sec_aba") || "agenda")); } };
+  try { const salvo = sessionStorage.getItem("sec_admin_cli"); if (salvo && lista.some(n => String(n.id) === salvo)) { s.value = salvo; s.onchange(); return; } } catch (e) {}
+  $("h-negocio").textContent = "Administração";
+}
+
+// ---------- Robô ----------
+function desenharRobo() {
+  const on = !!D.negocio.robo_ativo;
+  $("robo-topo").checked = on; $("robo").checked = on;
+  $("robo-txt").textContent = on ? "Secretária respondendo" : "Secretária pausada";
+  $("robo-titulo").textContent = on ? "A secretária está respondendo" : "A secretária está pausada";
+  $("robo-sub").textContent = on ? "Desligue para a sua equipe responder sozinha pelo WhatsApp." : "As mensagens continuam chegando no WhatsApp para a equipe responder. Ligue quando quiser que ela volte.";
+}
+async function trocarRobo(ligado) {
+  try { const r = await api("robo", { ligado }); D.negocio.robo_ativo = r.robo_ativo; desenharRobo(); }
+  catch (e) { mostrar($("msg-geral"), e.message, "erro"); desenharRobo(); }
+}
+$("robo-topo").addEventListener("change", e => trocarRobo(e.target.checked));
+$("robo").addEventListener("change", e => trocarRobo(e.target.checked));
+
+// ---------- Agenda ----------
+let agTimer = null;
+function desenharProfsSelects() {
+  const ativos = D.profissionais.filter(p => p.ativo && p.tem_agenda);
+  const ops = ativos.map(p => '<option value="' + p.id + '">' + esc(p.nome) + '</option>').join("");
+  $("ag-prof").innerHTML = '<option value="">Todos</option>' + ops;
+  $("bl-prof").innerHTML = ops;
+  $("sv-profs").innerHTML = D.profissionais.filter(p => p.ativo).map(p => '<label class="inline" style="margin:0"><input type="checkbox" value="' + p.id + '"> ' + esc(p.nome) + '</label>').join("");
+}
+async function carregarAgenda() {
+  if (!D) return;
+  const lista = $("ag-lista"); lista.innerHTML = '<p class="vazio">Carregando…</p>';
+  try {
+    const r = await api("agenda_listar", { de: $("ag-de").value, ate: $("ag-ate").value, profissional_id: $("ag-prof").value });
+    const evs = r.eventos || [];
+    if (!evs.length) { lista.innerHTML = '<p class="vazio">Nenhum horário marcado nesse período.</p>'; return; }
+    let html = "", diaAtual = "";
+    for (const e of evs) {
+      const dia = String(e.inicio).slice(0, 10);
+      if (dia !== diaAtual) { diaAtual = dia; html += '<div class="dia">' + new Date(dia + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit" }) + '</div>'; }
+      const hora = e.dia_todo ? "Dia todo" : hm(e.inicio) + "<small>até " + hm(e.fim) + "</small>";
+      const tags = (e.bloqueio ? '<span class="etiqueta ambar">Bloqueio</span> ' : "") + (e.confirmado ? '<span class="etiqueta verde">Confirmado</span> ' : "");
+      const tel = e.telefone ? '<a href="https://wa.me/' + esc(e.telefone.replace(/\D/g, "")) + '" target="_blank" rel="noopener">' + esc(e.telefone) + '</a>' : "";
+      const desc = e.bloqueio ? "" : esc(e.descricao.replace(e.telefone, "").replace(/\n{2,}/g, "\n").trim());
+      const botoes = e.bloqueio
+        ? '<button class="sec peq" data-liberar=\'' + esc(JSON.stringify({ p: e.profissional_id, i: e.inicio, f: e.fim, t: e.dia_todo })) + '\'>Liberar</button>'
+        : '<button class="perigo peq" data-desmarcar="' + esc(e.id) + '" data-agenda="' + esc(e.id_agenda) + '" data-info="' + esc(e.titulo + " - " + new Date(e.inicio).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })) + '">Desmarcar</button>';
+      html += '<div class="ev' + (e.bloqueio ? " bloq" : "") + '"><div class="hora">' + hora + '</div><div class="info"><strong>' + esc(e.titulo.replace("[CONFIRMADO]", "").trim()) + '</strong>' + tags +
+        '<div class="miudo">' + esc(e.profissional) + (tel ? " · " + tel : "") + '</div>' + (desc ? '<div class="miudo">' + desc + '</div>' : "") + '</div><div class="botoes">' + botoes + '</div></div>';
+    }
+    lista.innerHTML = html;
+  } catch (e) { lista.innerHTML = '<p class="msg erro">' + esc(e.message) + '</p>'; }
+}
+["ag-de", "ag-ate", "ag-prof"].forEach(id => $(id).addEventListener("change", () => { if ($("ag-ate").value < $("ag-de").value) $("ag-ate").value = $("ag-de").value; carregarAgenda(); }));
+$("ag-hoje").onclick = () => { $("ag-de").value = hojeISO(); $("ag-ate").value = hojeISO(); carregarAgenda(); };
+$("ag-semana").onclick = () => { $("ag-de").value = hojeISO(); $("ag-ate").value = hojeISO(6); carregarAgenda(); };
+$("ag-lista").addEventListener("click", async ev => {
+  const b = ev.target.closest("button"); if (!b) return;
+  if (b.dataset.desmarcar) {
+    const dlg = $("dlg-desmarcar"); dlg.dataset.id = b.dataset.desmarcar; dlg.dataset.agenda = b.dataset.agenda;
+    $("dm-info").textContent = b.dataset.info; $("dm-msg").value = ""; mostrar($("dm-msg-st"), ""); dlg.showModal();
+  }
+  if (b.dataset.liberar) {
+    const x = JSON.parse(b.dataset.liberar); b.disabled = true;
+    try {
+      const di = String(x.i).slice(0, 10);
+      const r = await api("agenda_desbloquear", { profissional_id: x.p, data: brData(di), hora_inicio: x.t ? "" : hm(x.i), hora_fim: x.t ? "" : hm(x.f) });
+      mostrar($("msg-geral"), r.msg || "Horário liberado.", "ok"); carregarAgenda();
+    } catch (e) { mostrar($("msg-geral"), e.message, "erro"); b.disabled = false; }
+  }
+});
+$("dm-nao").onclick = () => $("dlg-desmarcar").close();
+$("dm-sim").onclick = async () => {
+  const dlg = $("dlg-desmarcar"), st = $("dm-msg-st"); $("dm-sim").disabled = true; mostrar(st, "Desmarcando…");
+  try {
+    const r = await api("agenda_cancelar", { id_evento: dlg.dataset.id, id_agenda: dlg.dataset.agenda, mensagem: $("dm-msg").value.trim() });
+    dlg.close(); mostrar($("msg-geral"), r.msg, r.aviso ? "erro" : "ok"); carregarAgenda();
+  } catch (e) { mostrar(st, e.message, "erro"); }
+  finally { $("dm-sim").disabled = false; }
+};
+$("bl-btn").onclick = async () => {
+  const st = $("bl-msg"); if (!$("bl-data").value) { mostrar(st, "Escolha o dia.", "erro"); return; }
+  if (!!$("bl-ini").value !== !!$("bl-fim").value) { mostrar(st, "Preencha as duas horas ou deixe as duas vazias.", "erro"); return; }
+  $("bl-btn").disabled = true; mostrar(st, "Bloqueando…");
+  try {
+    const r = await api("agenda_bloquear", { profissional_id: $("bl-prof").value, data: brData($("bl-data").value), hora_inicio: $("bl-ini").value, hora_fim: $("bl-fim").value, motivo: $("bl-motivo").value.trim() });
+    mostrar(st, r.msg || "Bloqueado.", "ok"); carregarAgenda();
+  } catch (e) { mostrar(st, e.message, "erro"); }
+  finally { $("bl-btn").disabled = false; }
+};
+
+// ---------- Serviços ----------
+function desenharServicos() {
+  $("sv-lista").innerHTML = D.servicos.length ? D.servicos.map(s => '<tr><td><strong>' + esc(s.nome) + '</strong>' + (s.porte ? ' <span class="etiqueta">' + esc(s.porte) + '</span>' : "") +
+    (s.profissional_ids && s.profissional_ids.length ? '<div class="miudo">' + esc(D.profissionais.filter(p => s.profissional_ids.includes(p.id)).map(p => p.nome).join(", ")) + '</div>' : "") +
+    '</td><td>' + s.duracao + ' min</td><td>' + reais(s.preco) + '</td><td style="white-space:nowrap"><button class="sec peq" data-editar="' + s.id + '">Editar</button> <button class="perigo peq" data-apagar="' + s.id + '">Apagar</button></td></tr>').join("")
+    : '<tr><td colspan="4" class="vazio">Nenhum serviço ainda. A secretária precisa dos serviços para marcar horários.</td></tr>';
+}
+function limparServico() { ["sv-id", "sv-nome", "sv-dur", "sv-preco", "sv-ret"].forEach(i => $(i).value = ""); $("sv-porte").value = ""; $("sv-profs").querySelectorAll("input").forEach(i => i.checked = false); $("sv-titulo").textContent = "Novo serviço"; }
+$("sv-limpar").onclick = limparServico;
+$("sv-lista").addEventListener("click", async ev => {
+  const b = ev.target.closest("button"); if (!b) return;
+  if (b.dataset.editar) {
+    const s = D.servicos.find(x => String(x.id) === b.dataset.editar);
+    $("sv-id").value = s.id; $("sv-nome").value = s.nome; $("sv-dur").value = s.duracao; $("sv-preco").value = s.preco ?? ""; $("sv-porte").value = s.porte || ""; $("sv-ret").value = s.retorno_dias || "";
+    $("sv-profs").querySelectorAll("input").forEach(i => i.checked = (s.profissional_ids || []).includes(Number(i.value)));
+    $("sv-titulo").textContent = "Editar serviço"; $("sv-nome").focus();
+  }
+  if (b.dataset.apagar && confirm("Apagar este serviço? A secretária para de oferecer.")) {
+    try { await api("servico_apagar", { id: b.dataset.apagar }); await carregar(); } catch (e) { mostrar($("sv-msg"), e.message, "erro"); }
+  }
+});
+$("sv-salvar").onclick = async () => {
+  const st = $("sv-msg"); $("sv-salvar").disabled = true;
+  try {
+    await api("servico_salvar", { id: $("sv-id").value, nome: $("sv-nome").value, duracao: $("sv-dur").value.trim(), preco: num($("sv-preco").value), porte: $("sv-porte").value, retorno_dias: $("sv-ret").value.trim(),
+      profissional_ids: [...$("sv-profs").querySelectorAll("input:checked")].map(i => Number(i.value)) });
+    mostrar(st, "Serviço salvo.", "ok"); limparServico(); await carregar();
+  } catch (e) { mostrar(st, e.message, "erro"); }
+  finally { $("sv-salvar").disabled = false; }
+};
+
+// ---------- Equipe ----------
+$("eq-dias").innerHTML = DIAS.map(d => '<span>' + NOMES_DIA[d] + '</span><input data-dia="' + d + '" placeholder="' + (d === "sabado" || d === "domingo" ? "" : "09:00-12:00, 13:00-18:00") + '">').join("");
+function desenharEquipe() {
+  $("eq-lista").innerHTML = D.profissionais.map(p => {
+    const porDia = {}; for (const h of p.horarios) (porDia[h.dia] = porDia[h.dia] || []).push(h.inicio + "-" + h.fim);
+    const resumo = DIAS.filter(d => porDia[d]).map(d => NOMES_DIA[d].slice(0, 3) + " " + porDia[d].join(", ")).join(" · ") || "sem horários";
+    return '<div class="cartao"><div class="linha" style="align-items:center"><div><h3 style="margin:0">' + esc(p.nome) + ' ' + (p.ativo ? "" : '<span class="etiqueta vermelha">Inativo</span>') + (p.tem_agenda ? "" : ' <span class="etiqueta ambar">Sem agenda</span>') + '</h3>' +
+      '<div class="miudo">' + esc(p.especialidade || "") + (tipo() === "clinica" ? " · " + (p.gera_cobranca ? "consulta " + reais(p.valor_consulta) : "avaliação gratuita") : "") + '</div><div class="miudo">' + esc(resumo) + '</div></div>' +
+      '<div class="fixo"><button class="sec peq" data-editar="' + p.id + '">Editar</button> <button class="sec peq" data-ativo="' + p.id + '" data-v="' + (!p.ativo) + '">' + (p.ativo ? "Desativar" : "Reativar") + '</button></div></div></div>';
+  }).join("");
+}
+function limparEquipe() { ["eq-id", "eq-nome", "eq-esp", "eq-valor"].forEach(i => $(i).value = ""); $("eq-cobra").value = "true"; $("eq-feriados").value = ""; $("eq-dias").querySelectorAll("input").forEach(i => i.value = ""); $("eq-titulo").textContent = "Adicionar profissional"; }
+$("eq-limpar").onclick = limparEquipe;
+$("eq-lista").addEventListener("click", async ev => {
+  const b = ev.target.closest("button"); if (!b) return;
+  if (b.dataset.editar) {
+    const p = D.profissionais.find(x => String(x.id) === b.dataset.editar);
+    $("eq-id").value = p.id; $("eq-nome").value = p.nome; $("eq-esp").value = p.especialidade || ""; $("eq-cobra").value = String(!!p.gera_cobranca); $("eq-valor").value = p.valor_consulta ?? "";
+    $("eq-feriados").value = p.atende_feriados == null ? "" : String(p.atende_feriados);
+    $("eq-dias").querySelectorAll("input").forEach(i => i.value = p.horarios.filter(h => h.dia === i.dataset.dia).map(h => h.inicio + "-" + h.fim).join(", "));
+    $("eq-titulo").textContent = "Editar " + p.nome; $("eq-form").scrollIntoView({ behavior: "smooth" });
+  }
+  if (b.dataset.ativo) {
+    if (b.dataset.v === "false" && !confirm("Desativar este profissional? A secretária para de marcar com ele. Os horários já marcados continuam na agenda.")) return;
+    try { await api("profissional_ativo", { id: b.dataset.ativo, ativo: b.dataset.v === "true" }); await carregar(); } catch (e) { mostrar($("eq-msg"), e.message, "erro"); }
+  }
+});
+$("eq-salvar").onclick = async () => {
+  const st = $("eq-msg"), horarios = [];
+  for (const i of $("eq-dias").querySelectorAll("input")) {
+    for (const f of i.value.split(",").map(x => x.trim()).filter(Boolean)) {
+      const m = /^(\d{1,2}):?(\d{2})?\s*(?:-|a|às|as)\s*(\d{1,2}):?(\d{2})?$/i.exec(f.replace(/h/gi, ":").replace(/:\s/g, ":"));
+      if (!m) { mostrar(st, "Horário inválido em " + NOMES_DIA[i.dataset.dia] + ": " + f + ". Use 09:00-12:00.", "erro"); return; }
+      const p2 = n => String(n).padStart(2, "0");
+      horarios.push({ dia: i.dataset.dia, inicio: p2(m[1]) + ":" + (m[2] || "00"), fim: p2(m[3]) + ":" + (m[4] || "00") });
+    }
+  }
+  $("eq-salvar").disabled = true; mostrar(st, $("eq-id").value ? "Salvando…" : "Salvando e criando a agenda…");
+  try {
+    const dados = { id: $("eq-id").value, nome: $("eq-nome").value, especialidade: $("eq-esp").value, horarios };
+    if (tipo() === "clinica") { dados.gera_cobranca = $("eq-cobra").value === "true"; dados.valor_consulta = num($("eq-valor").value); }
+    if ($("eq-feriados").value !== "" || $("eq-id").value) dados.atende_feriados = $("eq-feriados").value === "" ? null : $("eq-feriados").value === "true";
+    const r = await api("profissional_salvar", dados);
+    mostrar(st, r.msg || "Profissional salvo.", r.aviso ? "erro" : "ok"); limparEquipe(); await carregar();
+  } catch (e) { mostrar(st, e.message, "erro"); }
+  finally { $("eq-salvar").disabled = false; }
+};
+function desenharFeriados() {
+  const ativos = D.profissionais.filter(p => p.ativo);
+  if (!D.feriados.length) { $("fer-lista").innerHTML = '<p class="vazio">Nenhum feriado nos próximos meses.</p>'; return; }
+  $("fer-lista").innerHTML = '<table><thead><tr><th>Feriado</th>' + ativos.map(p => '<th>' + esc(p.nome) + '</th>').join("") + '</tr></thead><tbody>' +
+    D.feriados.map(f => '<tr><td><strong>' + brData(f.data) + '</strong><div class="miudo">' + esc(f.nome) + '</div></td>' + ativos.map(p => {
+      const ex = D.excecoes_feriado.find(x => x.profissional_id === p.id && String(x.data).slice(0, 10) === String(f.data).slice(0, 10));
+      const v = ex ? String(ex.atende) : "";
+      return '<td><select data-fer="' + esc(String(f.data).slice(0, 10)) + '" data-p="' + p.id + '" aria-label="' + esc(p.nome) + ' em ' + brData(f.data) + '"><option value=""' + (v === "" ? " selected" : "") + '>Padrão</option><option value="true"' + (v === "true" ? " selected" : "") + '>Atende</option><option value="false"' + (v === "false" ? " selected" : "") + '>Folga</option></select></td>';
+    }).join("") + '</tr>').join("") + '</tbody></table>';
+}
+$("fer-lista").addEventListener("change", async ev => {
+  const s = ev.target.closest("select"); if (!s) return;
+  try { await api("feriado_profissional", { profissional_id: s.dataset.p, data: s.dataset.fer, atende: s.value }); mostrar($("msg-geral"), "Feriado atualizado.", "ok"); }
+  catch (e) { mostrar($("msg-geral"), e.message, "erro"); }
+});
+
+// ---------- Negócio ----------
+function preencherNegocio() {
+  const n = D.negocio;
+  $("ng-nome").value = n.nome || ""; $("ng-endereco").value = n.endereco || ""; $("ng-horario").value = n.horario_texto || ""; $("ng-contatos").value = n.contatos || "";
+  $("ng-convenios").value = n.convenios || ""; $("ng-pagamento").value = n.regras_cobranca || ""; $("ng-dur").value = String(n.duracao || 30);
+  $("ng-feriados").value = n.atende_feriados ? "true" : ""; $("ng-pix").checked = !!n.cobranca_antecipada; $("ng-leva").value = n.leva_e_traz || "";
+  const lb = JSON.stringify(n.lembretes || [24, 1]); $("ng-lembretes").value = [...$("ng-lembretes").options].some(o => o.value === lb) ? lb : "[24,1]";
+}
+$("ng-salvar").onclick = async () => {
+  const st = $("ng-msg"); $("ng-salvar").disabled = true;
+  try {
+    const dados = { nome: $("ng-nome").value, endereco: $("ng-endereco").value, horario_texto: $("ng-horario").value, contatos: $("ng-contatos").value, regras_cobranca: $("ng-pagamento").value,
+      duracao: $("ng-dur").value, atende_feriados: $("ng-feriados").value === "true", lembretes: JSON.parse($("ng-lembretes").value) };
+    if (tipo() === "clinica") dados.convenios = $("ng-convenios").value; else dados.cobranca_antecipada = $("ng-pix").checked;
+    if (ePet()) dados.leva_e_traz = $("ng-leva").value;
+    await api("negocio_salvar", dados); mostrar(st, "Salvo. A secretária já usa os dados novos.", "ok"); await carregar();
+  } catch (e) { mostrar(st, e.message, "erro"); }
+  finally { $("ng-salvar").disabled = false; }
+};
+
+// ---------- Secretária ----------
+function preencherSecretaria() {
+  const n = D.negocio;
+  $("sc-nome").value = n.nome_secretaria || ""; $("sc-extras").value = n.info_extra || "";
+  $("sc-whats").innerHTML = n.whatsapp_conectado ? '<span class="etiqueta verde">Conectado</span> ' + esc(n.whatsapp_numero || "") : '<span class="etiqueta ambar">Aguardando conexão</span> A Automatikai está conectando o WhatsApp ' + esc(n.whatsapp_numero || "") + '. Você recebe um aviso quando a secretária começar a responder.';
+}
+$("sc-salvar").onclick = async () => {
+  const st = $("sc-msg"); $("sc-salvar").disabled = true;
+  try { await api("negocio_salvar", { nome_secretaria: $("sc-nome").value, info_extra: $("sc-extras").value }); mostrar(st, "Salvo.", "ok"); await carregar(); }
+  catch (e) { mostrar(st, e.message, "erro"); }
+  finally { $("sc-salvar").disabled = false; }
+};
+
+// ---------- Acessos ----------
+function desenharUsuarios() {
+  $("us-lista").innerHTML = (D.usuarios || []).filter(u => u.ativo).map(u => '<tr><td>' + esc(u.nome || "") + '</td><td>' + esc(u.email) + '</td><td>' + (u.papel === "dono" ? "Responsável" : "Recepção") + '</td><td>' +
+    (u.email === D.eu.email ? '<span class="miudo">você</span>' : '<button class="perigo peq" data-remover="' + u.id + '">Remover</button>') + '</td></tr>').join("");
+}
+$("us-lista").addEventListener("click", async ev => {
+  const b = ev.target.closest("button[data-remover]"); if (!b || !confirm("Remover o acesso desta pessoa?")) return;
+  try { await api("usuario_remover", { id: b.dataset.remover }); await carregar(); } catch (e) { mostrar($("us-msg"), e.message, "erro"); }
+});
+$("us-criar").onclick = async () => {
+  const st = $("us-msg"); $("us-criar").disabled = true;
+  try {
+    await api("usuario_criar", { nome: $("us-nome").value, email: $("us-email").value, senha: $("us-senha").value, papel: $("us-papel").value });
+    mostrar(st, "Acesso criado. Passe o e-mail e a senha provisória para a pessoa; ela pode trocar a senha aqui em Acessos.", "ok");
+    ["us-nome", "us-email", "us-senha"].forEach(i => $(i).value = ""); await carregar();
+  } catch (e) { mostrar(st, e.message, "erro"); }
+  finally { $("us-criar").disabled = false; }
+};
+$("pw-btn").onclick = async () => {
+  const st = $("pw-msg");
+  try { await api("senha", { atual: $("pw-atual").value, nova: $("pw-nova").value }); mostrar(st, "Senha trocada.", "ok"); $("pw-atual").value = ""; $("pw-nova").value = ""; }
+  catch (e) { mostrar(st, e.message, "erro"); }
+};
+$("sair").onclick = async () => { try { await api("sair"); } catch (e) {} apagarToken(); location.replace("entrar.html"); };
+
+// ---------- Início ----------
+$("ag-de").value = hojeISO(); $("ag-ate").value = hojeISO(6); $("bl-data").value = hojeISO();
+carregar().then(() => { if (D) abrirAba((() => { try { return sessionStorage.getItem("sec_aba"); } catch (e) { return null; } })() || "agenda"); });
+</script>
+</body>
+</html>

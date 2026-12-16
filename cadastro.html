@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Criar conta - Secretária digital</title>
+<link rel="stylesheet" href="estilo.css">
+<style>
+main{max-width:720px;margin:0 auto;padding:28px 16px 60px}
+.tipos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px}
+.tipos label{margin:0;border:1px solid var(--linha);border-radius:10px;padding:12px;background:#fff;color:var(--tinta);cursor:pointer;display:flex;gap:8px;align-items:center;font-size:.95rem}
+.tipos label:has(input:checked){border-color:var(--azul);background:var(--azul-claro)}
+.item{border:1px solid var(--linha);border-radius:10px;padding:12px;margin-top:10px;background:#fcfbf8}
+.dias{display:grid;grid-template-columns:90px 1fr;gap:6px 10px;align-items:center;margin-top:8px}
+.dias span{font-size:.88rem;color:var(--suave)}
+.dias input{margin:0}
+</style>
+</head>
+<body>
+<main>
+  <p class="marca" style="font-size:1.3rem;margin-bottom:18px"><a href="index.html" style="color:inherit;text-decoration:none">Automatik<b>ai</b></a></p>
+  <h1>Criar conta da secretária digital</h1>
+  <p class="sub">Leva uns 10 minutos. Tudo pode ser mudado depois no painel.</p>
+
+  <form id="f" novalidate>
+    <div class="cartao">
+      <h2>Tipo de negócio</h2>
+      <div class="tipos" id="tipos">
+        <label><input type="radio" name="tipo" value="clinica" checked> Clínica ou consultório</label>
+        <label><input type="radio" name="tipo" value="barbearia"> Barbearia</label>
+        <label><input type="radio" name="tipo" value="salao"> Salão ou estética</label>
+        <label><input type="radio" name="tipo" value="petshop"> Pet shop</label>
+        <label><input type="radio" name="tipo" value="veterinaria"> Clínica veterinária</label>
+      </div>
+      <label>Código de convite<input id="convite" required autocomplete="off" placeholder="Recebido da Automatikai"></label>
+    </div>
+
+    <div class="cartao">
+      <h2>Dados do negócio</h2>
+      <label>Nome do negócio<input id="nome" required maxlength="120"></label>
+      <label>Nome da atendente virtual<input id="secretaria" required maxlength="40" placeholder="Ex.: Júlia"></label>
+      <label>Endereço<input id="endereco" required></label>
+      <label>Horário de funcionamento (como você fala para o cliente)<input id="horario" required placeholder="Ex.: segunda a sexta, 9h às 19h; sábado 9h às 13h"></label>
+      <label>Outros contatos (telefone, Instagram, site)<input id="contatos"></label>
+      <div class="linha">
+        <label>WhatsApp do negócio<input id="whatsapp" required inputmode="tel" placeholder="(67) 99999-9999"></label>
+        <label id="l-duracao">Duração da consulta<select id="duracao"><option>15</option><option>20</option><option selected>30</option><option>40</option><option>45</option><option>60</option></select></label>
+      </div>
+      <p class="miudo" id="dica-duracao"></p>
+      <div class="linha">
+        <label>Responsável<input id="responsavel" required></label>
+        <label>WhatsApp do responsável<input id="whats_resp" required inputmode="tel"></label>
+      </div>
+      <label>Gmail para ver as agendas no Google Agenda (opcional)<input id="email" type="email" placeholder="voce@gmail.com"></label>
+    </div>
+
+    <div class="cartao" id="bloco-clinica">
+      <h2>Convênios e valores</h2>
+      <label>Convênios aceitos<input id="convenios" placeholder="Ex.: Unimed, Bradesco Saúde (deixe vazio se não atende)"></label>
+      <label>Valor padrão da consulta particular (R$)<input id="valor" inputmode="decimal" placeholder="Ex.: 200"></label>
+    </div>
+
+    <div class="cartao">
+      <h2>Pagamento</h2>
+      <label>Como o cliente paga<input id="pagamento" placeholder="Ex.: Pix, dinheiro ou cartão, no local"></label>
+      <label class="inline" style="margin-top:12px"><input type="checkbox" id="cobranca"> <span id="t-cobranca">Cobrar a consulta por Pix antes do atendimento</span></label>
+      <div id="bloco-leva" class="esconde">
+        <label>Leva e traz (deixe vazio se não faz)<input id="leva_e_traz" placeholder="Ex.: buscamos e levamos até 5 km por R$ 10"></label>
+      </div>
+    </div>
+
+    <div class="cartao" id="bloco-servicos">
+      <h2>Serviços</h2>
+      <p class="sub">A secretária usa a duração para reservar o tempo certo na agenda e o preço para responder o cliente.</p>
+      <div id="servicos"></div>
+      <div class="acoes"><button type="button" class="sec peq" id="add-serv">Adicionar serviço</button></div>
+    </div>
+
+    <div class="cartao">
+      <h2 id="t-profs">Profissionais</h2>
+      <p class="sub">Cada profissional ganha uma agenda própria. Horários no formato 09:00-12:00. Para dois turnos, separe com vírgula: 08:00-12:00, 14:00-18:00. Deixe vazio o dia em que não atende.</p>
+      <div id="profs"></div>
+      <div class="acoes"><button type="button" class="sec peq" id="add-prof">Adicionar profissional</button></div>
+    </div>
+
+    <div class="cartao">
+      <h2>Regras extras (opcional)</h2>
+      <label>Algo que a atendente precisa saber<textarea id="extras" placeholder="Ex.: chegar 10 minutos antes; não atendemos crianças menores de 2 anos"></textarea></label>
+    </div>
+
+    <div class="cartao">
+      <h2>Acesso ao painel</h2>
+      <div class="linha">
+        <label>Seu e-mail<input id="acesso_email" type="email" required autocomplete="username"></label>
+        <label>Crie uma senha<input id="acesso_senha" type="password" required minlength="8" autocomplete="new-password" placeholder="Pelo menos 8 caracteres"></label>
+      </div>
+      <input id="site" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
+      <p class="miudo" style="margin-top:12px">Ao criar a conta você concorda com os <a href="https://automatikai.cloud/termos.html" target="_blank" rel="noopener">termos</a> e a <a href="https://automatikai.cloud/privacidade.html" target="_blank" rel="noopener">política de privacidade</a>.</p>
+      <div class="acoes"><button type="submit" id="btn">Criar conta</button></div>
+      <p class="msg" id="msg" role="alert"></p>
+    </div>
+  </form>
+
+  <div class="cartao esconde" id="pronto">
+    <h1>Cadastro recebido</h1>
+    <p>As agendas foram criadas. A Automatikai vai conectar o WhatsApp do seu negócio e avisar quando a atendente começar a responder.</p>
+    <p>Enquanto isso, você já pode entrar no painel e conferir serviços, horários e equipe.</p>
+    <div class="acoes"><a href="entrar.html"><button type="button">Entrar no painel</button></a></div>
+  </div>
+</main>
+<script src="api.js"></script>
+<script>
+const DIAS = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"];
+const tipo = () => document.querySelector("input[name=tipo]:checked").value;
+const ePet = () => ["petshop", "veterinaria"].includes(tipo());
+
+function addProf() {
+  const d = document.createElement("div"); d.className = "item";
+  d.innerHTML = '<div class="linha"><label>Nome<input class="p-nome" maxlength="120"></label><label>Especialidade ou função<input class="p-esp" maxlength="120"></label></div>' +
+    '<div class="linha so-clinica"><label>Cobra consulta?<select class="p-cobra"><option value="sim">Sim, particular</option><option value="nao">Não (avaliação gratuita)</option></select></label><label>Valor (R$)<input class="p-valor" inputmode="decimal" placeholder="Vazio = valor padrão"></label></div>' +
+    '<div class="dias">' + DIAS.map((n, i) => '<span>' + n + '</span><input class="p-dia" data-i="' + i + '" placeholder="' + (i < 5 ? "09:00-12:00, 13:00-18:00" : "") + '">').join("") + '</div>' +
+    '<div class="acoes"><button type="button" class="perigo peq">Remover</button></div>';
+  d.querySelector("button").onclick = () => d.remove();
+  $("profs").appendChild(d); ajustar();
+}
+function addServ() {
+  const d = document.createElement("div"); d.className = "item";
+  d.innerHTML = '<div class="linha"><label style="flex:2 1 200px">Serviço<input class="s-nome" maxlength="80" placeholder="Ex.: Corte"></label><label>Duração (min)<input class="s-dur" inputmode="numeric" placeholder="30"></label><label>Preço (R$)<input class="s-preco" inputmode="decimal" placeholder="35"></label>' +
+    '<label class="so-pet">Porte<select class="s-porte"><option value="">Qualquer</option><option value="pequeno">Pequeno</option><option value="medio">Médio</option><option value="grande">Grande</option><option value="gigante">Gigante</option></select></label>' +
+    '<div class="fixo"><button type="button" class="perigo peq" aria-label="Remover serviço">Remover</button></div></div>';
+  d.querySelector("button").onclick = () => d.remove();
+  $("servicos").appendChild(d); ajustar();
+}
+function ajustar() {
+  const t = tipo(), clin = t === "clinica";
+  $("bloco-clinica").classList.toggle("esconde", !clin);
+  $("bloco-servicos").classList.toggle("esconde", clin);
+  $("bloco-leva").classList.toggle("esconde", !ePet());
+  document.querySelectorAll(".so-clinica").forEach(e => e.classList.toggle("esconde", !clin));
+  document.querySelectorAll(".so-pet").forEach(e => e.classList.toggle("esconde", !ePet()));
+  $("l-duracao").firstChild.textContent = clin ? "Duração da consulta" : "Grade dos horários (min)";
+  $("dica-duracao").textContent = clin ? "" : "Os horários começam a cada tantos minutos (ex.: 30 = 9h, 9h30, 10h). Cada serviço usa a sua própria duração.";
+  $("t-cobranca").textContent = clin ? "Cobrar a consulta por Pix antes do atendimento" : "Cobrar o serviço por Pix antes do atendimento (pede CPF do cliente)";
+  $("t-profs").textContent = { clinica: "Profissionais", barbearia: "Barbeiros", salao: "Profissionais", petshop: "Profissionais (banho e tosa)", veterinaria: "Veterinários" }[t];
+  if (!clin && !$("servicos").children.length) addServ();
+}
+$("tipos").addEventListener("change", ajustar);
+$("add-prof").onclick = addProf; $("add-serv").onclick = addServ;
+addProf(); ajustar();
+
+$("f").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const msg = $("msg"), btn = $("btn"), v = id => $(id).value.trim();
+  const pros = [...document.querySelectorAll("#profs .item")].map(d => ({
+    nome: d.querySelector(".p-nome").value.trim(), esp: d.querySelector(".p-esp").value.trim(),
+    cobra: d.querySelector(".p-cobra").value, valor: d.querySelector(".p-valor").value.trim(),
+    dias: [...d.querySelectorAll(".p-dia")].map(i => i.value.replace(/\s+/g, " ").trim())
+  }));
+  const servicos = tipo() === "clinica" ? [] : [...document.querySelectorAll("#servicos .item")].map(d => ({
+    nome: d.querySelector(".s-nome").value.trim(), duracao: d.querySelector(".s-dur").value.trim(),
+    preco: d.querySelector(".s-preco").value.trim(), porte: ePet() ? d.querySelector(".s-porte").value : ""
+  }));
+  const corpo = { tipo: tipo(), convite: v("convite"), nome: v("nome"), secretaria: v("secretaria"), endereco: v("endereco"), horario: v("horario"),
+    contatos: v("contatos"), whatsapp: v("whatsapp"), duracao: v("duracao"), responsavel: v("responsavel"), whats_resp: v("whats_resp"), email: v("email"),
+    convenios: v("convenios"), valor: v("valor"), pagamento: v("pagamento"), cobranca: $("cobranca").checked ? "sim" : "nao", leva_e_traz: v("leva_e_traz"),
+    extras: v("extras"), pros, servicos, acesso_email: v("acesso_email"), acesso_senha: $("acesso_senha").value, site: $("site").value, lembretes: "[24,1]" };
+  if (corpo.acesso_senha.length < 8) { mostrar(msg, "A senha precisa ter pelo menos 8 caracteres.", "erro"); return; }
+  btn.disabled = true; mostrar(msg, "Criando a conta e as agendas… pode levar até 1 minuto.");
+  try {
+    const { d } = await postar("cadastro-clinica", corpo);
+    if (!d.ok) { mostrar(msg, d.erro || "Não foi possível concluir o cadastro.", "erro"); return; }
+    $("f").classList.add("esconde"); $("pronto").classList.remove("esconde"); scrollTo(0, 0);
+  } catch (e) { mostrar(msg, e.message, "erro"); }
+  finally { btn.disabled = false; }
+});
+</script>
+</body>
+</html>
