@@ -52,7 +52,8 @@ main{max-width:720px;margin:0 auto;padding:28px 16px 60px}
         <label>Responsável<input id="responsavel" required></label>
         <label>WhatsApp do responsável<input id="whats_resp" required inputmode="tel"></label>
       </div>
-      <label>Gmail para ver as agendas no Google Agenda (opcional)<input id="email" type="email" placeholder="voce@gmail.com"></label>
+      <label>Gmail do responsável<input id="email" type="email" required placeholder="voce@gmail.com"></label>
+      <p class="miudo">Precisa ser @gmail.com: é com ele que você vê as agendas no Google Agenda e a pasta de arquivos no Google Drive.</p>
     </div>
 
     <div class="cartao" id="bloco-clinica">
@@ -165,6 +166,7 @@ $("f").addEventListener("submit", async ev => {
     contatos: v("contatos"), whatsapp: v("whatsapp"), duracao: v("duracao"), responsavel: v("responsavel"), whats_resp: v("whats_resp"), email: v("email"),
     convenios: v("convenios"), valor: v("valor"), pagamento: v("pagamento"), cobranca: $("cobranca").checked ? "sim" : "nao", leva_e_traz: v("leva_e_traz"),
     extras: v("extras"), pros, servicos, acesso_email: v("acesso_email"), acesso_senha: $("acesso_senha").value, site: $("site").value, lembretes: "[24,1]" };
+  if (!/^[^@\s]+@(gmail|googlemail)\.com$/i.test(corpo.email)) { mostrar(msg, "Use um e-mail @gmail.com no campo Gmail do responsável.", "erro"); return; }
   if (corpo.acesso_senha.length < 8) { mostrar(msg, "A senha precisa ter pelo menos 8 caracteres.", "erro"); return; }
   btn.disabled = true; mostrar(msg, "Criando a conta e as agendas… pode levar até 1 minuto.");
   try {
