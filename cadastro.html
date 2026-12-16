@@ -149,6 +149,9 @@ function ajustar() {
 $("tipos").addEventListener("change", ajustar);
 $("add-prof").onclick = addProf; $("add-serv").onclick = addServ;
 addProf(); ajustar();
+// link de convite: ?c=CODIGO (ou ?convite=CODIGO) já preenche o código
+const codConvite = new URLSearchParams(location.search).get("c") || new URLSearchParams(location.search).get("convite");
+if (codConvite) $("convite").value = codConvite.trim();
 
 $("f").addEventListener("submit", async ev => {
   ev.preventDefault();
