@@ -51,6 +51,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
     <button role="tab" data-aba="negocio" class="so-dono">Negócio</button>
     <button role="tab" data-aba="secretaria" class="so-dono">Secretária</button>
     <button role="tab" data-aba="acessos">Acessos</button>
+    <button role="tab" data-aba="convites" id="aba-convites" class="esconde">Convites</button>
   </nav>
 </header>
 <main>
@@ -200,6 +201,25 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
       <p class="msg" id="pw-msg"></p>
     </div>
   </section>
+
+  <!-- CONVITES (só admin) -->
+  <section id="s-convites" class="esconde">
+    <div class="cartao">
+      <h2>Convidar um negócio</h2>
+      <p class="sub">Cada convite libera um cadastro. Gere o link e mande para o dono do negócio.</p>
+      <label>Para quem é (só você vê)<input id="cv-obs" maxlength="200" placeholder="Ex.: Barbearia do Zé, centro"></label>
+      <div class="acoes"><button id="cv-criar">Gerar convite</button></div>
+      <div id="cv-novo" class="esconde">
+        <label>Link do convite<input id="cv-link" readonly></label>
+        <div class="acoes"><button class="sec" id="cv-copiar">Copiar link</button><button class="sec" id="cv-whats">Enviar pelo WhatsApp</button></div>
+      </div>
+      <p class="msg" id="cv-msg" role="alert"></p>
+    </div>
+    <div class="cartao">
+      <h2>Convites gerados</h2>
+      <table><thead><tr><th>Código</th><th>Para quem</th><th>Criado em</th><th>Situação</th><th></th></tr></thead><tbody id="cv-lista"></tbody></table>
+    </div>
+  </section>
 </main>
 
 <dialog id="dlg-desmarcar">
@@ -230,6 +250,7 @@ function abrirAba(nome) {
   document.querySelectorAll("main > section").forEach(s => s.classList.toggle("esconde", s.id !== "s-" + nome));
   try { sessionStorage.setItem("sec_aba", nome); } catch (e) {}
   if (nome === "agenda") carregarAgenda();
+  if (nome === "convites") carregarConvites();
 }
 
 // ---------- Carregar ----------
@@ -241,6 +262,7 @@ async function carregar() {
     mostrar($("msg-geral"), e.message, "erro"); return;
   }
   DONO = ["dono", "admin"].includes(D.eu.papel);
+  if (D.eu.papel === "admin") $("aba-convites").classList.remove("esconde");
   const n = D.negocio;
   $("h-negocio").textContent = n.nome;
   document.title = n.nome + " - Painel";
@@ -257,11 +279,58 @@ async function escolherNegocio() {
   const r = await postar("sec-api", { token: pegarToken(), acao: "negocios", dados: {} });
   const lista = (r.d && r.d.negocios) || [];
   const s = $("sel-negocio"); s.classList.remove("esconde");
+  $("aba-convites").classList.remove("esconde");
   s.innerHTML = '<option value="">Escolha o negócio</option>' + lista.map(n => '<option value="' + n.id + '">' + esc(n.nome) + ' (' + esc(n.tipo) + ')</option>').join("");
   s.onchange = () => { CLINICA_ADMIN = s.value; try { sessionStorage.setItem("sec_admin_cli", s.value); } catch (e) {} if (s.value) { carregar().then(() => abrirAba(sessionStorage.getItem("sec_aba") || "agenda")); } };
   try { const salvo = sessionStorage.getItem("sec_admin_cli"); if (salvo && lista.some(n => String(n.id) === salvo)) { s.value = salvo; s.onchange(); return; } } catch (e) {}
   $("h-negocio").textContent = "Administração";
 }
+
+// ---------- Convites (admin) ----------
+const LINK_CADASTRO = "https://secretaria.automatikai.cloud/cadastro.html?c=";
+async function copiar(texto, onde) {
+  try { await navigator.clipboard.writeText(texto); mostrar(onde, "Link copiado.", "ok"); }
+  catch (e) { mostrar(onde, "Não deu para copiar sozinho. Selecione o link e copie: " + texto, "erro"); }
+}
+function abrirWhats(link) {
+  const txt = "Olá! Segue o link para cadastrar o seu negócio na secretária digital da Automatikai: " + link;
+  window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank", "noopener");
+}
+async function carregarConvites() {
+  try {
+    const r = await api("convites");
+    const linhas = (r.convites || []).map(c => {
+      const livre = c.usos_restantes > 0, cancelado = /^\[cancelado\]/.test(c.observacao || "");
+      const obs = (c.observacao || "").replace(/^\[cancelado\]\s*/, "");
+      const sit = livre ? "Disponível" : (cancelado ? "Cancelado" : "Usado");
+      const botoes = livre ? '<button class="sec peq" data-copiar="' + esc(c.codigo) + '">Copiar link</button> <button class="perigo peq" data-cancelar="' + esc(c.codigo) + '">Cancelar</button>' : "";
+      return "<tr><td><code>" + esc(c.codigo) + "</code></td><td>" + esc(obs) + "</td><td>" + (c.criado_em ? brData(c.criado_em) : "") + "</td><td>" + sit + "</td><td>" + botoes + "</td></tr>";
+    });
+    $("cv-lista").innerHTML = linhas.join("") || '<tr><td colspan="5" class="vazio">Nenhum convite ainda.</td></tr>';
+  } catch (e) { mostrar($("cv-msg"), e.message, "erro"); }
+}
+$("cv-criar").addEventListener("click", async () => {
+  const b = $("cv-criar"); b.disabled = true;
+  try {
+    const r = await api("convite_criar", { observacao: $("cv-obs").value });
+    $("cv-link").value = LINK_CADASTRO + r.codigo;
+    $("cv-novo").classList.remove("esconde"); $("cv-obs").value = "";
+    mostrar($("cv-msg"), "Convite " + r.codigo + " gerado.", "ok");
+    carregarConvites();
+  } catch (e) { mostrar($("cv-msg"), e.message, "erro"); }
+  finally { b.disabled = false; }
+});
+$("cv-copiar").addEventListener("click", () => copiar($("cv-link").value, $("cv-msg")));
+$("cv-whats").addEventListener("click", () => abrirWhats($("cv-link").value));
+$("cv-lista").addEventListener("click", async ev => {
+  const cp = ev.target.closest("[data-copiar]"), cn = ev.target.closest("[data-cancelar]");
+  if (cp) copiar(LINK_CADASTRO + cp.dataset.copiar, $("cv-msg"));
+  if (cn) {
+    if (!confirm("Cancelar o convite " + cn.dataset.cancelar + "? O link para de funcionar.")) return;
+    try { await api("convite_cancelar", { codigo: cn.dataset.cancelar }); mostrar($("cv-msg"), "Convite cancelado.", "ok"); carregarConvites(); }
+    catch (e) { mostrar($("cv-msg"), e.message, "erro"); }
+  }
+});
 
 // ---------- Robô ----------
 function desenharRobo() {
