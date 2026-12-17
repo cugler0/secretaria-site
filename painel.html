@@ -133,6 +133,17 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
 
   <!-- NEGÓCIO -->
   <section id="s-negocio" class="esconde">
+    <div class="cartao esconde" id="at-cartao">
+      <h2>Ativação do negócio</h2>
+      <p class="sub" id="at-status"></p>
+      <ul id="at-lista" style="list-style:none;padding:0;margin:8px 0"></ul>
+      <div class="linha">
+        <label>Número da caixa do WhatsApp no Chatwoot<input id="at-inbox" inputmode="numeric" placeholder="Ex.: 7"></label>
+      </div>
+      <p class="miudo">No Chatwoot da conta <span id="at-conta"></span>, abra Configurações → Caixas de entrada → a caixa do WhatsApp: o número fica no fim do endereço da página.</p>
+      <div class="acoes"><button class="sec" id="at-salvar-inbox">Salvar caixa</button><button id="at-ativar">Ativar negócio</button><button class="perigo" id="at-desativar">Desativar negócio</button></div>
+      <p class="msg" id="at-msg" role="alert"></p>
+    </div>
     <div class="cartao">
       <h2>Dados do negócio</h2>
       <label>Nome<input id="ng-nome" maxlength="120"></label>
@@ -262,7 +273,7 @@ async function carregar() {
     mostrar($("msg-geral"), e.message, "erro"); return;
   }
   DONO = ["dono", "admin"].includes(D.eu.papel);
-  if (D.eu.papel === "admin") $("aba-convites").classList.remove("esconde");
+  if (D.eu.papel === "admin") { $("aba-convites").classList.remove("esconde"); carregarAtivacao(); }
   const n = D.negocio;
   $("h-negocio").textContent = n.nome;
   document.title = n.nome + " - Painel";
@@ -280,7 +291,7 @@ async function escolherNegocio() {
   const lista = (r.d && r.d.negocios) || [];
   const s = $("sel-negocio"); s.classList.remove("esconde");
   $("aba-convites").classList.remove("esconde");
-  s.innerHTML = '<option value="">Escolha o negócio</option>' + lista.map(n => '<option value="' + n.id + '">' + esc(n.nome) + ' (' + esc(n.tipo) + ')</option>').join("");
+  s.innerHTML = '<option value="">Escolha o negócio</option>' + lista.map(n => '<option value="' + n.id + '">' + esc(n.nome) + ' (' + esc(n.tipo) + (n.ativo ? '' : ', inativo') + ')</option>').join("");
   s.onchange = () => { CLINICA_ADMIN = s.value; try { sessionStorage.setItem("sec_admin_cli", s.value); } catch (e) {} if (s.value) { carregar().then(() => abrirAba(sessionStorage.getItem("sec_aba") || "agenda")); } };
   try { const salvo = sessionStorage.getItem("sec_admin_cli"); if (salvo && lista.some(n => String(n.id) === salvo)) { s.value = salvo; s.onchange(); return; } } catch (e) {}
   $("h-negocio").textContent = "Administração";
@@ -331,6 +342,27 @@ $("cv-lista").addEventListener("click", async ev => {
     catch (e) { mostrar($("cv-msg"), e.message, "erro"); }
   }
 });
+
+// ---------- Ativação (admin) ----------
+function desenharAtivacao(a) {
+  $("at-cartao").classList.remove("esconde");
+  $("at-status").textContent = a.ativo ? "Ativo: a secretária atende este negócio (se o botão da secretária estiver ligado)." : "Inativo: a secretária não responde ninguém deste negócio.";
+  $("at-lista").innerHTML = (a.checklist || []).map(i => "<li>" + (i.ok ? "✅ " : "❌ ") + esc(i.item) + "</li>").join("");
+  $("at-inbox").value = a.id_inbox == null ? "" : a.id_inbox;
+  $("at-conta").textContent = a.id_conta == null ? "(sem conta)" : a.id_conta;
+  $("at-ativar").classList.toggle("esconde", !!a.ativo);
+  $("at-desativar").classList.toggle("esconde", !a.ativo);
+}
+async function carregarAtivacao() {
+  try { desenharAtivacao(await api("ativacao")); } catch (e) { mostrar($("at-msg"), e.message, "erro"); }
+}
+async function salvarAtivacao(dados, ok) {
+  try { const a = await api("ativacao_salvar", dados); desenharAtivacao(a); D.negocio.ativo = a.ativo; mostrar($("at-msg"), ok, "ok"); }
+  catch (e) { mostrar($("at-msg"), e.message, "erro"); }
+}
+$("at-salvar-inbox").addEventListener("click", () => salvarAtivacao({ inbox_id: $("at-inbox").value.trim() }, "Caixa salva."));
+$("at-ativar").addEventListener("click", () => salvarAtivacao({ ativo: true }, "Negócio ativado."));
+$("at-desativar").addEventListener("click", () => { if (confirm("Desativar este negócio? A secretária para de responder todos os clientes dele.")) salvarAtivacao({ ativo: false }, "Negócio desativado."); });
 
 // ---------- Robô ----------
 function desenharRobo() {
