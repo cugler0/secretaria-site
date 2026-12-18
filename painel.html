@@ -453,6 +453,17 @@ function desenharProfsSelects() {
   $("bl-prof").innerHTML = ops;
   $("sv-profs").innerHTML = D.profissionais.filter(p => p.ativo).map(p => '<label class="inline" style="margin:0"><input type="checkbox" value="' + p.id + '"> ' + esc(p.nome) + '</label>').join("");
 }
+// Pet pronto: abre o WhatsApp do celular com a mensagem pronta (quem envia é a pessoa, não a API)
+function linkPronto(e) {
+  const nomeNeg = (D && D.negocio.nome) || "";
+  const art = /^(sal[aã]o|pet ?shop|pet|espa[cç]o|studio|est[uú]dio|consult[oó]rio|centro|instituto|hospital)\b/i.test(nomeNeg) ? "no" : "na";
+  const desc = String(e.descricao || "");
+  const cliente = ((desc.match(/Cliente:\s*([^\n,]+)/) || [])[1] || "").trim().split(/\s+/)[0] || "";
+  const pet = ((desc.match(/Pet:\s*([^,\n]+)/) || [])[1] || "").trim();
+  const texto = "Olá" + (cliente ? ", " + cliente : "") + "! O atendimento " + (pet ? "de " + pet : "do seu pet") + " aqui " + art + " " + nomeNeg + " terminou e já dá para vir buscar. 🐾\n\nQualquer dúvida, é só responder esta mensagem.";
+  let d = String(e.telefone).replace(/\D/g, ""); if (d.length <= 11) d = "55" + d;
+  return "https://wa.me/" + d + "?text=" + encodeURIComponent(texto);
+}
 async function carregarAgenda() {
   if (!D) return;
   const lista = $("ag-lista"); lista.innerHTML = '<p class="vazio">Carregando…</p>';
@@ -470,7 +481,7 @@ async function carregarAgenda() {
       const desc = e.bloqueio ? "" : esc(e.descricao.replace(e.telefone, "").replace(/\n{2,}/g, "\n").trim());
       const botoes = e.bloqueio
         ? '<button class="sec peq" data-liberar=\'' + esc(JSON.stringify({ p: e.profissional_id, i: e.inicio, f: e.fim, t: e.dia_todo })) + '\'>Liberar</button>'
-        : '<button class="perigo peq" data-desmarcar="' + esc(e.id) + '" data-agenda="' + esc(e.id_agenda) + '" data-info="' + esc(e.titulo + " - " + new Date(e.inicio).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })) + '">Desmarcar</button>';
+        : ((ePet() && e.telefone) ? '<button class="sec peq" data-pronto="' + esc(linkPronto(e)) + '">Avisar que está pronto</button> ' : "") + '<button class="perigo peq" data-desmarcar="' + esc(e.id) + '" data-agenda="' + esc(e.id_agenda) + '" data-info="' + esc(e.titulo + " - " + new Date(e.inicio).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })) + '">Desmarcar</button>';
       html += '<div class="ev' + (e.bloqueio ? " bloq" : "") + '"><div class="hora">' + hora + '</div><div class="info"><strong>' + esc(e.titulo.replace("[CONFIRMADO]", "").trim()) + '</strong>' + tags +
         '<div class="miudo">' + esc(e.profissional) + (tel ? " · " + tel : "") + '</div>' + (desc ? '<div class="miudo">' + desc + '</div>' : "") + '</div><div class="botoes">' + botoes + '</div></div>';
     }
@@ -482,6 +493,7 @@ $("ag-hoje").onclick = () => { $("ag-de").value = hojeISO(); $("ag-ate").value =
 $("ag-semana").onclick = () => { $("ag-de").value = hojeISO(); $("ag-ate").value = hojeISO(6); carregarAgenda(); };
 $("ag-lista").addEventListener("click", async ev => {
   const b = ev.target.closest("button"); if (!b) return;
+  if (b.dataset.pronto) { window.open(b.dataset.pronto, "_blank", "noopener"); return; }
   if (b.dataset.desmarcar) {
     const dlg = $("dlg-desmarcar"); dlg.dataset.id = b.dataset.desmarcar; dlg.dataset.agenda = b.dataset.agenda;
     $("dm-info").textContent = b.dataset.info; $("dm-msg").value = ""; mostrar($("dm-msg-st"), ""); dlg.showModal();
