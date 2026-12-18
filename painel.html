@@ -47,6 +47,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
   </div>
   <nav class="abas" role="tablist">
     <button role="tab" data-aba="agenda" aria-selected="true">Agenda</button>
+    <button role="tab" data-aba="retorno">Retorno</button>
     <button role="tab" data-aba="servicos" id="aba-servicos">Serviços</button>
     <button role="tab" data-aba="equipe" id="aba-equipe">Equipe e horários</button>
     <button role="tab" data-aba="negocio" class="so-dono">Negócio</button>
@@ -82,6 +83,22 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
       <div class="acoes"><button id="bl-btn">Bloquear</button></div>
       <p class="msg" id="bl-msg"></p>
     </div>
+  </section>
+
+  <!-- RETORNO -->
+  <section id="s-retorno" class="esconde">
+    <div class="cartao">
+      <h2>Clientes para retorno</h2>
+      <p class="sub">Quem já passou do prazo de voltar e não tem horário marcado. O botão abre o WhatsApp com a mensagem pronta e quem envia é você, pelo celular. Não tem custo.</p>
+      <p class="sub"><strong>Para o WhatsApp não bloquear o número:</strong> chame no máximo 5 clientes por hora, um de cada vez. Depois do 5º contato o painel trava até completar 1 hora. O mesmo cliente só pode ser chamado de novo depois de 30 dias.</p>
+      <div class="linha so-dono">
+        <label>Prazo de retorno padrão (dias)<input type="number" id="rt-dias" min="30" max="730" step="1"></label>
+        <div class="acoes"><button class="sec" id="rt-salvar">Salvar prazo</button></div>
+      </div>
+      <p class="sub so-dono">Serviços com prazo de retorno próprio usam o prazo deles.</p>
+      <p class="msg" id="rt-msg" role="status" aria-live="polite"></p>
+    </div>
+    <div id="rt-lista"><p class="vazio">Carregando…</p></div>
   </section>
 
   <!-- SERVIÇOS -->
@@ -267,6 +284,7 @@ function abrirAba(nome) {
   document.querySelectorAll("main > section").forEach(s => s.classList.toggle("esconde", s.id !== "s-" + nome));
   try { sessionStorage.setItem("sec_aba", nome); } catch (e) {}
   if (nome === "agenda") carregarAgenda();
+  if (nome === "retorno") carregarRetorno();
   if (nome === "convites") carregarConvites();
 }
 
@@ -650,6 +668,71 @@ $("pw-btn").onclick = async () => {
   catch (e) { mostrar(st, e.message, "erro"); }
 };
 $("sair").onclick = async () => { try { await api("sair"); } catch (e) {} apagarToken(); location.replace("entrar.html"); };
+
+
+// ---------- Retorno (chamar pelo WhatsApp do celular) ----------
+let RT = null, rtTimer = null;
+const rtHora = x => { const d = new Date(x); return isNaN(d) ? "" : d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }); };
+const rtTel = t => { const d = String(t || "").replace(/\D/g, ""); return d.length >= 10 ? "(" + d.slice(-11, -9) + ") " + d.slice(-9, -4) + "-" + d.slice(-4) : d; };
+const rtDataBR = iso => { const p = String(iso || "").slice(0, 10).split("-"); return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : ""; };
+function rtTempo(iso) {
+  const dias = Math.max(1, Math.round((Date.now() - new Date(iso + "T12:00:00").getTime()) / 86400000));
+  if (dias < 60) return dias + " dias";
+  const m = Math.round(dias / 30.4);
+  return m >= 24 ? Math.round(m / 12) + " anos" : m + " meses";
+}
+function rtMensagem(c) {
+  const nomeNeg = (RT && RT.clinica_nome) || (D && D.negocio.nome) || "";
+  const art = /^(sal[aã]o|pet ?shop|pet|espa[cç]o|studio|est[uú]dio|consult[oó]rio|centro|instituto|hospital)\b/i.test(nomeNeg) ? "do" : "da";
+  const primeiro = String(c.titulo || "").trim().split(/\s+/)[0] || "";
+  const nome = /^[A-Za-zÀ-ÿ]{2,}$/.test(primeiro) && !ePet() ? ", " + primeiro.charAt(0).toUpperCase() + primeiro.slice(1).toLowerCase() : "";
+  const sv = c.servico ? " (" + c.servico + ")" : "";
+  const corpo = ePet()
+    ? "Já faz " + rtTempo(c.ultimo) + " desde o último atendimento do seu pet por aqui" + sv + ". Quer agendar o próximo? É só responder esta mensagem que a gente encontra um horário."
+    : "Já faz " + rtTempo(c.ultimo) + " desde o seu último atendimento" + sv + " e chegou a hora do seu retorno. Quer que a gente veja um horário para você? É só responder esta mensagem.";
+  return "Olá" + nome + "! Aqui é " + art + " " + nomeNeg + ". " + corpo + "\n\nSe não quiser receber este tipo de lembrete, é só avisar.";
+}
+async function carregarRetorno() {
+  if (!D) return;
+  const lista = $("rt-lista"); lista.innerHTML = '<p class="vazio">Carregando…</p>';
+  try { RT = await api("retorno_listar"); desenharRetorno(); }
+  catch (e) { lista.innerHTML = ""; mostrar($("rt-msg"), e.message, "erro"); }
+}
+function desenharRetorno() {
+  const lista = $("rt-lista"); const cs = (RT && RT.clientes) || [];
+  if (DONO) $("rt-dias").value = RT.retorno_dias_padrao || 180;
+  const travado = Number(RT.usados_hora) >= Number(RT.limite);
+  if (!$("rt-msg").textContent || /contato|liberado/i.test($("rt-msg").textContent))
+    mostrar($("rt-msg"), travado ? "Você já chamou " + RT.limite + " clientes na última hora. Próximo contato liberado às " + rtHora(RT.liberado_em) + "." : "Contatos nesta hora: " + Number(RT.usados_hora) + " de " + RT.limite + ".", travado ? "erro" : "");
+  if (!cs.length) { lista.innerHTML = '<p class="vazio">Ninguém para retorno agora. Aparece aqui quem passou do prazo de retorno e não tem horário marcado.</p>'; return; }
+  let html = '<div class="cartao"><table><thead><tr><th>Cliente</th><th>Último atendimento</th><th>Retorno</th><th></th></tr></thead><tbody>';
+  cs.forEach((c, i) => {
+    const bt = c.chamado_em ? '<button class="sec peq" disabled>Chamado em ' + esc(rtDataBR(c.chamado_em)) + '</button>'
+      : '<button class="peq" data-rt="' + i + '"' + (travado ? " disabled" : "") + '>Chamar no WhatsApp</button>';
+    html += '<tr><td>' + esc(c.titulo || "Sem nome") + '<br><span class="sub">' + esc(rtTel(c.telefone)) + '</span></td><td>' + esc(rtDataBR(c.ultimo)) + (c.servico || c.profissional ? '<br><span class="sub">' + esc([c.servico, c.profissional].filter(Boolean).join(" · ")) + '</span>' : "") + '</td><td>' + (c.vencido_ha > 0 ? "venceu há " + c.vencido_ha + (c.vencido_ha === 1 ? " dia" : " dias") : "vence hoje") + '</td><td>' + bt + '</td></tr>';
+  });
+  html += '</tbody></table>' + (RT.total > cs.length ? '<p class="sub">Mostrando ' + cs.length + ' de ' + RT.total + '.</p>' : "") + '</div>';
+  lista.innerHTML = html;
+  lista.querySelectorAll("button[data-rt]").forEach(b => b.addEventListener("click", () => chamarRetorno(cs[Number(b.dataset.rt)], b)));
+  clearTimeout(rtTimer);
+  if (travado && RT.liberado_em) rtTimer = setTimeout(carregarRetorno, Math.max(5000, new Date(RT.liberado_em) - Date.now() + 2000));
+}
+async function chamarRetorno(c, b) {
+  const jan = window.open("", "_blank");
+  b.disabled = true;
+  try {
+    await api("retorno_chamar", { telefone: c.telefone });
+    let d = String(c.telefone).replace(/\D/g, ""); if (d.length <= 11) d = "55" + d;
+    const link = "https://wa.me/" + d + "?text=" + encodeURIComponent(rtMensagem(c));
+    if (jan) jan.location.href = link; else location.href = link;
+    mostrar($("rt-msg"), "Confira a mensagem no WhatsApp e toque em enviar.", "ok");
+  } catch (e) { if (jan) jan.close(); mostrar($("rt-msg"), e.message, "erro"); }
+  setTimeout(carregarRetorno, 1500);
+}
+$("rt-salvar").addEventListener("click", async () => {
+  try { const r = await api("retorno_config", { dias: $("rt-dias").value }); mostrar($("rt-msg"), "Prazo salvo: " + r.retorno_dias_padrao + " dias.", "ok"); carregarRetorno(); }
+  catch (e) { mostrar($("rt-msg"), e.message, "erro"); }
+});
 
 // ---------- Início ----------
 $("ag-de").value = hojeISO(); $("ag-ate").value = hojeISO(6); $("bl-data").value = hojeISO();
