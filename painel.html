@@ -182,6 +182,11 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
     <div class="cartao">
       <h2>WhatsApp</h2>
       <p id="sc-whats"></p>
+      <div id="wa-box" class="esconde">
+        <p class="sub">Use o número de WhatsApp do seu negócio. Vai abrir uma janela da Meta: entre com o seu Facebook, escolha a empresa, informe o número e confirme o código que chega por SMS. Se o número já está no app WhatsApp Business do celular, você continua usando o app normalmente.</p>
+        <div class="acoes"><button id="wa-conectar">Conectar WhatsApp</button></div>
+        <p class="msg" id="wa-msg" role="alert"></p>
+      </div>
     </div>
   </section>
 
@@ -363,6 +368,47 @@ async function salvarAtivacao(dados, ok) {
 $("at-salvar-inbox").addEventListener("click", () => salvarAtivacao({ inbox_id: $("at-inbox").value.trim() }, "Caixa salva."));
 $("at-ativar").addEventListener("click", () => salvarAtivacao({ ativo: true }, "Negócio ativado."));
 $("at-desativar").addEventListener("click", () => { if (confirm("Desativar este negócio? A secretária para de responder todos os clientes dele.")) salvarAtivacao({ ativo: false }, "Negócio desativado."); });
+
+// ---------- Conectar WhatsApp (cadastro incorporado da Meta) ----------
+const META_APP = "1893829721602054", META_CONFIG = "1026028927231949";
+let waSessao = null, waCode = null, waEnviando = false, waEspera = null;
+function carregarSdkFb() {
+  if (window.FB || document.getElementById("fb-sdk")) return;
+  window.fbAsyncInit = () => FB.init({ appId: META_APP, autoLogAppEvents: true, xfbml: false, version: "v25.0" });
+  const s = document.createElement("script");
+  s.id = "fb-sdk"; s.async = true; s.defer = true; s.crossOrigin = "anonymous"; s.src = "https://connect.facebook.net/pt_BR/sdk.js";
+  document.body.appendChild(s);
+}
+window.addEventListener("message", ev => {
+  let host = ""; try { host = new URL(ev.origin).hostname; } catch (e) { return; }
+  if (!(host === "facebook.com" || host.endsWith(".facebook.com"))) return;
+  let d; try { d = typeof ev.data === "string" ? JSON.parse(ev.data) : ev.data; } catch (e) { return; }
+  if (!d || d.type !== "WA_EMBEDDED_SIGNUP") return;
+  if (/^FINISH/.test(d.event || "")) { waSessao = { evento: d.event, ...(d.data || {}) }; enviarWhatsApp(); }
+  else if (d.event === "CANCEL") { mostrar($("wa-msg"), "Conexão cancelada" + (d.data && d.data.current_step ? " na etapa " + d.data.current_step : "") + ". Pode tentar de novo.", "erro"); $("wa-conectar").disabled = false; }
+  else if (d.event === "ERROR") { mostrar($("wa-msg"), "A Meta mostrou um erro: " + ((d.data && d.data.error_message) || "sem detalhe") + ".", "erro"); $("wa-conectar").disabled = false; }
+});
+async function enviarWhatsApp() {
+  if (waEnviando || !waCode) return;
+  if (!waSessao) { if (!waEspera) waEspera = setTimeout(() => { waEspera = null; if (!waSessao) { mostrar($("wa-msg"), "A Meta não informou qual número foi conectado. Tente de novo.", "erro"); $("wa-conectar").disabled = false; } }, 6000); return; }
+  waEnviando = true; clearTimeout(waEspera);
+  mostrar($("wa-msg"), "Conectando o número… pode levar até 30 segundos.");
+  try {
+    const { d } = await postar("sec-whatsapp", { token: pegarToken(), clinica_id: (typeof CLINICA_ADMIN !== "undefined" && CLINICA_ADMIN) || "", code: waCode, waba_id: waSessao.waba_id, phone_number_id: waSessao.phone_number_id, evento: waSessao.evento });
+    if (!d.ok) { mostrar($("wa-msg"), d.msg || "Não foi possível conectar.", "erro"); return; }
+    mostrar($("wa-msg"), "WhatsApp " + (d.numero || "") + " conectado. Falta um passo: cadastre uma forma de pagamento na sua conta da Meta (business.facebook.com → Configurações → Faturamento). A Automatikai vai conferir e ativar a secretária.", "ok");
+    await carregar();
+  } catch (e) { mostrar($("wa-msg"), e.message, "erro"); }
+  finally { waEnviando = false; waCode = null; waSessao = null; $("wa-conectar").disabled = false; }
+}
+$("wa-conectar").addEventListener("click", () => {
+  if (!window.FB) { carregarSdkFb(); mostrar($("wa-msg"), "Carregando a conexão com a Meta. Clique de novo em alguns segundos.", "erro"); return; }
+  waSessao = null; waCode = null; $("wa-conectar").disabled = true; mostrar($("wa-msg"), "Siga os passos na janela da Meta.");
+  FB.login(r => {
+    if (r && r.authResponse && r.authResponse.code) { waCode = r.authResponse.code; enviarWhatsApp(); }
+    else if (!waSessao) { mostrar($("wa-msg"), "A janela foi fechada antes de terminar.", "erro"); $("wa-conectar").disabled = false; }
+  }, { config_id: META_CONFIG, response_type: "code", override_default_response_type: true, extras: { setup: {}, sessionInfoVersion: "3", version: "v4" } });
+});
 
 // ---------- Robô ----------
 function desenharRobo() {
@@ -568,7 +614,9 @@ $("ng-salvar").onclick = async () => {
 function preencherSecretaria() {
   const n = D.negocio;
   $("sc-nome").value = n.nome_secretaria || ""; $("sc-extras").value = n.info_extra || "";
-  $("sc-whats").innerHTML = n.whatsapp_conectado ? '<span class="etiqueta verde">Conectado</span> ' + esc(n.whatsapp_numero || "") : '<span class="etiqueta ambar">Aguardando conexão</span> A Automatikai está conectando o WhatsApp ' + esc(n.whatsapp_numero || "") + '. Você recebe um aviso quando a secretária começar a responder.';
+  $("sc-whats").innerHTML = n.whatsapp_conectado ? '<span class="etiqueta verde">Conectado</span> ' + esc(n.whatsapp_numero || "") : '<span class="etiqueta ambar">Não conectado</span> Conecte o WhatsApp do negócio para a secretária começar a atender.';
+  $("wa-box").classList.toggle("esconde", !!n.whatsapp_conectado || !DONO);
+  if (!n.whatsapp_conectado && DONO) carregarSdkFb();
 }
 $("sc-salvar").onclick = async () => {
   const st = $("sc-msg"); $("sc-salvar").disabled = true;
