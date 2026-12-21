@@ -260,6 +260,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
   <h2>Desmarcar horário</h2>
   <p id="dm-info" class="sub"></p>
   <label>Mensagem para o cliente (vazio = mensagem padrão)<textarea id="dm-msg" placeholder="Olá! Precisamos desmarcar o seu horário… Responda para marcarmos outro."></textarea></label>
+  <p class="sub">A mensagem escrita aqui só chega se o cliente conversou com a secretária nas últimas 24 horas. Se não, a Meta só deixa enviar o aviso padrão aprovado: “Precisamos desmarcar o seu horário de [dia e hora]. Pedimos desculpas pelo transtorno. Responda esta mensagem para marcarmos um novo horário.”</p>
   <div class="acoes"><button class="perigo" id="dm-sim">Desmarcar e avisar</button><button class="sec" id="dm-nao">Voltar</button></div>
   <p class="msg" id="dm-msg-st"></p>
 </dialog>
