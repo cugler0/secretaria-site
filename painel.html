@@ -129,14 +129,14 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
     <div class="cartao">
       <h2>Pacotes dos clientes</h2>
       <p class="sub">Quando o cliente pede pelo WhatsApp um serviço que está no pacote do pet, a secretária usa o pacote sozinha: não cobra e diz quantos restam. Se o horário for desmarcado, o atendimento volta para o pacote.</p>
-      <label>Procurar por pet ou telefone<input id="pp-busca" placeholder="Ex.: Thor ou 67 99999"></label>
+      <label>Procurar por pet, tutor ou telefone<input id="pp-busca" placeholder="Ex.: Thor, Carla ou 67 99999"></label>
       <div id="pp-lista" style="margin-top:12px"></div>
     </div>
     <div class="cartao">
       <h2>Registrar pacote vendido</h2>
       <p class="sub">Receba o pagamento como preferir (Pix, cartão ou no balcão). Aqui você só registra o pacote para o pet.</p>
       <div class="linha">
-        <label>Telefone do cliente<input id="pv-tel" inputmode="tel" placeholder="(67) 99999-9999"></label>
+        <label>Telefone do tutor<input id="pv-tel" inputmode="tel" placeholder="(67) 99999-9999"></label>
         <div class="acoes" style="align-self:flex-end"><button class="sec" id="pv-buscar">Buscar pets</button></div>
       </div>
       <div class="linha">
@@ -144,6 +144,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
         <label id="pv-l-nome" class="esconde">Nome do pet<input id="pv-nome" maxlength="40"></label>
         <label id="pv-l-porte" class="esconde">Porte<select id="pv-porte"><option value="">Não sei</option><option value="pequeno">Pequeno</option><option value="medio">Médio</option><option value="grande">Grande</option><option value="gigante">Gigante</option></select></label>
       </div>
+      <label>Nome do tutor<input id="pv-tutor" maxlength="60" placeholder="Quem é o dono do pet"></label>
       <label>Pacote<select id="pv-pacote"></select></label>
       <div class="acoes"><button id="pv-salvar">Registrar pacote</button></div>
       <p class="msg" id="pv-msg" role="status" aria-live="polite"></p>
@@ -639,11 +640,11 @@ function desenharPacotes() {
 }
 function desenharPacotesPet() {
   const q = $("pp-busca").value.trim().toLowerCase(), qd = q.replace(/\D/g, "");
-  const l = D.pacotes_pet.filter(x => !q || x.pet.toLowerCase().includes(q) || (qd.length >= 4 && String(x.telefone).replace(/\D/g, "").includes(qd)));
-  $("pp-lista").innerHTML = l.length ? '<table><thead><tr><th>Pet</th><th>Pacote</th><th>Saldo</th><th>Validade</th><th></th></tr></thead><tbody>' + l.map(x => {
+  const l = D.pacotes_pet.filter(x => !q || x.pet.toLowerCase().includes(q) || String(x.tutor || "").toLowerCase().includes(q) || (qd.length >= 4 && String(x.telefone).replace(/\D/g, "").includes(qd)));
+  $("pp-lista").innerHTML = l.length ? '<table><thead><tr><th>Pet e tutor</th><th>Pacote</th><th>Saldo</th><th>Validade</th><th></th></tr></thead><tbody>' + l.map(x => {
     const acabou = x.restantes <= 0, venc = x.vencido;
     const tag = acabou ? '<span class="etiqueta vermelha">acabou</span>' : venc ? '<span class="etiqueta vermelha">vencido</span>' : x.restantes === 1 ? '<span class="etiqueta ambar">último</span>' : '<span class="etiqueta verde">ativo</span>';
-    return '<tr><td><strong>' + esc(x.pet) + '</strong>' + (x.porte ? ' <span class="miudo">' + esc(PORTES[x.porte] || x.porte) + '</span>' : '') + '<div class="miudo">' + esc(telBonito(x.telefone)) + '</div></td><td>' + esc(x.nome) + '<div class="miudo">' + esc(x.servico_nome) + '</div></td><td>' + tag + '<div>restam <strong>' + x.restantes + '</strong> de ' + x.total + '</div>' +
+    return '<tr><td><strong>' + esc(x.pet) + '</strong>' + (x.porte ? ' <span class="miudo">' + esc(PORTES[x.porte] || x.porte) + '</span>' : '') + '<div class="miudo">' + (x.tutor ? esc(x.tutor) + " · " : "") + esc(telBonito(x.telefone)) + '</div></td><td>' + esc(x.nome) + '<div class="miudo">' + esc(x.servico_nome) + '</div></td><td>' + tag + '<div>restam <strong>' + x.restantes + '</strong> de ' + x.total + '</div>' +
       (x.usos.length ? '<div class="miudo">usado em ' + x.usos.map(u => new Date(u).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })).join(", ") + '</div>' : '') + '</td><td>' + (x.valido_ate ? brData(x.valido_ate) : 'sem validade') + '</td><td style="white-space:nowrap">' +
       (DONO ? '<button class="sec peq" data-pp-ajustar="' + x.id + '">Ajustar saldo</button> ' : '') + '<button class="perigo peq" data-pp-cancelar="' + x.id + '">Cancelar</button></td></tr>';
   }).join("") + '</tbody></table>' : '<p class="vazio">' + (q ? 'Nada encontrado.' : 'Nenhum pacote registrado ainda.') + '</p>';
@@ -661,10 +662,12 @@ $("pp-lista").addEventListener("click", async ev => {
     if (b.dataset.ppCancelar && confirm("Cancelar o pacote de " + x.pet + "? A secretária para de usar esse pacote.")) { await api("pacote_pet_cancelar", { id: x.id }); await carregar(); }
   } catch (e) { alert(e.message); }
 });
+let PV_PETS = [];
 $("pv-buscar").onclick = async () => {
   const st = $("pv-msg"); $("pv-buscar").disabled = true;
   try {
-    const r = await api("pacote_pets_tel", { telefone: $("pv-tel").value });
+    const r = await api("pacote_pets_tel", { telefone: $("pv-tel").value }); PV_PETS = r.pets;
+    const tut = (r.pets.find(p => p.tutor) || {}).tutor; if (tut && !$("pv-tutor").value.trim()) $("pv-tutor").value = tut;
     $("pv-pet").innerHTML = r.pets.map(p => '<option value="' + p.id + '">' + esc(p.nome + (p.porte ? " (" + (PORTES[p.porte] || p.porte) + ")" : "")) + '</option>').join("") + '<option value="novo">Outro pet (cadastrar)</option>';
     $("pv-pet").onchange();
     mostrar(st, r.pets.length ? "" : "Nenhum pet neste telefone. Cadastre o pet abaixo.", "");
@@ -677,7 +680,7 @@ $("pv-salvar").onclick = async () => {
   if (!pet) return mostrar(st, "Busque os pets pelo telefone do cliente.", "erro");
   $("pv-salvar").disabled = true;
   try {
-    await api("pacote_vender", { pacote_id: $("pv-pacote").value, pet_id: pet === "novo" ? "" : pet, telefone: $("pv-tel").value, pet_nome: $("pv-nome").value, porte: $("pv-porte").value });
+    await api("pacote_vender", { pacote_id: $("pv-pacote").value, pet_id: pet === "novo" ? "" : pet, telefone: $("pv-tel").value, pet_nome: $("pv-nome").value, porte: $("pv-porte").value, tutor: $("pv-tutor").value });
     mostrar(st, "Pacote registrado.", "ok"); $("pv-nome").value = ""; $("pv-porte").value = ""; await carregar(); $("pv-buscar").onclick();
   } catch (e) { mostrar(st, e.message, "erro"); }
   finally { $("pv-salvar").disabled = false; }
