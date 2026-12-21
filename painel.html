@@ -35,6 +35,45 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
 .robo-grande .chave span::after{width:30px;height:30px}
 .robo-grande .chave input:checked+span::after{transform:translateX(28px)}
 @media (max-width:560px){.ev{grid-template-columns:64px 1fr}.ev .botoes{grid-column:1/-1}}
+.ag-barra{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:12px}
+.ag-barra h2{margin:0;flex:1;min-width:150px;font-size:1.2rem}
+.ag-barra select{width:auto;margin:0}
+.ag-nav{display:flex;gap:4px}
+.ag-nav button{min-width:38px}
+.ag-modos{display:flex;border:1px solid var(--linha);border-radius:10px;overflow:hidden;background:#fff}
+.ag-modos button{background:none;color:var(--suave);border-radius:0;padding:7px 12px;font-size:.9rem}
+.ag-modos button[aria-pressed=true]{background:var(--tinta);color:#fff}
+.mes{display:grid;grid-template-columns:repeat(7,1fr);border:1px solid var(--linha);border-radius:var(--raio);overflow:hidden;background:var(--linha);gap:1px}
+.mes .cab{background:#fff;font-size:.78rem;color:var(--suave);text-align:center;padding:6px 0;font-weight:600}
+.mes .cel{background:#fff;min-height:104px;padding:4px;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-width:0}
+.mes .cel:hover{background:#fbfaf6}
+.mes .cel.fora{background:#faf8f3}
+.mes .cel.fora .num{color:#b7b3a8}
+.mes .num{font-size:.82rem;font-weight:700;padding:2px 4px;align-self:flex-start;border-radius:999px}
+.mes .cel.hoje .num{background:var(--azul);color:#fff}
+.chip{display:block;font-size:.74rem;line-height:1.3;padding:1px 5px;border-radius:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-left:3px solid;background:var(--cor-f);border-left-color:var(--cor)}
+.chip.bloq{background:repeating-linear-gradient(135deg,#f1eee6,#f1eee6 5px,#e9e5da 5px,#e9e5da 10px);border-left-color:#9a958a;color:var(--suave)}
+.mais{font-size:.74rem;color:var(--suave);padding:0 5px}
+.grade-wrap{overflow-x:auto;border:1px solid var(--linha);border-radius:var(--raio);background:#fff}
+.grade{display:grid;min-width:100%}
+.grade .gcab{position:sticky;top:0;background:#fff;border-bottom:1px solid var(--linha);text-align:center;padding:6px 2px;font-size:.82rem;font-weight:600;z-index:2;cursor:pointer}
+.grade .gcab.hoje{color:var(--azul)}
+.grade .gtodo{border-bottom:1px solid var(--linha);padding:2px;min-height:6px;display:flex;flex-direction:column;gap:2px}
+.grade .horas{position:relative;border-right:1px solid var(--linha)}
+.grade .horas span{position:absolute;right:6px;font-size:.72rem;color:var(--suave);transform:translateY(-50%);font-variant-numeric:tabular-nums}
+.grade .col{position:relative;border-left:1px solid var(--linha);background-image:linear-gradient(var(--linha) 1px,transparent 1px);background-size:100% var(--h)}
+.grade .col.hoje{background-color:#fbfcff}
+.bloco{position:absolute;border-radius:6px;padding:2px 5px;font-size:.74rem;line-height:1.25;overflow:hidden;cursor:pointer;background:var(--cor-f);border-left:3px solid var(--cor);box-shadow:0 0 0 1px #fff}
+.bloco strong{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bloco.bloq{background:repeating-linear-gradient(135deg,#f1eee6,#f1eee6 5px,#e9e5da 5px,#e9e5da 10px);border-left-color:#9a958a;color:var(--suave)}
+.bloco:focus-visible,.chip:focus-visible,.cel:focus-visible{outline:2px solid var(--azul);outline-offset:1px}
+.agora{position:absolute;left:0;right:0;height:2px;background:var(--vermelho);z-index:1}
+.legenda{display:flex;flex-wrap:wrap;gap:6px 14px;margin:8px 2px 0;font-size:.82rem;color:var(--suave)}
+.legenda i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--cor)}
+#dlg-evento dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:10px 0;font-size:.93rem}
+#dlg-evento dt{color:var(--suave)}
+#dlg-evento dd{margin:0;white-space:pre-line}
+@media (max-width:560px){.mes .cel{min-height:64px}.mes .chip{font-size:0;height:6px;padding:0;border-left-width:0;background:var(--cor)}.mes .chip.bloq{background:#c9c4b8}.mes .mais{font-size:.68rem}.ag-barra h2{order:-1;flex-basis:100%}}
 </style>
 </head>
 <body>
@@ -63,13 +102,12 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
 
   <!-- AGENDA -->
   <section id="s-agenda">
-    <div class="cartao">
-      <div class="linha">
-        <label>De<input type="date" id="ag-de"></label>
-        <label>Até<input type="date" id="ag-ate"></label>
-        <label>Profissional<select id="ag-prof"><option value="">Todos</option></select></label>
-        <div class="fixo"><button id="ag-hoje" class="sec">Hoje</button> <button id="ag-semana" class="sec">7 dias</button></div>
-      </div>
+    <div class="ag-barra">
+      <div class="ag-nav"><button class="sec peq" id="ag-ant" aria-label="Anterior">‹</button><button class="sec peq" id="ag-hoje">Hoje</button><button class="sec peq" id="ag-prox" aria-label="Próximo">›</button></div>
+      <h2 id="ag-titulo" aria-live="polite"></h2>
+      <div class="ag-modos" role="group" aria-label="Visualização"><button data-modo="mes">Mês</button><button data-modo="semana">Semana</button><button data-modo="dia">Dia</button><button data-modo="lista">Lista</button></div>
+      <select id="ag-prof" aria-label="Profissional"><option value="">Todos</option></select>
+      <input type="hidden" id="ag-de"><input type="hidden" id="ag-ate">
     </div>
     <div id="ag-lista"><p class="vazio">Carregando…</p></div>
     <div class="cartao" style="margin-top:18px">
@@ -320,6 +358,31 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
   </section>
 </main>
 
+<dialog id="dlg-evento">
+  <h2 id="ev-titulo"></h2>
+  <div id="ev-tags"></div>
+  <dl id="ev-dados"></dl>
+  <div class="acoes" id="ev-botoes"></div>
+  <div id="ev-editar" class="esconde">
+    <label>Título<input id="ee-titulo" maxlength="200"></label>
+    <label>WhatsApp do cliente<input id="ee-tel" inputmode="tel"></label>
+    <label>Detalhes<textarea id="ee-det" rows="5"></textarea></label>
+    <p class="miudo">Mudança de detalhes, convênio ou telefone não manda mensagem para o cliente.</p>
+    <div class="acoes"><button id="ee-salvar">Salvar alterações</button></div>
+  </div>
+  <div id="ev-remarcar" class="esconde">
+    <div class="linha">
+      <label>Dia<input type="date" id="er-data"></label>
+      <label>Hora<input type="time" id="er-hora"></label>
+    </div>
+    <label id="er-l-prof">Agenda<select id="er-prof"></select></label>
+    <p class="miudo">O sistema confere o horário de atendimento e as vagas, como a secretária faz. Se der certo, o cliente recebe uma mensagem no WhatsApp com o novo dia e horário.</p>
+    <div class="acoes"><button id="er-salvar">Remarcar</button></div>
+  </div>
+  <p class="msg" id="ev-msg" role="status" aria-live="polite"></p>
+  <div class="acoes"><button class="sec" id="ev-fechar">Fechar</button></div>
+</dialog>
+
 <dialog id="dlg-desmarcar">
   <h2>Desmarcar horário</h2>
   <p id="dm-info" class="sub"></p>
@@ -532,35 +595,178 @@ function linkPronto(e) {
   let d = String(e.telefone).replace(/\D/g, ""); if (d.length <= 11) d = "55" + d;
   return "https://wa.me/" + d + "?text=" + encodeURIComponent(texto);
 }
+// ---------- Agenda: mês, semana, dia, lista ----------
+const PAL = [["#e8eefc", "#2f63e0"], ["#e3f4ec", "#17885c"], ["#fdf1dc", "#a46407"], ["#f1e9fb", "#7b3fc4"], ["#fbe9e5", "#b8402a"], ["#e2f3f5", "#127a86"], ["#fbe8f1", "#b2366f"], ["#eef0e0", "#5f6b1f"]];
+const DSEM = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
+const pad = n => String(n).padStart(2, "0");
+const isoDe = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+const dataDe = iso => { const [a, m, d] = iso.split("-").map(Number); return new Date(a, m - 1, d, 12); };
+const somaDias = (iso, n) => { const d = dataDe(iso); d.setDate(d.getDate() + n); return isoDe(d); };
+const segunda = iso => { const d = dataDe(iso); return somaDias(iso, -((d.getDay() + 6) % 7)); };
+const minDoDia = v => { const d = new Date(v); return d.getHours() * 60 + d.getMinutes(); };
+let AG = { modo: (() => { try { return localStorage.getItem("ag_modo"); } catch (e) { return null; } })() || (matchMedia("(max-width:560px)").matches ? "dia" : "semana"), ref: hojeISO(), evs: [] };
+const corProf = id => { const i = Math.max(0, D.profissionais.findIndex(p => String(p.id) === String(id))); return PAL[i % PAL.length]; };
+const estiloCor = id => { const c = corProf(id); return "--cor-f:" + c[0] + ";--cor:" + c[1]; };
+const curto = e => e.bloqueio ? "Bloqueio" + (e.titulo && !/bloqueio/i.test(e.titulo) ? ": " + e.titulo.replace("[BLOQUEIO]", "").trim() : "") : e.titulo.replace("[CONFIRMADO]", "").trim().split(" - ").slice(-1)[0];
+function periodoAgenda() {
+  const r = AG.ref;
+  if (AG.modo === "mes") { const d = dataDe(r); const ini = isoDe(new Date(d.getFullYear(), d.getMonth(), 1, 12)), fim = isoDe(new Date(d.getFullYear(), d.getMonth() + 1, 0, 12)); return { de: segunda(ini), ate: somaDias(segunda(fim), 6) }; }
+  if (AG.modo === "semana") { const s = segunda(r); return { de: s, ate: somaDias(s, 6) }; }
+  if (AG.modo === "dia") return { de: r, ate: r };
+  return { de: r, ate: somaDias(r, 13) };
+}
+function tituloAgenda() {
+  const d = dataDe(AG.ref);
+  if (AG.modo === "mes") return d.toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+  if (AG.modo === "dia") return d.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+  const p = periodoAgenda(), a = dataDe(p.de), b = dataDe(p.ate);
+  return a.getDate() + (a.getMonth() !== b.getMonth() ? " de " + a.toLocaleDateString("pt-BR", { month: "short" }) : "") + " a " + b.getDate() + " de " + b.toLocaleDateString("pt-BR", { month: "long" }) + (AG.modo === "lista" ? " (14 dias)" : "");
+}
 async function carregarAgenda() {
   if (!D) return;
-  const lista = $("ag-lista"); lista.innerHTML = '<p class="vazio">Carregando…</p>';
+  document.querySelectorAll(".ag-modos button").forEach(b => b.setAttribute("aria-pressed", b.dataset.modo === AG.modo));
+  const p = periodoAgenda(); $("ag-de").value = p.de; $("ag-ate").value = p.ate;
+  const tt = tituloAgenda(); $("ag-titulo").textContent = tt.charAt(0).toUpperCase() + tt.slice(1);
+  const lista = $("ag-lista"); if (!lista.firstChild || lista.dataset.modo !== AG.modo) lista.innerHTML = '<p class="vazio">Carregando…</p>';
+  lista.dataset.modo = AG.modo;
   try {
-    const r = await api("agenda_listar", { de: $("ag-de").value, ate: $("ag-ate").value, profissional_id: $("ag-prof").value });
-    const evs = r.eventos || [];
-    if (!evs.length) { lista.innerHTML = '<p class="vazio">Nenhum horário marcado nesse período.</p>'; return; }
-    let html = "", diaAtual = "";
-    for (const e of evs) {
-      const dia = String(e.inicio).slice(0, 10);
-      if (dia !== diaAtual) { diaAtual = dia; html += '<div class="dia">' + new Date(dia + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit" }) + '</div>'; }
-      const hora = e.dia_todo ? "Dia todo" : hm(e.inicio) + "<small>até " + hm(e.fim) + "</small>";
-      const tags = (e.bloqueio ? '<span class="etiqueta ambar">Bloqueio</span> ' : "") + (e.confirmado ? '<span class="etiqueta verde">Confirmado</span> ' : "");
-      const tel = e.telefone ? '<a href="https://wa.me/' + esc(e.telefone.replace(/\D/g, "")) + '" target="_blank" rel="noopener">' + esc(e.telefone) + '</a>' : "";
-      const desc = e.bloqueio ? "" : esc(e.descricao.replace(e.telefone, "").replace(/\n{2,}/g, "\n").trim());
-      const botoes = e.bloqueio
-        ? '<button class="sec peq" data-liberar=\'' + esc(JSON.stringify({ p: e.profissional_id, i: e.inicio, f: e.fim, t: e.dia_todo })) + '\'>Liberar</button>'
-        : ((ePet() && e.telefone) ? '<button class="sec peq" data-pronto="' + esc(linkPronto(e)) + '">Avisar que está pronto</button> ' : "") + '<button class="perigo peq" data-desmarcar="' + esc(e.id) + '" data-agenda="' + esc(e.id_agenda) + '" data-info="' + esc(e.titulo + " - " + new Date(e.inicio).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })) + '">Desmarcar</button>';
-      html += '<div class="ev' + (e.bloqueio ? " bloq" : "") + '"><div class="hora">' + hora + '</div><div class="info"><strong>' + esc(e.titulo.replace("[CONFIRMADO]", "").trim()) + '</strong>' + tags +
-        '<div class="miudo">' + esc(e.profissional) + (tel ? " · " + tel : "") + '</div>' + (desc ? '<div class="miudo">' + desc + '</div>' : "") + '</div><div class="botoes">' + botoes + '</div></div>';
-    }
-    lista.innerHTML = html;
+    const r = await api("agenda_listar", { de: p.de, ate: p.ate, profissional_id: $("ag-prof").value });
+    AG.evs = r.eventos || []; AG.profs = (r.profissionais || []).filter(x => !$("ag-prof").value || String(x.id) === $("ag-prof").value);
+    desenharAgenda();
   } catch (e) { lista.innerHTML = '<p class="msg erro">' + esc(e.message) + '</p>'; }
 }
-["ag-de", "ag-ate", "ag-prof"].forEach(id => $(id).addEventListener("change", () => { if ($("ag-ate").value < $("ag-de").value) $("ag-ate").value = $("ag-de").value; carregarAgenda(); }));
-$("ag-hoje").onclick = () => { $("ag-de").value = hojeISO(); $("ag-ate").value = hojeISO(); carregarAgenda(); };
-$("ag-semana").onclick = () => { $("ag-de").value = hojeISO(); $("ag-ate").value = hojeISO(6); carregarAgenda(); };
-$("ag-lista").addEventListener("click", async ev => {
+function desenharAgenda() {
+  const L = $("ag-lista"), p = periodoAgenda();
+  const leg = AG.profs && AG.profs.length > 1 ? '<div class="legenda">' + AG.profs.map(x => '<span style="' + estiloCor(x.id) + '"><i></i>' + esc(x.nome) + '</span>').join("") + '</div>' : "";
+  if (AG.modo === "mes") L.innerHTML = desenharMes(p) + leg;
+  else if (AG.modo === "semana") L.innerHTML = desenharGrade(Array.from({ length: 7 }, (_, i) => ({ dia: somaDias(p.de, i) }))) + leg;
+  else if (AG.modo === "dia") {
+    const cols = (AG.profs && AG.profs.length > 1) ? AG.profs.map(x => ({ dia: AG.ref, prof: x.id, nome: x.nome })) : [{ dia: AG.ref }];
+    L.innerHTML = desenharGrade(cols) + (cols.length > 1 ? "" : leg);
+  } else L.innerHTML = desenharLista(AG.evs);
+}
+function evsDoDia(dia, prof) { return AG.evs.map((e, i) => Object.assign({ _i: i }, e)).filter(e => String(e.inicio).slice(0, 10) <= dia && (e.dia_todo ? String(e.fim).slice(0, 10) > dia || String(e.inicio).slice(0, 10) === dia : String(e.inicio).slice(0, 10) === dia) && (prof == null || String(e.profissional_id) === String(prof))); }
+function desenharMes(p) {
+  const mesRef = AG.ref.slice(0, 7), hoje = hojeISO();
+  let h = '<div class="mes">' + DSEM.map(d => '<div class="cab">' + d + '</div>').join("");
+  for (let dia = p.de; dia <= p.ate; dia = somaDias(dia, 1)) {
+    const evs = evsDoDia(dia).sort((a, b) => (b.dia_todo - a.dia_todo) || String(a.inicio).localeCompare(String(b.inicio)));
+    const max = 3, vis = evs.slice(0, max);
+    h += '<div class="cel' + (dia.slice(0, 7) !== mesRef ? " fora" : "") + (dia === hoje ? " hoje" : "") + '" tabindex="0" role="button" data-dia="' + dia + '" aria-label="' + esc(dataDe(dia).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }) + ": " + evs.length + " na agenda") + '"><span class="num">' + Number(dia.slice(8)) + '</span>' +
+      vis.map(e => '<span class="chip' + (e.bloqueio ? " bloq" : "") + '" style="' + estiloCor(e.profissional_id) + '" data-ev="' + e._i + '">' + (e.dia_todo ? "" : hm(e.inicio) + " ") + esc(curto(e)) + '</span>').join("") +
+      (evs.length > max ? '<span class="mais">+' + (evs.length - max) + ' mais</span>' : "") + '</div>';
+  }
+  return h + '</div>';
+}
+function faixaHoras() {
+  let ini = 24 * 60, fim = 0;
+  for (const p of D.profissionais) for (const h of (p.horarios || [])) { const [a, b] = [h.inicio, h.fim].map(t => { const [x, y] = String(t).split(":").map(Number); return x * 60 + (y || 0); }); ini = Math.min(ini, a); fim = Math.max(fim, b); }
+  for (const e of AG.evs) if (!e.dia_todo) { ini = Math.min(ini, minDoDia(e.inicio)); const f = minDoDia(e.fim); fim = Math.max(fim, f === 0 ? 24 * 60 : f); }
+  if (fim <= ini) { ini = 8 * 60; fim = 18 * 60; }
+  return [Math.floor(ini / 60), Math.min(24, Math.ceil(fim / 60))];
+}
+function desenharGrade(cols) {
+  const [h0, h1] = faixaHoras(), PX = 52, alt = (h1 - h0) * PX, hoje = hojeISO();
+  const tmpl = "56px repeat(" + cols.length + ",minmax(" + (cols.length > 3 ? 112 : 140) + "px,1fr))";
+  let h = '<div class="grade-wrap"><div class="grade" style="grid-template-columns:' + tmpl + '"><div class="gcab"></div>';
+  h += cols.map(c => '<div class="gcab' + (c.dia === hoje && !c.nome ? " hoje" : "") + '"' + (c.nome ? ' style="' + estiloCor(c.prof) + ';color:var(--cor)"' : ' data-dia="' + c.dia + '"') + '>' + (c.nome ? esc(c.nome) : DSEM[(dataDe(c.dia).getDay() + 6) % 7] + " " + Number(c.dia.slice(8))) + '</div>').join("");
+  if (cols.some(c => evsDoDia(c.dia, c.prof).some(e => e.dia_todo))) h += '<div class="gtodo"></div>' + cols.map(c => '<div class="gtodo">' + evsDoDia(c.dia, c.prof).filter(e => e.dia_todo).map(e => '<span class="chip' + (e.bloqueio ? " bloq" : "") + '" tabindex="0" style="' + estiloCor(e.profissional_id) + '" data-ev="' + e._i + '">' + esc(curto(e)) + '</span>').join("") + '</div>').join("");
+  h += '<div class="horas" style="height:' + alt + 'px">' + Array.from({ length: h1 - h0 }, (_, i) => '<span style="top:' + (i ? i * PX : 8) + 'px">' + pad(h0 + i) + ':00</span>').join("") + '</div>';
+  const agoraMin = (() => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); })();
+  for (const c of cols) {
+    const evs = evsDoDia(c.dia, c.prof).filter(e => !e.dia_todo).map(e => { const a = minDoDia(e.inicio); let b = minDoDia(e.fim); if (b <= a) b = 24 * 60; return Object.assign(e, { _a: a, _b: b }); }).sort((x, y) => x._a - y._a || y._b - x._b);
+    // colunas lado a lado para quem se sobrepõe
+    let grupo = [], fimGrupo = -1; const grupos = [];
+    for (const e of evs) { if (e._a >= fimGrupo && grupo.length) { grupos.push(grupo); grupo = []; } grupo.push(e); fimGrupo = Math.max(fimGrupo, e._b); }
+    if (grupo.length) grupos.push(grupo);
+    for (const g of grupos) { const fins = []; for (const e of g) { let k = fins.findIndex(f => f <= e._a); if (k < 0) { k = fins.length; fins.push(0); } fins[k] = e._b; e._k = k; } g.forEach(e => e._n = fins.length); }
+    h += '<div class="col' + (c.dia === hoje ? " hoje" : "") + '" style="height:' + alt + 'px;--h:' + PX + 'px">' +
+      (c.dia === hoje && agoraMin >= h0 * 60 && agoraMin <= h1 * 60 ? '<div class="agora" style="top:' + ((agoraMin - h0 * 60) / 60 * PX) + 'px"></div>' : "") +
+      evs.map(e => { const top = (e._a - h0 * 60) / 60 * PX, alto = Math.max(20, (e._b - e._a) / 60 * PX - 2), w = 100 / e._n;
+        return '<div class="bloco' + (e.bloqueio ? " bloq" : "") + '" tabindex="0" role="button" data-ev="' + e._i + '" style="' + estiloCor(e.profissional_id) + ';top:' + top + 'px;height:' + alto + 'px;left:calc(' + (e._k * w) + '% + 2px);width:calc(' + w + '% - 4px)"><strong>' + esc(curto(e)) + '</strong>' + (alto > 34 ? hm(e.inicio) + "–" + hm(e.fim) : "") + (alto > 52 && !c.prof && AG.profs && AG.profs.length > 1 ? '<br>' + esc(e.profissional) : "") + '</div>'; }).join("") + '</div>';
+  }
+  return h + '</div></div>';
+}
+function botoesEvento(e) {
+  return e.bloqueio
+    ? '<button class="sec peq" data-liberar=\'' + esc(JSON.stringify({ p: e.profissional_id, i: e.inicio, f: e.fim, t: e.dia_todo })) + '\'>Liberar</button>'
+    : ((ePet() && e.telefone) ? '<button class="sec peq" data-pronto="' + esc(linkPronto(e)) + '">Avisar que está pronto</button> ' : "") + '<button class="perigo peq" data-desmarcar="' + esc(e.id) + '" data-agenda="' + esc(e.id_agenda) + '" data-info="' + esc(e.titulo + " - " + new Date(e.inicio).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })) + '">Desmarcar</button>';
+}
+function desenharLista(evs) {
+  if (!evs.length) return '<p class="vazio">Nenhum horário marcado nesse período.</p>';
+  let html = "", diaAtual = "";
+  for (const e of evs) {
+    const dia = String(e.inicio).slice(0, 10);
+    if (dia !== diaAtual) { diaAtual = dia; html += '<div class="dia">' + new Date(dia + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit" }) + '</div>'; }
+    const hora = e.dia_todo ? "Dia todo" : hm(e.inicio) + "<small>até " + hm(e.fim) + "</small>";
+    const tags = (e.bloqueio ? '<span class="etiqueta ambar">Bloqueio</span> ' : "") + (e.confirmado ? '<span class="etiqueta verde">Confirmado</span> ' : "");
+    const tel = e.telefone ? '<a href="https://wa.me/' + esc(e.telefone.replace(/\D/g, "")) + '" target="_blank" rel="noopener">' + esc(e.telefone) + '</a>' : "";
+    const desc = e.bloqueio ? "" : esc(e.descricao.replace(e.telefone, "").replace(/\n{2,}/g, "\n").trim());
+    html += '<div class="ev' + (e.bloqueio ? " bloq" : "") + '"><div class="hora">' + hora + '</div><div class="info"><strong>' + esc(e.titulo.replace("[CONFIRMADO]", "").trim()) + '</strong>' + tags +
+      '<div class="miudo">' + esc(e.profissional) + (tel ? " · " + tel : "") + '</div>' + (desc ? '<div class="miudo">' + desc + '</div>' : "") + '</div><div class="botoes">' + botoesEvento(e) + '</div></div>';
+  }
+  return html;
+}
+function abrirEvento(e) {
+  $("ev-titulo").textContent = e.bloqueio ? "Horário bloqueado" : e.titulo.replace("[CONFIRMADO]", "").trim();
+  $("ev-tags").innerHTML = (e.confirmado ? '<span class="etiqueta verde">Confirmado pelo cliente</span>' : "");
+  const quando = e.dia_todo ? dataDe(String(e.inicio).slice(0, 10)).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }) + ", dia todo"
+    : new Date(e.inicio).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }) + ", " + hm(e.inicio) + " às " + hm(e.fim);
+  const tel = e.telefone ? '<a href="https://wa.me/' + esc(e.telefone.replace(/\D/g, "")) + '" target="_blank" rel="noopener">' + esc(e.telefone) + '</a>' : "";
+  const desc = e.bloqueio ? "" : esc(e.descricao.replace(e.telefone, "").replace(/\n{2,}/g, "\n").trim());
+  $("ev-dados").innerHTML = '<dt>Quando</dt><dd>' + esc(quando) + '</dd><dt>' + (tipo() === "clinica" ? "Profissional" : "Agenda") + '</dt><dd>' + esc(e.profissional) + '</dd>' + (tel ? '<dt>WhatsApp</dt><dd>' + tel + '</dd>' : "") + (desc ? '<dt>Detalhes</dt><dd>' + desc + '</dd>' : "") + (e.bloqueio && e.descricao ? '<dt>Motivo</dt><dd>' + esc(e.descricao) + '</dd>' : "");
+  $("ev-botoes").innerHTML = (e.bloqueio ? "" : '<button class="sec peq" data-ev-editar>Editar</button> <button class="sec peq" data-ev-remarcar>Remarcar</button> ') + botoesEvento(e);
+  AG.atual = e; $("ev-editar").classList.add("esconde"); $("ev-remarcar").classList.add("esconde"); mostrar($("ev-msg"), "");
+  $("dlg-evento").showModal();
+}
+const detalhesSemTel = e => String(e.descricao || "").split(e.telefone || "\u0000").join("").replace(/\n{2,}/g, "\n").trim();
+$("ev-botoes").addEventListener("click", ev => {
+  const b = ev.target.closest("button"); if (!b) return; const e = AG.atual;
+  if (b.hasAttribute("data-ev-editar")) {
+    $("ee-titulo").value = e.titulo.replace("[CONFIRMADO]", "").trim(); $("ee-tel").value = e.telefone || ""; $("ee-det").value = detalhesSemTel(e);
+    $("ev-remarcar").classList.add("esconde"); $("ev-editar").classList.remove("esconde"); $("ee-titulo").focus();
+  }
+  if (b.hasAttribute("data-ev-remarcar")) {
+    const d = new Date(e.inicio); $("er-data").value = isoDe(d); $("er-hora").value = pad(d.getHours()) + ":" + pad(d.getMinutes()); $("er-data").min = hojeISO();
+    $("er-hora").step = ((D.negocio.duracao || 30) * 60);
+    const ags = (AG.profs && AG.profs.length ? AG.profs : D.profissionais.filter(p => p.ativo && p.tem_agenda));
+    $("er-prof").innerHTML = D.profissionais.filter(p => p.ativo && p.tem_agenda).map(p => '<option value="' + p.id + '"' + (String(p.id) === String(e.profissional_id) ? " selected" : "") + '>' + esc(p.nome) + '</option>').join("");
+    $("er-l-prof").classList.toggle("esconde", D.profissionais.filter(p => p.ativo && p.tem_agenda).length < 2);
+    $("ev-editar").classList.add("esconde"); $("ev-remarcar").classList.remove("esconde"); $("er-data").focus();
+  }
+});
+$("ee-salvar").onclick = async () => {
+  const e = AG.atual, st = $("ev-msg"); $("ee-salvar").disabled = true; mostrar(st, "Salvando…");
+  try {
+    const r = await api("agenda_editar", { id_evento: e.id, id_agenda: e.id_agenda, titulo: $("ee-titulo").value.trim(), telefone: $("ee-tel").value, detalhes: $("ee-det").value });
+    $("dlg-evento").close(); mostrar($("msg-geral"), r.msg, "ok"); carregarAgenda();
+  } catch (x) { mostrar(st, x.message, "erro"); }
+  finally { $("ee-salvar").disabled = false; }
+};
+$("er-salvar").onclick = async () => {
+  const e = AG.atual, st = $("ev-msg");
+  if (!$("er-data").value || !$("er-hora").value) return mostrar(st, "Escolha o dia e a hora.", "erro");
+  $("er-salvar").disabled = true; mostrar(st, "Conferindo o horário…");
+  try {
+    const r = await api("agenda_remarcar", { id_evento: e.id, id_agenda: e.id_agenda, profissional_id: $("er-prof").value || e.profissional_id, data: $("er-data").value, hora: $("er-hora").value });
+    $("dlg-evento").close(); mostrar($("msg-geral"), r.msg, r.aviso ? "erro" : "ok"); AG.ref = $("er-data").value; carregarAgenda();
+  } catch (x) { mostrar(st, x.message, "erro"); }
+  finally { $("er-salvar").disabled = false; }
+};
+$("ev-fechar").onclick = () => $("dlg-evento").close();
+$("ag-prof").addEventListener("change", carregarAgenda);
+document.querySelectorAll(".ag-modos button").forEach(b => b.onclick = () => { AG.modo = b.dataset.modo; try { localStorage.setItem("ag_modo", AG.modo); } catch (e) {} carregarAgenda(); });
+$("ag-hoje").onclick = () => { AG.ref = hojeISO(); carregarAgenda(); };
+const passoAgenda = s => { if (AG.modo === "mes") { const d = dataDe(AG.ref); AG.ref = isoDe(new Date(d.getFullYear(), d.getMonth() + s, 1, 12)); } else AG.ref = somaDias(AG.ref, s * ({ semana: 7, dia: 1, lista: 14 }[AG.modo])); carregarAgenda(); };
+$("ag-ant").onclick = () => passoAgenda(-1); $("ag-prox").onclick = () => passoAgenda(1);
+$("ag-lista").addEventListener("keydown", ev => { if ((ev.key === "Enter" || ev.key === " ") && ev.target.matches("[data-ev],[data-dia]")) { ev.preventDefault(); ev.target.click(); } });
+$("ag-lista").addEventListener("click", ev => {
+  const x = ev.target.closest("[data-ev]"); if (x) { ev.stopPropagation(); abrirEvento(AG.evs[Number(x.dataset.ev)]); return; }
+  const d = ev.target.closest("[data-dia]"); if (d) { AG.ref = d.dataset.dia; AG.modo = "dia"; carregarAgenda(); }
+}, true);
+const acaoEvento = async ev => {
   const b = ev.target.closest("button"); if (!b) return;
+  if (b.dataset.pronto || b.dataset.desmarcar || b.dataset.liberar) { if ($("dlg-evento").open) $("dlg-evento").close(); }
   if (b.dataset.pronto) { window.open(b.dataset.pronto, "_blank", "noopener"); return; }
   if (b.dataset.desmarcar) {
     const dlg = $("dlg-desmarcar"); dlg.dataset.id = b.dataset.desmarcar; dlg.dataset.agenda = b.dataset.agenda;
@@ -574,7 +780,9 @@ $("ag-lista").addEventListener("click", async ev => {
       mostrar($("msg-geral"), r.msg || "Horário liberado.", "ok"); carregarAgenda();
     } catch (e) { mostrar($("msg-geral"), e.message, "erro"); b.disabled = false; }
   }
-});
+};
+$("ag-lista").addEventListener("click", acaoEvento);
+$("ev-botoes").addEventListener("click", acaoEvento);
 $("dm-nao").onclick = () => $("dlg-desmarcar").close();
 $("dm-sim").onclick = async () => {
   const dlg = $("dlg-desmarcar"), st = $("dm-msg-st"); $("dm-sim").disabled = true; mostrar(st, "Desmarcando…");
@@ -924,7 +1132,7 @@ $("dm9-bar").addEventListener("click", () => trocarDemo9803("barbearia"));
 $("dm9-pet").addEventListener("click", () => trocarDemo9803("petshop"));
 
 // ---------- Início ----------
-$("ag-de").value = hojeISO(); $("ag-ate").value = hojeISO(6); $("bl-data").value = hojeISO();
+$("bl-data").value = hojeISO();
 carregar().then(() => { if (D) abrirAba((() => { try { return sessionStorage.getItem("sec_aba"); } catch (e) { return null; } })() || "agenda"); });
 </script>
 </body>
