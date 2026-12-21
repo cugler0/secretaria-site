@@ -222,7 +222,8 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
         <label id="ng-l-dur">Grade dos horários (min)<select id="ng-dur"><option>10</option><option>15</option><option>20</option><option>30</option><option>40</option><option>45</option><option>60</option><option>90</option><option>120</option></select></label>
         <label>Feriados (regra do negócio)<select id="ng-feriados"><option value="">Fecha nos feriados</option><option value="true">Abre nos feriados</option></select></label>
       </div>
-      <label class="inline nao-clinica" style="margin-top:14px"><input type="checkbox" id="ng-pix"> Cobrar por Pix antes do atendimento (a secretária pede CPF e manda o Pix)</label>
+      <label class="nao-clinica" style="margin-top:14px">Pagamento do atendimento<select id="ng-modo"><option value="local">Pago no local (a secretária não manda Pix)</option><option value="opcional">Pix opcional (manda o Pix, mas o cliente pode pagar no local)</option><option value="obrigatorio">Pix obrigatório antes do atendimento</option></select></label>
+      <p class="miudo nao-clinica">Com Pix, a secretária pede o CPF do cliente e gera a cobrança pelo Asaas (precisa da chave do Asaas configurada). A taxa do leva e traz entra no mesmo Pix.</p>
       <label class="inline so-pet" style="margin-top:14px"><input type="checkbox" id="ng-lt-on"> Faz leva e traz (a secretária calcula a taxa pela distância no mapa)</label>
       <label class="so-pet">Valor por trecho, conforme a distância<textarea id="ng-lt-faixas" rows="3" placeholder="até 3 km: 10&#10;até 6 km: 15&#10;até 10 km: 20"></textarea></label>
       <p class="miudo so-pet">Leva e traz cobra 2 trechos (buscar e devolver); só leva ou só traz cobra 1. Acima da última distância, a secretária avisa que não atende.</p>
@@ -775,7 +776,7 @@ function preencherNegocio() {
   const n = D.negocio;
   $("ng-nome").value = n.nome || ""; $("ng-endereco").value = n.endereco || ""; $("ng-horario").value = n.horario_texto || ""; $("ng-contatos").value = n.contatos || "";
   $("ng-convenios").value = n.convenios || ""; $("ng-pagamento").value = n.regras_cobranca || ""; $("ng-dur").value = String(n.duracao || 30);
-  $("ng-feriados").value = n.atende_feriados ? "true" : ""; $("ng-pix").checked = !!n.cobranca_antecipada; $("ng-leva").value = n.leva_e_traz || ""; $("ng-lt-on").checked = !!(n.leva_traz && n.leva_traz.ativo); $("ng-lt-faixas").value = ((n.leva_traz || {}).faixas || []).map(f => "até " + f.ate + " km: " + String(f.taxa).replace(".", ",")).join("\n");
+  $("ng-feriados").value = n.atende_feriados ? "true" : ""; $("ng-modo").value = n.modo_cobranca || (n.cobranca_antecipada ? "obrigatorio" : "local"); $("ng-leva").value = n.leva_e_traz || ""; $("ng-lt-on").checked = !!(n.leva_traz && n.leva_traz.ativo); $("ng-lt-faixas").value = ((n.leva_traz || {}).faixas || []).map(f => "até " + f.ate + " km: " + String(f.taxa).replace(".", ",")).join("\n");
   const lb = JSON.stringify(n.lembretes || [24, 1]); $("ng-lembretes").value = [...$("ng-lembretes").options].some(o => o.value === lb) ? lb : "[24,1]";
 }
 $("ng-salvar").onclick = async () => {
@@ -783,7 +784,7 @@ $("ng-salvar").onclick = async () => {
   try {
     const dados = { nome: $("ng-nome").value, endereco: $("ng-endereco").value, horario_texto: $("ng-horario").value, contatos: $("ng-contatos").value, regras_cobranca: $("ng-pagamento").value,
       duracao: $("ng-dur").value, atende_feriados: $("ng-feriados").value === "true", lembretes: JSON.parse($("ng-lembretes").value) };
-    if (tipo() === "clinica") dados.convenios = $("ng-convenios").value; else dados.cobranca_antecipada = $("ng-pix").checked;
+    if (tipo() === "clinica") dados.convenios = $("ng-convenios").value; else dados.modo_cobranca = $("ng-modo").value;
     if (ePet()) {
       dados.leva_e_traz = $("ng-leva").value;
       const faixas = $("ng-lt-faixas").value.split(/\n+/).map(l => /(\d+(?:[.,]\d+)?)\s*km\D+?(\d+(?:[.,]\d+)?)/i.exec(l)).filter(Boolean).map(m => ({ ate: Number(m[1].replace(",", ".")), taxa: Number(m[2].replace(",", ".")) }));
