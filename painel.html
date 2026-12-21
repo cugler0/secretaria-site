@@ -262,10 +262,10 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
   <section id="s-demo" class="esconde">
     <div class="cartao">
       <h2>Número de demonstração (final 9803)</h2>
-      <p class="sub">Use para mostrar a Secretária ou o LaMenu no mesmo número. Este botão já troca tudo: avisa a Meta, liga ou desliga a secretária da Clínica Moreira e conecta ou desconecta o WhatsApp do pizzahug. A chave “Secretária respondendo” do topo só pausa a secretária; ela não troca o produto.</p>
+      <p class="sub">Use para mostrar a Secretária ou o LaMenu no mesmo número. Este botão já troca tudo: avisa a Meta, liga ou desliga a secretária da Clínica Moreira e conecta ou desconecta o WhatsApp do pizzahug. Só um negócio atende o número por vez. A chave “Secretária respondendo” do topo só pausa a secretária; ela não troca o produto.</p>
       <p class="sub">Escolha qual produto o número responde agora. A troca leva alguns segundos e vale até você trocar de novo.</p>
       <p class="sub" id="dm9-status">Carregando…</p>
-      <div class="acoes"><button class="sec" id="dm9-sec">Secretária (Clínica Moreira)</button> <button class="sec" id="dm9-lam">LaMenu (pizzahug)</button></div>
+      <div class="acoes"><button class="sec" id="dm9-sec">Clínica Moreira</button> <button class="sec" id="dm9-bar">Barbearia Navalha de Ouro</button> <button class="sec" id="dm9-pet">Pet Center Amigo Fiel</button> <button class="sec" id="dm9-lam">LaMenu (pizzahug)</button></div>
       <p class="msg" id="dm9-msg" role="status" aria-live="polite"></p>
     </div>
   </section>
@@ -764,23 +764,26 @@ $("rt-salvar").addEventListener("click", async () => {
 });
 
 // ---------- Número de demonstração (admin) ----------
-const DM9_NOMES = { secretaria: "Secretária (Clínica Moreira)", lamenu: "LaMenu (pizzahug)" };
+const DM9_NOMES = { secretaria: "Clínica Moreira", barbearia: "Barbearia Navalha de Ouro", petshop: "Pet Center Amigo Fiel", lamenu: "LaMenu (pizzahug)" };
+const DM9_BOT = { secretaria: "dm9-sec", barbearia: "dm9-bar", petshop: "dm9-pet", lamenu: "dm9-lam" };
 async function carregarDemo9803() {
   try {
     const r = await api("demo_status");
     $("dm9-status").innerHTML = "Agora o número responde como: <strong>" + esc(DM9_NOMES[r.modo] || r.modo) + "</strong>" + (r.desde ? " (desde " + esc(new Date(r.desde).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })) + ")" : "") + ".";
-    $("dm9-sec").disabled = r.modo === "secretaria"; $("dm9-lam").disabled = r.modo === "lamenu";
+    for (const [m, id] of Object.entries(DM9_BOT)) $(id).disabled = r.modo === m;
   } catch (e) { $("dm9-status").textContent = ""; mostrar($("dm9-msg"), e.message, "erro"); }
 }
 async function trocarDemo9803(modo) {
   if (!confirm("Trocar o número 9803 para " + DM9_NOMES[modo] + "? Quem escrever para o número depois disso fala com esse produto.")) return;
-  $("dm9-sec").disabled = true; $("dm9-lam").disabled = true; mostrar($("dm9-msg"), "Trocando…");
+  for (const id of Object.values(DM9_BOT)) $(id).disabled = true; mostrar($("dm9-msg"), "Trocando…");
   try { const r = await api("demo_trocar", { modo }); mostrar($("dm9-msg"), r.msg || "Pronto.", "ok"); }
   catch (e) { mostrar($("dm9-msg"), e.message, "erro"); }
   carregarDemo9803();
 }
 $("dm9-sec").addEventListener("click", () => trocarDemo9803("secretaria"));
 $("dm9-lam").addEventListener("click", () => trocarDemo9803("lamenu"));
+$("dm9-bar").addEventListener("click", () => trocarDemo9803("barbearia"));
+$("dm9-pet").addEventListener("click", () => trocarDemo9803("petshop"));
 
 // ---------- Início ----------
 $("ag-de").value = hojeISO(); $("ag-ate").value = hojeISO(6); $("bl-data").value = hojeISO();
