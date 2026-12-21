@@ -48,8 +48,8 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
   <nav class="abas" role="tablist">
     <button role="tab" data-aba="agenda" aria-selected="true">Agenda</button>
     <button role="tab" data-aba="retorno">Retorno</button>
-    <button role="tab" data-aba="servicos" id="aba-servicos">Serviços</button>
-    <button role="tab" data-aba="equipe" id="aba-equipe">Equipe e horários</button>
+    <button role="tab" data-aba="servicos" id="aba-servicos" class="esconde">Serviços</button>
+    <button role="tab" data-aba="equipe" id="aba-equipe" class="esconde">Equipe e horários</button>
     <button role="tab" data-aba="negocio" class="so-dono">Negócio</button>
     <button role="tab" data-aba="secretaria" class="so-dono">Secretária</button>
     <button role="tab" data-aba="acessos">Acessos</button>
@@ -137,6 +137,8 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
         <label>Cobra consulta?<select id="eq-cobra"><option value="true">Sim, particular</option><option value="false">Não (avaliação gratuita)</option></select></label>
         <label>Valor (R$)<input id="eq-valor" inputmode="decimal" placeholder="Vazio = valor padrão"></label>
       </div>
+      <label>Atendimentos ao mesmo tempo<input id="eq-cap" type="number" min="1" max="50" step="1" value="1"></label>
+      <p class="miudo">Quantos clientes esta agenda atende no mesmo horário. Ex.: barbearia com 5 cadeiras numa agenda só = 5; 3 mesas de banho = 3. Bloqueios fecham o horário todo.</p>
       <label>Feriados<select id="eq-feriados"><option value="">Igual ao negócio</option><option value="true">Atende nos feriados</option><option value="false">Não atende nos feriados</option></select></label>
       <p class="miudo" style="margin-top:10px">Horários no formato 09:00-12:00. Dois turnos: 08:00-12:00, 14:00-18:00. Vazio = não atende.</p>
       <div class="grade-dias" id="eq-dias"></div>
@@ -580,17 +582,17 @@ function desenharEquipe() {
     const porDia = {}; for (const h of p.horarios) (porDia[h.dia] = porDia[h.dia] || []).push(h.inicio + "-" + h.fim);
     const resumo = DIAS.filter(d => porDia[d]).map(d => NOMES_DIA[d].slice(0, 3) + " " + porDia[d].join(", ")).join(" · ") || "sem horários";
     return '<div class="cartao"><div class="linha" style="align-items:center"><div><h3 style="margin:0">' + esc(p.nome) + ' ' + (p.ativo ? "" : '<span class="etiqueta vermelha">Inativo</span>') + (p.tem_agenda ? "" : ' <span class="etiqueta ambar">Sem agenda</span>') + '</h3>' +
-      '<div class="miudo">' + esc(p.especialidade || "") + (tipo() === "clinica" ? " · " + (p.gera_cobranca ? "consulta " + reais(p.valor_consulta) : "avaliação gratuita") : "") + '</div><div class="miudo">' + esc(resumo) + '</div></div>' +
+      '<div class="miudo">' + esc(p.especialidade || "") + (tipo() === "clinica" ? " · " + (p.gera_cobranca ? "consulta " + reais(p.valor_consulta) : "avaliação gratuita") : "") + (Number(p.capacidade) > 1 ? " · até " + Number(p.capacidade) + " ao mesmo tempo" : "") + '</div><div class="miudo">' + esc(resumo) + '</div></div>' +
       '<div class="fixo"><button class="sec peq" data-editar="' + p.id + '">Editar</button> <button class="sec peq" data-ativo="' + p.id + '" data-v="' + (!p.ativo) + '">' + (p.ativo ? "Desativar" : "Reativar") + '</button></div></div></div>';
   }).join("");
 }
-function limparEquipe() { ["eq-id", "eq-nome", "eq-esp", "eq-valor"].forEach(i => $(i).value = ""); $("eq-cobra").value = "true"; $("eq-feriados").value = ""; $("eq-dias").querySelectorAll("input").forEach(i => i.value = ""); $("eq-titulo").textContent = "Adicionar profissional"; }
+function limparEquipe() { ["eq-id", "eq-nome", "eq-esp", "eq-valor"].forEach(i => $(i).value = ""); $("eq-cobra").value = "true"; $("eq-feriados").value = ""; $("eq-cap").value = "1"; $("eq-dias").querySelectorAll("input").forEach(i => i.value = ""); $("eq-titulo").textContent = "Adicionar profissional"; }
 $("eq-limpar").onclick = limparEquipe;
 $("eq-lista").addEventListener("click", async ev => {
   const b = ev.target.closest("button"); if (!b) return;
   if (b.dataset.editar) {
     const p = D.profissionais.find(x => String(x.id) === b.dataset.editar);
-    $("eq-id").value = p.id; $("eq-nome").value = p.nome; $("eq-esp").value = p.especialidade || ""; $("eq-cobra").value = String(!!p.gera_cobranca); $("eq-valor").value = p.valor_consulta ?? "";
+    $("eq-id").value = p.id; $("eq-nome").value = p.nome; $("eq-esp").value = p.especialidade || ""; $("eq-cobra").value = String(!!p.gera_cobranca); $("eq-valor").value = p.valor_consulta ?? ""; $("eq-cap").value = p.capacidade || 1;
     $("eq-feriados").value = p.atende_feriados == null ? "" : String(p.atende_feriados);
     $("eq-dias").querySelectorAll("input").forEach(i => i.value = p.horarios.filter(h => h.dia === i.dataset.dia).map(h => h.inicio + "-" + h.fim).join(", "));
     $("eq-titulo").textContent = "Editar " + p.nome; $("eq-form").scrollIntoView({ behavior: "smooth" });
@@ -612,7 +614,7 @@ $("eq-salvar").onclick = async () => {
   }
   $("eq-salvar").disabled = true; mostrar(st, $("eq-id").value ? "Salvando…" : "Salvando e criando a agenda…");
   try {
-    const dados = { id: $("eq-id").value, nome: $("eq-nome").value, especialidade: $("eq-esp").value, horarios };
+    const dados = { id: $("eq-id").value, nome: $("eq-nome").value, especialidade: $("eq-esp").value, horarios, capacidade: Math.min(50, Math.max(1, parseInt($("eq-cap").value, 10) || 1)) };
     if (tipo() === "clinica") { dados.gera_cobranca = $("eq-cobra").value === "true"; dados.valor_consulta = num($("eq-valor").value); }
     if ($("eq-feriados").value !== "" || $("eq-id").value) dados.atende_feriados = $("eq-feriados").value === "" ? null : $("eq-feriados").value === "true";
     const r = await api("profissional_salvar", dados);
