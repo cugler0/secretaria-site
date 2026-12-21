@@ -54,6 +54,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
     <button role="tab" data-aba="secretaria" class="so-dono">Secretária</button>
     <button role="tab" data-aba="acessos">Acessos</button>
     <button role="tab" data-aba="convites" id="aba-convites" class="esconde">Convites</button>
+    <button role="tab" data-aba="demo" id="aba-demo" class="esconde">Demonstração</button>
   </nav>
 </header>
 <main>
@@ -239,13 +240,6 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
   <!-- CONVITES (só admin) -->
   <section id="s-convites" class="esconde">
     <div class="cartao">
-      <h2>Número de demonstração (final 9803)</h2>
-      <p class="sub">Escolha qual produto o número responde agora. A troca leva alguns segundos e vale até você trocar de novo.</p>
-      <p class="sub" id="dm9-status">Carregando…</p>
-      <div class="acoes"><button class="sec" id="dm9-sec">Secretária (Clínica Moreira)</button> <button class="sec" id="dm9-lam">LaMenu (pizzahug)</button></div>
-      <p class="msg" id="dm9-msg" role="status" aria-live="polite"></p>
-    </div>
-    <div class="cartao">
       <h2>Convidar um negócio</h2>
       <p class="sub">Cada convite libera um cadastro. Gere o link e mande para o dono do negócio.</p>
       <label>Para quem é (só você vê)<input id="cv-obs" maxlength="200" placeholder="Ex.: Barbearia do Zé, centro"></label>
@@ -259,6 +253,18 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
     <div class="cartao">
       <h2>Convites gerados</h2>
       <table><thead><tr><th>Código</th><th>Para quem</th><th>Criado em</th><th>Situação</th><th></th></tr></thead><tbody id="cv-lista"></tbody></table>
+    </div>
+  </section>
+
+  <!-- DEMONSTRAÇÃO (só admin) -->
+  <section id="s-demo" class="esconde">
+    <div class="cartao">
+      <h2>Número de demonstração (final 9803)</h2>
+      <p class="sub">Use para mostrar a Secretária ou o LaMenu no mesmo número. Este botão já troca tudo: avisa a Meta, liga ou desliga a secretária da Clínica Moreira e conecta ou desconecta o WhatsApp do pizzahug. A chave “Secretária respondendo” do topo só pausa a secretária; ela não troca o produto.</p>
+      <p class="sub">Escolha qual produto o número responde agora. A troca leva alguns segundos e vale até você trocar de novo.</p>
+      <p class="sub" id="dm9-status">Carregando…</p>
+      <div class="acoes"><button class="sec" id="dm9-sec">Secretária (Clínica Moreira)</button> <button class="sec" id="dm9-lam">LaMenu (pizzahug)</button></div>
+      <p class="msg" id="dm9-msg" role="status" aria-live="polite"></p>
     </div>
   </section>
 </main>
@@ -293,7 +299,8 @@ function abrirAba(nome) {
   try { sessionStorage.setItem("sec_aba", nome); } catch (e) {}
   if (nome === "agenda") carregarAgenda();
   if (nome === "retorno") carregarRetorno();
-  if (nome === "convites") { carregarConvites(); carregarDemo9803(); }
+  if (nome === "convites") carregarConvites();
+  if (nome === "demo") carregarDemo9803();
 }
 
 // ---------- Carregar ----------
@@ -305,7 +312,7 @@ async function carregar() {
     mostrar($("msg-geral"), e.message, "erro"); return;
   }
   DONO = ["dono", "admin"].includes(D.eu.papel);
-  if (D.eu.papel === "admin") { $("aba-convites").classList.remove("esconde"); carregarAtivacao(); }
+  if (D.eu.papel === "admin") { $("aba-convites").classList.remove("esconde"); $("aba-demo").classList.remove("esconde"); carregarAtivacao(); }
   const n = D.negocio;
   $("h-negocio").textContent = n.nome;
   document.title = n.nome + " - Painel";
@@ -322,7 +329,7 @@ async function escolherNegocio() {
   const r = await postar("sec-api", { token: pegarToken(), acao: "negocios", dados: {} });
   const lista = (r.d && r.d.negocios) || [];
   const s = $("sel-negocio"); s.classList.remove("esconde");
-  $("aba-convites").classList.remove("esconde");
+  $("aba-convites").classList.remove("esconde"); $("aba-demo").classList.remove("esconde");
   s.innerHTML = '<option value="">Escolha o negócio</option>' + lista.map(n => '<option value="' + n.id + '">' + esc(n.nome) + ' (' + esc(n.tipo) + (n.ativo ? '' : ', inativo') + ')</option>').join("");
   s.onchange = () => { CLINICA_ADMIN = s.value; try { sessionStorage.setItem("sec_admin_cli", s.value); } catch (e) {} if (s.value) { carregar().then(() => abrirAba(sessionStorage.getItem("sec_aba") || "agenda")); } };
   try { const salvo = sessionStorage.getItem("sec_admin_cli"); if (salvo && lista.some(n => String(n.id) === salvo)) { s.value = salvo; s.onchange(); return; } } catch (e) {}
