@@ -178,7 +178,10 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
         <label>Feriados (regra do negócio)<select id="ng-feriados"><option value="">Fecha nos feriados</option><option value="true">Abre nos feriados</option></select></label>
       </div>
       <label class="inline nao-clinica" style="margin-top:14px"><input type="checkbox" id="ng-pix"> Cobrar por Pix antes do atendimento (a secretária pede CPF e manda o Pix)</label>
-      <label class="so-pet">Leva e traz (vazio = não faz)<input id="ng-leva"></label>
+      <label class="inline so-pet" style="margin-top:14px"><input type="checkbox" id="ng-lt-on"> Faz leva e traz (a secretária calcula a taxa pela distância no mapa)</label>
+      <label class="so-pet">Valor por trecho, conforme a distância<textarea id="ng-lt-faixas" rows="3" placeholder="até 3 km: 10&#10;até 6 km: 15&#10;até 10 km: 20"></textarea></label>
+      <p class="miudo so-pet">Leva e traz cobra 2 trechos (buscar e devolver); só leva ou só traz cobra 1. Acima da última distância, a secretária avisa que não atende.</p>
+      <label class="so-pet">Observações do leva e traz (opcional)<input id="ng-leva" placeholder="Ex.: buscamos das 8h às 10h"></label>
       <label>Lembretes antes do horário<select id="ng-lembretes"><option value="[24,1]">1 dia antes e 1 hora antes</option><option value="[24]">Só 1 dia antes</option><option value="[2]">Só 2 horas antes</option><option value="[]">Não mandar lembrete</option></select></label>
       <div class="acoes"><button id="ng-salvar">Salvar</button></div>
       <p class="msg" id="ng-msg"></p>
@@ -643,7 +646,7 @@ function preencherNegocio() {
   const n = D.negocio;
   $("ng-nome").value = n.nome || ""; $("ng-endereco").value = n.endereco || ""; $("ng-horario").value = n.horario_texto || ""; $("ng-contatos").value = n.contatos || "";
   $("ng-convenios").value = n.convenios || ""; $("ng-pagamento").value = n.regras_cobranca || ""; $("ng-dur").value = String(n.duracao || 30);
-  $("ng-feriados").value = n.atende_feriados ? "true" : ""; $("ng-pix").checked = !!n.cobranca_antecipada; $("ng-leva").value = n.leva_e_traz || "";
+  $("ng-feriados").value = n.atende_feriados ? "true" : ""; $("ng-pix").checked = !!n.cobranca_antecipada; $("ng-leva").value = n.leva_e_traz || ""; $("ng-lt-on").checked = !!(n.leva_traz && n.leva_traz.ativo); $("ng-lt-faixas").value = ((n.leva_traz || {}).faixas || []).map(f => "até " + f.ate + " km: " + String(f.taxa).replace(".", ",")).join("\n");
   const lb = JSON.stringify(n.lembretes || [24, 1]); $("ng-lembretes").value = [...$("ng-lembretes").options].some(o => o.value === lb) ? lb : "[24,1]";
 }
 $("ng-salvar").onclick = async () => {
@@ -652,7 +655,12 @@ $("ng-salvar").onclick = async () => {
     const dados = { nome: $("ng-nome").value, endereco: $("ng-endereco").value, horario_texto: $("ng-horario").value, contatos: $("ng-contatos").value, regras_cobranca: $("ng-pagamento").value,
       duracao: $("ng-dur").value, atende_feriados: $("ng-feriados").value === "true", lembretes: JSON.parse($("ng-lembretes").value) };
     if (tipo() === "clinica") dados.convenios = $("ng-convenios").value; else dados.cobranca_antecipada = $("ng-pix").checked;
-    if (ePet()) dados.leva_e_traz = $("ng-leva").value;
+    if (ePet()) {
+      dados.leva_e_traz = $("ng-leva").value;
+      const faixas = $("ng-lt-faixas").value.split(/\n+/).map(l => /(\d+(?:[.,]\d+)?)\s*km\D+?(\d+(?:[.,]\d+)?)/i.exec(l)).filter(Boolean).map(m => ({ ate: Number(m[1].replace(",", ".")), taxa: Number(m[2].replace(",", ".")) }));
+      if ($("ng-lt-on").checked && !faixas.length) { mostrar(st, "Preencha os valores do leva e traz, ex.: até 3 km: 10", "erro"); return; }
+      dados.leva_traz = { ativo: $("ng-lt-on").checked, faixas };
+    }
     await api("negocio_salvar", dados); mostrar(st, "Salvo. A secretária já usa os dados novos.", "ok"); await carregar();
   } catch (e) { mostrar(st, e.message, "erro"); }
   finally { $("ng-salvar").disabled = false; }
