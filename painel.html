@@ -239,6 +239,13 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
   <!-- CONVITES (só admin) -->
   <section id="s-convites" class="esconde">
     <div class="cartao">
+      <h2>Número de demonstração (final 9803)</h2>
+      <p class="sub">Escolha qual produto o número responde agora. A troca leva alguns segundos e vale até você trocar de novo.</p>
+      <p class="sub" id="dm9-status">Carregando…</p>
+      <div class="acoes"><button class="sec" id="dm9-sec">Secretária (Clínica Moreira)</button> <button class="sec" id="dm9-lam">LaMenu (pizzahug)</button></div>
+      <p class="msg" id="dm9-msg" role="status" aria-live="polite"></p>
+    </div>
+    <div class="cartao">
       <h2>Convidar um negócio</h2>
       <p class="sub">Cada convite libera um cadastro. Gere o link e mande para o dono do negócio.</p>
       <label>Para quem é (só você vê)<input id="cv-obs" maxlength="200" placeholder="Ex.: Barbearia do Zé, centro"></label>
@@ -286,7 +293,7 @@ function abrirAba(nome) {
   try { sessionStorage.setItem("sec_aba", nome); } catch (e) {}
   if (nome === "agenda") carregarAgenda();
   if (nome === "retorno") carregarRetorno();
-  if (nome === "convites") carregarConvites();
+  if (nome === "convites") { carregarConvites(); carregarDemo9803(); }
 }
 
 // ---------- Carregar ----------
@@ -746,6 +753,25 @@ $("rt-salvar").addEventListener("click", async () => {
   try { const r = await api("retorno_config", { dias: $("rt-dias").value }); mostrar($("rt-msg"), "Prazo salvo: " + r.retorno_dias_padrao + " dias.", "ok"); carregarRetorno(); }
   catch (e) { mostrar($("rt-msg"), e.message, "erro"); }
 });
+
+// ---------- Número de demonstração (admin) ----------
+const DM9_NOMES = { secretaria: "Secretária (Clínica Moreira)", lamenu: "LaMenu (pizzahug)" };
+async function carregarDemo9803() {
+  try {
+    const r = await api("demo_status");
+    $("dm9-status").innerHTML = "Agora o número responde como: <strong>" + esc(DM9_NOMES[r.modo] || r.modo) + "</strong>" + (r.desde ? " (desde " + esc(new Date(r.desde).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })) + ")" : "") + ".";
+    $("dm9-sec").disabled = r.modo === "secretaria"; $("dm9-lam").disabled = r.modo === "lamenu";
+  } catch (e) { $("dm9-status").textContent = ""; mostrar($("dm9-msg"), e.message, "erro"); }
+}
+async function trocarDemo9803(modo) {
+  if (!confirm("Trocar o número 9803 para " + DM9_NOMES[modo] + "? Quem escrever para o número depois disso fala com esse produto.")) return;
+  $("dm9-sec").disabled = true; $("dm9-lam").disabled = true; mostrar($("dm9-msg"), "Trocando…");
+  try { const r = await api("demo_trocar", { modo }); mostrar($("dm9-msg"), r.msg || "Pronto.", "ok"); }
+  catch (e) { mostrar($("dm9-msg"), e.message, "erro"); }
+  carregarDemo9803();
+}
+$("dm9-sec").addEventListener("click", () => trocarDemo9803("secretaria"));
+$("dm9-lam").addEventListener("click", () => trocarDemo9803("lamenu"));
 
 // ---------- Início ----------
 $("ag-de").value = hojeISO(); $("ag-ate").value = hojeISO(6); $("bl-data").value = hojeISO();
