@@ -49,6 +49,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
     <button role="tab" data-aba="agenda" aria-selected="true">Agenda</button>
     <button role="tab" data-aba="retorno">Retorno</button>
     <button role="tab" data-aba="servicos" id="aba-servicos" class="esconde">Serviços</button>
+    <button role="tab" data-aba="pacotes" id="aba-pacotes" class="esconde">Pacotes</button>
     <button role="tab" data-aba="equipe" id="aba-equipe" class="esconde">Equipe e horários</button>
     <button role="tab" data-aba="negocio" class="so-dono">Negócio</button>
     <button role="tab" data-aba="secretaria" class="so-dono">Secretária</button>
@@ -121,6 +122,49 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
       <p class="msg" id="sv-msg"></p>
     </div>
     <div class="cartao"><table><thead><tr><th>Serviço</th><th>Duração</th><th>Preço</th><th></th></tr></thead><tbody id="sv-lista"></tbody></table></div>
+  </section>
+
+  <!-- PACOTES (pet shop) -->
+  <section id="s-pacotes" class="esconde">
+    <div class="cartao">
+      <h2>Pacotes dos clientes</h2>
+      <p class="sub">Quando o cliente pede pelo WhatsApp um serviço que está no pacote do pet, a secretária usa o pacote sozinha: não cobra e diz quantos restam. Se o horário for desmarcado, o atendimento volta para o pacote.</p>
+      <label>Procurar por pet ou telefone<input id="pp-busca" placeholder="Ex.: Thor ou 67 99999"></label>
+      <div id="pp-lista" style="margin-top:12px"></div>
+    </div>
+    <div class="cartao">
+      <h2>Registrar pacote vendido</h2>
+      <p class="sub">Receba o pagamento como preferir (Pix, cartão ou no balcão). Aqui você só registra o pacote para o pet.</p>
+      <div class="linha">
+        <label>Telefone do cliente<input id="pv-tel" inputmode="tel" placeholder="(67) 99999-9999"></label>
+        <div class="acoes" style="align-self:flex-end"><button class="sec" id="pv-buscar">Buscar pets</button></div>
+      </div>
+      <div class="linha">
+        <label>Pet<select id="pv-pet"><option value="">Busque pelo telefone primeiro</option></select></label>
+        <label id="pv-l-nome" class="esconde">Nome do pet<input id="pv-nome" maxlength="40"></label>
+        <label id="pv-l-porte" class="esconde">Porte<select id="pv-porte"><option value="">Não sei</option><option value="pequeno">Pequeno</option><option value="medio">Médio</option><option value="grande">Grande</option><option value="gigante">Gigante</option></select></label>
+      </div>
+      <label>Pacote<select id="pv-pacote"></select></label>
+      <div class="acoes"><button id="pv-salvar">Registrar pacote</button></div>
+      <p class="msg" id="pv-msg" role="status" aria-live="polite"></p>
+    </div>
+    <div class="cartao so-dono">
+      <h2 id="pk-titulo">Novo tipo de pacote</h2>
+      <p class="sub">Exemplo: “4 banhos – porte médio”, 4 atendimentos, válido por 30 dias. O pacote vale para um serviço da aba Serviços (com o porte certo).</p>
+      <input type="hidden" id="pk-id">
+      <div class="linha">
+        <label style="flex:2 1 220px">Nome do pacote<input id="pk-nome" maxlength="60"></label>
+        <label style="flex:2 1 220px">Serviço<select id="pk-serv"></select></label>
+      </div>
+      <div class="linha">
+        <label>Quantidade de atendimentos<input id="pk-qtd" inputmode="numeric" placeholder="Ex.: 4"></label>
+        <label>Validade (dias)<input id="pk-val" inputmode="numeric" placeholder="Vazio = sem validade"></label>
+        <label>Preço (R$)<input id="pk-preco" inputmode="decimal"></label>
+      </div>
+      <div class="acoes"><button id="pk-salvar">Salvar pacote</button><button class="sec" id="pk-limpar">Limpar</button></div>
+      <p class="msg" id="pk-msg"></p>
+      <table style="margin-top:12px"><thead><tr><th>Pacote</th><th>Serviço</th><th>Atendimentos</th><th>Preço</th><th></th></tr></thead><tbody id="pk-lista"></tbody></table>
+    </div>
   </section>
 
   <!-- EQUIPE -->
@@ -302,6 +346,7 @@ function abrirAba(nome) {
   document.querySelectorAll("nav.abas button").forEach(b => b.setAttribute("aria-selected", b.dataset.aba === nome));
   document.querySelectorAll("main > section").forEach(s => s.classList.toggle("esconde", s.id !== "s-" + nome));
   try { sessionStorage.setItem("sec_aba", nome); } catch (e) {}
+  if (nome === "pacotes" && !ePet()) return abrirAba("agenda");
   if (nome === "agenda") carregarAgenda();
   if (nome === "retorno") carregarRetorno();
   if (nome === "convites") carregarConvites();
@@ -327,8 +372,9 @@ async function carregar() {
   document.querySelectorAll(".so-pet").forEach(e => e.classList.toggle("esconde", !ePet()));
   $("aba-servicos").classList.toggle("esconde", tipo() === "clinica" || !DONO);
   $("aba-equipe").classList.toggle("esconde", !DONO);
+  $("aba-pacotes").classList.toggle("esconde", !ePet());
   $("ng-l-dur").firstChild.textContent = tipo() === "clinica" ? "Duração da consulta (min)" : "Grade dos horários (min)";
-  desenharRobo(); desenharProfsSelects(); desenharServicos(); desenharEquipe(); desenharFeriados(); preencherNegocio(); preencherSecretaria(); desenharUsuarios();
+  desenharRobo(); desenharProfsSelects(); desenharServicos(); desenharPacotes(); desenharEquipe(); desenharFeriados(); preencherNegocio(); preencherSecretaria(); desenharUsuarios();
 }
 async function escolherNegocio() {
   const r = await postar("sec-api", { token: pegarToken(), acao: "negocios", dados: {} });
@@ -576,6 +622,86 @@ $("sv-salvar").onclick = async () => {
     mostrar(st, "Serviço salvo.", "ok"); limparServico(); await carregar();
   } catch (e) { mostrar(st, e.message, "erro"); }
   finally { $("sv-salvar").disabled = false; }
+};
+
+// ---------- Pacotes ----------
+const PORTES = { pequeno: "pequeno", medio: "médio", grande: "grande", gigante: "gigante" };
+const nomeServ = s => s.nome + (s.porte ? " - porte " + PORTES[s.porte] : "");
+const telBonito = t => { let d = String(t || "").replace(/\D/g, ""); if (d.length >= 12 && d.startsWith("55")) d = d.slice(2); return d.length >= 10 ? "(" + d.slice(0, 2) + ") " + d.slice(2, -4) + "-" + d.slice(-4) : d; };
+function desenharPacotes() {
+  if (!D.pacotes) return;
+  $("pk-serv").innerHTML = '<option value="">Escolha</option>' + D.servicos.map(s => '<option value="' + s.id + '">' + esc(nomeServ(s)) + '</option>').join("");
+  $("pk-lista").innerHTML = D.pacotes.length ? D.pacotes.map(k => '<tr><td><strong>' + esc(k.nome) + '</strong>' + (k.validade_dias ? '<div class="miudo">válido por ' + k.validade_dias + ' dias</div>' : '') + '</td><td>' + esc(k.servico_nome) + '</td><td>' + k.quantidade + '</td><td>' + reais(k.preco) +
+    '</td><td style="white-space:nowrap"><button class="sec peq" data-pk-editar="' + k.id + '">Editar</button> <button class="perigo peq" data-pk-apagar="' + k.id + '">Apagar</button></td></tr>').join("")
+    : '<tr><td colspan="5" class="vazio">Nenhum tipo de pacote ainda.</td></tr>';
+  $("pv-pacote").innerHTML = D.pacotes.length ? D.pacotes.map(k => '<option value="' + k.id + '">' + esc(k.nome + " (" + k.quantidade + "x " + k.servico_nome + ", " + reais(k.preco) + ")") + '</option>').join("") : '<option value="">Crie um tipo de pacote antes</option>';
+  desenharPacotesPet();
+}
+function desenharPacotesPet() {
+  const q = $("pp-busca").value.trim().toLowerCase(), qd = q.replace(/\D/g, "");
+  const l = D.pacotes_pet.filter(x => !q || x.pet.toLowerCase().includes(q) || (qd.length >= 4 && String(x.telefone).replace(/\D/g, "").includes(qd)));
+  $("pp-lista").innerHTML = l.length ? '<table><thead><tr><th>Pet</th><th>Pacote</th><th>Saldo</th><th>Validade</th><th></th></tr></thead><tbody>' + l.map(x => {
+    const acabou = x.restantes <= 0, venc = x.vencido;
+    const tag = acabou ? '<span class="etiqueta vermelha">acabou</span>' : venc ? '<span class="etiqueta vermelha">vencido</span>' : x.restantes === 1 ? '<span class="etiqueta ambar">último</span>' : '<span class="etiqueta verde">ativo</span>';
+    return '<tr><td><strong>' + esc(x.pet) + '</strong>' + (x.porte ? ' <span class="miudo">' + esc(PORTES[x.porte] || x.porte) + '</span>' : '') + '<div class="miudo">' + esc(telBonito(x.telefone)) + '</div></td><td>' + esc(x.nome) + '<div class="miudo">' + esc(x.servico_nome) + '</div></td><td>' + tag + '<div>restam <strong>' + x.restantes + '</strong> de ' + x.total + '</div>' +
+      (x.usos.length ? '<div class="miudo">usado em ' + x.usos.map(u => new Date(u).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })).join(", ") + '</div>' : '') + '</td><td>' + (x.valido_ate ? brData(x.valido_ate) : 'sem validade') + '</td><td style="white-space:nowrap">' +
+      (DONO ? '<button class="sec peq" data-pp-ajustar="' + x.id + '">Ajustar saldo</button> ' : '') + '<button class="perigo peq" data-pp-cancelar="' + x.id + '">Cancelar</button></td></tr>';
+  }).join("") + '</tbody></table>' : '<p class="vazio">' + (q ? 'Nada encontrado.' : 'Nenhum pacote registrado ainda.') + '</p>';
+}
+$("pp-busca").addEventListener("input", desenharPacotesPet);
+$("pp-lista").addEventListener("click", async ev => {
+  const b = ev.target.closest("button"); if (!b) return;
+  const x = D.pacotes_pet.find(p => String(p.id) === (b.dataset.ppAjustar || b.dataset.ppCancelar));
+  try {
+    if (b.dataset.ppAjustar) {
+      const v = prompt("Quantos atendimentos restam no pacote de " + x.pet + "? (0 a " + x.total + ")", x.restantes);
+      if (v === null || !/^\d+$/.test(v.trim())) return;
+      await api("pacote_pet_ajustar", { id: x.id, restantes: v.trim() }); await carregar();
+    }
+    if (b.dataset.ppCancelar && confirm("Cancelar o pacote de " + x.pet + "? A secretária para de usar esse pacote.")) { await api("pacote_pet_cancelar", { id: x.id }); await carregar(); }
+  } catch (e) { alert(e.message); }
+});
+$("pv-buscar").onclick = async () => {
+  const st = $("pv-msg"); $("pv-buscar").disabled = true;
+  try {
+    const r = await api("pacote_pets_tel", { telefone: $("pv-tel").value });
+    $("pv-pet").innerHTML = r.pets.map(p => '<option value="' + p.id + '">' + esc(p.nome + (p.porte ? " (" + (PORTES[p.porte] || p.porte) + ")" : "")) + '</option>').join("") + '<option value="novo">Outro pet (cadastrar)</option>';
+    $("pv-pet").onchange();
+    mostrar(st, r.pets.length ? "" : "Nenhum pet neste telefone. Cadastre o pet abaixo.", "");
+  } catch (e) { mostrar(st, e.message, "erro"); }
+  finally { $("pv-buscar").disabled = false; }
+};
+$("pv-pet").onchange = () => { const novo = $("pv-pet").value === "novo"; $("pv-l-nome").classList.toggle("esconde", !novo); $("pv-l-porte").classList.toggle("esconde", !novo); };
+$("pv-salvar").onclick = async () => {
+  const st = $("pv-msg"), pet = $("pv-pet").value;
+  if (!pet) return mostrar(st, "Busque os pets pelo telefone do cliente.", "erro");
+  $("pv-salvar").disabled = true;
+  try {
+    await api("pacote_vender", { pacote_id: $("pv-pacote").value, pet_id: pet === "novo" ? "" : pet, telefone: $("pv-tel").value, pet_nome: $("pv-nome").value, porte: $("pv-porte").value });
+    mostrar(st, "Pacote registrado.", "ok"); $("pv-nome").value = ""; $("pv-porte").value = ""; await carregar(); $("pv-buscar").onclick();
+  } catch (e) { mostrar(st, e.message, "erro"); }
+  finally { $("pv-salvar").disabled = false; }
+};
+function limparPacote() { ["pk-id", "pk-nome", "pk-qtd", "pk-val", "pk-preco"].forEach(i => $(i).value = ""); $("pk-serv").value = ""; $("pk-titulo").textContent = "Novo tipo de pacote"; }
+$("pk-limpar").onclick = limparPacote;
+$("pk-lista").addEventListener("click", async ev => {
+  const b = ev.target.closest("button"); if (!b) return;
+  if (b.dataset.pkEditar) {
+    const k = D.pacotes.find(x => String(x.id) === b.dataset.pkEditar);
+    $("pk-id").value = k.id; $("pk-nome").value = k.nome; $("pk-serv").value = k.servico_id; $("pk-qtd").value = k.quantidade; $("pk-val").value = k.validade_dias || ""; $("pk-preco").value = k.preco ?? "";
+    $("pk-titulo").textContent = "Editar tipo de pacote"; $("pk-nome").focus();
+  }
+  if (b.dataset.pkApagar && confirm("Apagar este tipo de pacote? Os pacotes já vendidos continuam valendo.")) {
+    try { await api("pacote_apagar", { id: b.dataset.pkApagar }); await carregar(); } catch (e) { mostrar($("pk-msg"), e.message, "erro"); }
+  }
+});
+$("pk-salvar").onclick = async () => {
+  const st = $("pk-msg"); $("pk-salvar").disabled = true;
+  try {
+    await api("pacote_salvar", { id: $("pk-id").value, nome: $("pk-nome").value, servico_id: $("pk-serv").value, quantidade: $("pk-qtd").value.trim(), validade_dias: $("pk-val").value.trim(), preco: num($("pk-preco").value) });
+    mostrar(st, "Pacote salvo.", "ok"); limparPacote(); await carregar();
+  } catch (e) { mostrar(st, e.message, "erro"); }
+  finally { $("pk-salvar").disabled = false; }
 };
 
 // ---------- Equipe ----------
