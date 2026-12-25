@@ -253,6 +253,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
       <h2>Dados do negócio</h2>
       <label>Nome<input id="ng-nome" maxlength="120"></label>
       <label>Endereço<input id="ng-endereco"></label>
+      <label>Fuso horário<select id="ng-fuso"><option value="America/Sao_Paulo">Horário de Brasília</option><option value="America/Campo_Grande">Mato Grosso do Sul</option><option value="America/Cuiaba">Mato Grosso</option><option value="America/Manaus">Amazonas</option><option value="America/Porto_Velho">Rondônia</option><option value="America/Boa_Vista">Roraima</option><option value="America/Rio_Branco">Acre</option><option value="America/Noronha">Fernando de Noronha</option></select></label>
       <label>Horário de funcionamento (como fala para o cliente)<input id="ng-horario"></label>
       <label>Outros contatos<input id="ng-contatos"></label>
       <label class="so-clinica">Convênios aceitos<input id="ng-convenios"></label>
@@ -985,7 +986,7 @@ $("fer-lista").addEventListener("change", async ev => {
 // ---------- Negócio ----------
 function preencherNegocio() {
   const n = D.negocio;
-  $("ng-nome").value = n.nome || ""; $("ng-endereco").value = n.endereco || ""; $("ng-horario").value = n.horario_texto || ""; $("ng-contatos").value = n.contatos || "";
+  $("ng-nome").value = n.nome || ""; $("ng-endereco").value = n.endereco || ""; $("ng-fuso").value = n.fuso || "America/Campo_Grande"; $("ng-horario").value = n.horario_texto || ""; $("ng-contatos").value = n.contatos || "";
   $("ng-convenios").value = n.convenios || ""; $("ng-pagamento").value = n.regras_cobranca || ""; $("ng-dur").value = String(n.duracao || 30);
   $("ng-feriados").value = n.atende_feriados ? "true" : ""; $("ng-modo").value = n.modo_cobranca || (n.cobranca_antecipada ? "obrigatorio" : "local"); $("ng-leva").value = n.leva_e_traz || ""; $("ng-lt-on").checked = !!(n.leva_traz && n.leva_traz.ativo); $("ng-lt-faixas").value = ((n.leva_traz || {}).faixas || []).map(f => "até " + f.ate + " km: " + String(f.taxa).replace(".", ",")).join("\n");
   $("ng-pl-on").checked = !!n.pelo_longo_ativo; $("ng-pl-valor").value = n.pelo_longo_valor != null ? String(n.pelo_longo_valor).replace(".", ",") : "";
@@ -994,7 +995,7 @@ function preencherNegocio() {
 $("ng-salvar").onclick = async () => {
   const st = $("ng-msg"); $("ng-salvar").disabled = true;
   try {
-    const dados = { nome: $("ng-nome").value, endereco: $("ng-endereco").value, horario_texto: $("ng-horario").value, contatos: $("ng-contatos").value, regras_cobranca: $("ng-pagamento").value,
+    const dados = { nome: $("ng-nome").value, endereco: $("ng-endereco").value, fuso: $("ng-fuso").value, horario_texto: $("ng-horario").value, contatos: $("ng-contatos").value, regras_cobranca: $("ng-pagamento").value,
       duracao: $("ng-dur").value, atende_feriados: $("ng-feriados").value === "true", lembretes: JSON.parse($("ng-lembretes").value) };
     if (tipo() === "clinica") dados.convenios = $("ng-convenios").value; else dados.modo_cobranca = $("ng-modo").value;
     if (ePet()) {
