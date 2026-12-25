@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Recuperar senha - Secretária digital</title>
+<link rel="stylesheet" href="estilo.css">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+</head>
+<body>
+<main class="centro">
+  <p class="marca" style="font-size:1.3rem;margin-bottom:24px"><a href="index.html" style="color:inherit;text-decoration:none">Automatik<b>.ai</b></a></p>
+  <div class="cartao" id="c-pedir">
+    <h1>Esqueci minha senha</h1>
+    <p class="sub">Digite o e-mail que você usa no painel. Mandamos um link para criar uma senha nova.</p>
+    <form id="f-pedir">
+      <label>E-mail<input id="email" type="email" autocomplete="username" required></label>
+      <div class="acoes"><button type="submit" id="b-pedir">Enviar link</button></div>
+      <p class="msg" id="m-pedir" role="alert"></p>
+    </form>
+  </div>
+  <div class="cartao esconde" id="c-nova">
+    <h1>Criar nova senha</h1>
+    <p class="sub">Use pelo menos 8 caracteres.</p>
+    <form id="f-nova">
+      <label>Nova senha<input id="nova" type="password" autocomplete="new-password" required minlength="8"></label>
+      <label>Repita a nova senha<input id="nova2" type="password" autocomplete="new-password" required minlength="8"></label>
+      <div class="acoes"><button type="submit" id="b-nova">Salvar nova senha</button></div>
+      <p class="msg" id="m-nova" role="alert"></p>
+    </form>
+  </div>
+  <div class="cartao esconde" id="c-ok">
+    <h1>Senha trocada</h1>
+    <p>Já pode entrar com a senha nova. Os outros aparelhos que estavam conectados precisam entrar de novo.</p>
+    <div class="acoes"><a href="entrar.html"><button type="button">Entrar no painel</button></a></div>
+  </div>
+  <p class="miudo"><a href="entrar.html">Voltar para entrar</a></p>
+  <p class="miudo">Esta página é da senha do painel. A senha do Chatwoot (conversas do WhatsApp) se recupera na tela de entrar do próprio Chatwoot.</p>
+</main>
+<script src="api.js"></script>
+<script>
+const tk = (/[#&]t=([0-9a-f]{64})/.exec(location.hash) || [])[1] || "";
+if (tk) { $("c-pedir").classList.add("esconde"); $("c-nova").classList.remove("esconde"); history.replaceState(null, "", location.pathname); }
+$("f-pedir").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const b = $("b-pedir"), m = $("m-pedir"); b.disabled = true; mostrar(m, "Enviando…");
+  try {
+    const { d } = await postar("sec-senha-pedir", { email: $("email").value.trim() });
+    if (!d.ok) throw new Error("Não foi possível enviar agora. Tente de novo.");
+    mostrar(m, "Se este e-mail tiver acesso ao painel, o link chega em alguns minutos. Ele vale por 1 hora. Olhe também no spam.", "ok");
+    setTimeout(() => { b.disabled = false; }, 30000);
+  } catch (e) { mostrar(m, e.message, "erro"); b.disabled = false; }
+});
+$("f-nova").addEventListener("submit", async ev => {
+  ev.preventDefault();
+  const b = $("b-nova"), m = $("m-nova");
+  if ($("nova").value !== $("nova2").value) { mostrar(m, "As duas senhas estão diferentes.", "erro"); return; }
+  b.disabled = true; mostrar(m, "Salvando…");
+  try {
+    const { d } = await postar("sec-senha-trocar", { token: tk, nova: $("nova").value });
+    if (!d.ok) { mostrar(m, d.erro || "Não foi possível trocar a senha. Tente de novo.", "erro"); return; }
+    apagarToken(); $("c-nova").classList.add("esconde"); $("c-ok").classList.remove("esconde");
+  } catch (e) { mostrar(m, e.message, "erro"); }
+  finally { b.disabled = false; }
+});
+</script>
+</body>
+</html>
