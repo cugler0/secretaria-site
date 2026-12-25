@@ -276,6 +276,13 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
       <p class="miudo so-pet">Leva e traz cobra 2 trechos (buscar e devolver); só leva ou só traz cobra 1. Acima da última distância, a secretária avisa que não atende.</p>
       <label class="inline so-pet" style="margin-top:14px"><input type="checkbox" id="ng-pl-on"> Cobrar adicional por pelo longo (no banho e na tosa, a secretária pergunta ao cliente se o pelo está curto ou longo)</label>
       <label class="so-pet">Valor do adicional por pelo longo (R$)<input id="ng-pl-valor" inputmode="decimal" placeholder="Ex.: 20"></label>
+      <p class="so-pet" style="margin:18px 0 4px"><strong>Porte do cachorro, pelo peso</strong></p>
+      <div class="linha so-pet">
+        <label>Pequeno: até (kg)<input id="ng-pt-p" inputmode="numeric" maxlength="3" placeholder="10"></label>
+        <label>Médio: até (kg)<input id="ng-pt-m" inputmode="numeric" maxlength="3" placeholder="25"></label>
+        <label>Grande: até (kg)<input id="ng-pt-g" inputmode="numeric" maxlength="3" placeholder="44"></label>
+      </div>
+      <p class="miudo so-pet" id="ng-pt-txt"></p>
       <label class="so-pet">Observações do leva e traz (opcional)<input id="ng-leva" placeholder="Ex.: buscamos das 8h às 10h"></label>
       <label>Lembretes antes do horário<select id="ng-lembretes"><option value="[24,1]">1 dia antes e 1 hora antes</option><option value="[24]">Só 1 dia antes</option><option value="[2]">Só 2 horas antes</option><option value="[]">Não mandar lembrete</option></select></label>
       <div class="acoes"><button id="ng-salvar">Salvar</button></div>
@@ -1002,11 +1009,24 @@ $("fer-lista").addEventListener("change", async ev => {
 });
 
 // ---------- Negócio ----------
+// Faixas de porte pelo peso: null se estiverem erradas
+function lerPorte() {
+  const v = ["ng-pt-p", "ng-pt-m", "ng-pt-g"].map(i => $(i).value.trim());
+  if (!v.every(x => /^\d{1,3}$/.test(x))) return null;
+  const [p, m, g] = v.map(Number);
+  return p > 0 && p < m && m < g && g <= 120 ? { pequeno: p, medio: m, grande: g } : null;
+}
+function textoPorte() {
+  const f = lerPorte();
+  $("ng-pt-txt").textContent = f ? "A secretária vai dizer: pequeno até " + f.pequeno + " kg, médio de " + (f.pequeno + 1) + " a " + f.medio + " kg, grande de " + (f.medio + 1) + " a " + f.grande + " kg. Acima de " + f.grande + " kg é gigante: só atende se houver serviço com porte gigante na aba Serviços." : "Confira: só números inteiros, do menor para o maior.";
+}
+["ng-pt-p", "ng-pt-m", "ng-pt-g"].forEach(i => $(i).addEventListener("input", textoPorte));
 function preencherNegocio() {
   const n = D.negocio;
   $("ng-nome").value = n.nome || ""; $("ng-endereco").value = n.endereco || ""; $("ng-fuso").value = n.fuso || "America/Campo_Grande"; $("ng-horario").value = n.horario_texto || ""; $("ng-contatos").value = n.contatos || "";
   $("ng-convenios").value = n.convenios || ""; $("ng-pagamento").value = n.regras_cobranca || ""; $("ng-dur").value = String(n.duracao || 30);
   $("ng-feriados").value = n.atende_feriados ? "true" : ""; $("ng-modo").value = n.modo_cobranca || (n.cobranca_antecipada ? "obrigatorio" : "local"); $("ng-leva").value = n.leva_e_traz || ""; $("ng-lt-on").checked = !!(n.leva_traz && n.leva_traz.ativo); $("ng-lt-faixas").value = ((n.leva_traz || {}).faixas || []).map(f => "até " + f.ate + " km: " + String(f.taxa).replace(".", ",")).join("\n");
+  const pf = n.porte_faixas || {}; $("ng-pt-p").value = pf.pequeno || 10; $("ng-pt-m").value = pf.medio || 25; $("ng-pt-g").value = pf.grande || 44; textoPorte();
   $("ng-pl-on").checked = !!n.pelo_longo_ativo; $("ng-pl-valor").value = n.pelo_longo_valor != null ? String(n.pelo_longo_valor).replace(".", ",") : "";
   const lb = JSON.stringify(n.lembretes || [24, 1]); $("ng-lembretes").value = [...$("ng-lembretes").options].some(o => o.value === lb) ? lb : "[24,1]";
 }
@@ -1021,6 +1041,9 @@ $("ng-salvar").onclick = async () => {
       const faixas = $("ng-lt-faixas").value.split(/\n+/).map(l => /(\d+(?:[.,]\d+)?)\s*km\D+?(\d+(?:[.,]\d+)?)/i.exec(l)).filter(Boolean).map(m => ({ ate: Number(m[1].replace(",", ".")), taxa: Number(m[2].replace(",", ".")) }));
       if ($("ng-lt-on").checked && !faixas.length) { mostrar(st, "Preencha os valores do leva e traz, ex.: até 3 km: 10", "erro"); return; }
       dados.leva_traz = { ativo: $("ng-lt-on").checked, faixas };
+      const pt = lerPorte();
+      if (!pt) { mostrar(st, "Confira as faixas de porte: só números inteiros, do menor para o maior. Ex.: 10, 25 e 44.", "erro"); return; }
+      dados.porte_faixas = pt;
       const pl = $("ng-pl-valor").value.trim().replace(/^R\$\s*/i, "");
       if ($("ng-pl-on").checked && !/^\d+([.,]\d{1,2})?$/.test(pl)) { mostrar(st, "Informe o valor do adicional por pelo longo, ex.: 20", "erro"); return; }
       dados.pelo_longo_ativo = $("ng-pl-on").checked; dados.pelo_longo_valor = pl;
