@@ -22,18 +22,20 @@ main{max-width:720px;margin:0 auto;padding:28px 16px 60px}
 <main>
   <p class="marca" style="font-size:1.3rem;margin-bottom:18px"><a href="index.html" style="color:inherit;text-decoration:none">Automatik<b>.ai</b></a></p>
   <h1>Criar conta da secretária digital</h1>
-  <p class="sub">Leva uns 10 minutos. Tudo pode ser mudado depois no painel.</p>
+  <p class="sub">Leva uns 10 minutos. Depois você pode mudar os dados no painel, menos o tipo de negócio.</p>
 
   <form id="f" novalidate>
     <div class="cartao">
       <h2>Tipo de negócio</h2>
       <div class="tipos" id="tipos">
-        <label><input type="radio" name="tipo" value="clinica" checked> Clínica ou consultório</label>
+        <label><input type="radio" name="tipo" value="clinica"> Clínica ou consultório</label>
         <label><input type="radio" name="tipo" value="barbearia"> Barbearia</label>
         <label><input type="radio" name="tipo" value="salao"> Salão ou estética</label>
-        <label><input type="radio" name="tipo" value="petshop"> Pet shop</label>
+        <label><input type="radio" name="tipo" value="petshop"> Pet shop (banho e tosa)</label>
         <label><input type="radio" name="tipo" value="veterinaria"> Clínica veterinária</label>
+        <label><input type="radio" name="tipo" value="petvet"> Pet shop + clínica veterinária</label>
       </div>
+      <p class="miudo" id="falta-tipo">Escolha o tipo do seu negócio para continuar o cadastro.</p>
       <label>Código de convite<input id="convite" required autocomplete="off" placeholder="Recebido da Automatikai"></label>
     </div>
 
@@ -114,17 +116,27 @@ main{max-width:720px;margin:0 auto;padding:28px 16px 60px}
 <script src="api.js"></script>
 <script>
 const DIAS = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"];
-const tipo = () => document.querySelector("input[name=tipo]:checked").value;
+// "petvet" (pet shop + clínica veterinária) é gravado como veterinária: ela já atende os dois
+const escolha = () => (document.querySelector("input[name=tipo]:checked") || {}).value || "";
+const tipo = () => escolha() === "petvet" ? "veterinaria" : escolha();
 const ePet = () => ["petshop", "veterinaria"].includes(tipo());
 
 function addProf() {
   const d = document.createElement("div"); d.className = "item";
   d.innerHTML = '<div class="linha"><label>Nome<input class="p-nome" maxlength="120"></label><label>Especialidade ou função<input class="p-esp" maxlength="120"></label></div>' +
     '<div class="linha so-clinica"><label>Cobra consulta?<select class="p-cobra"><option value="sim">Sim, particular</option><option value="nao">Não (avaliação gratuita)</option></select></label><label>Valor (R$)<input class="p-valor" inputmode="decimal" placeholder="Vazio = valor padrão"></label></div>' +
+    '<label class="inline" style="margin-top:12px"><input type="checkbox" class="p-mostra" checked> A atendente pode dizer este nome ao cliente</label><p class="miudo">Desmarque quando não for uma pessoa, ex.: agenda "Banho e tosa".</p>' +
     '<div class="dias">' + DIAS.map((n, i) => '<span>' + n + '</span><input class="p-dia" data-i="' + i + '" placeholder="' + (i < 5 ? "09:00-12:00, 13:00-18:00" : "") + '">').join("") + '</div>' +
     '<div class="acoes"><button type="button" class="perigo peq">Remover</button></div>';
   d.querySelector("button").onclick = () => d.remove();
+  d.querySelector(".p-mostra").addEventListener("change", ev => ev.target.dataset.mexeu = "1");
+  d.querySelector(".p-nome").addEventListener("input", () => padraoMostra(d));
   $("profs").appendChild(d); ajustar();
+}
+// agenda que não é pessoa (banho e tosa, pet shop) já começa sem dizer o nome
+function padraoMostra(d) {
+  const c = d.querySelector(".p-mostra"); if (c.dataset.mexeu) return;
+  c.checked = !(escolha() === "petshop" || (ePet() && /banho|tosa|est[ée]tica/i.test(d.querySelector(".p-nome").value)));
 }
 function addServ() {
   const d = document.createElement("div"); d.className = "item";
@@ -136,6 +148,10 @@ function addServ() {
 }
 function ajustar() {
   const t = tipo(), clin = t === "clinica";
+  document.querySelectorAll("#f > .cartao").forEach((e, i) => { if (i) e.classList.toggle("esconde", !t); });
+  $("falta-tipo").classList.toggle("esconde", !!t);
+  if (!t) return;
+  document.querySelectorAll("#profs .item").forEach(padraoMostra);
   $("bloco-clinica").classList.toggle("esconde", !clin);
   $("bloco-servicos").classList.toggle("esconde", clin);
   $("bloco-leva").classList.toggle("esconde", !ePet());
@@ -144,7 +160,7 @@ function ajustar() {
   $("l-duracao").firstChild.textContent = clin ? "Duração da consulta" : "Grade dos horários (min)";
   $("dica-duracao").textContent = clin ? "" : "Os horários começam a cada tantos minutos (ex.: 30 = 9h, 9h30, 10h). Cada serviço usa a sua própria duração.";
   $("t-cobranca").textContent = clin ? "Cobrar a consulta por Pix antes do atendimento" : "Cobrar o serviço por Pix antes do atendimento (pede CPF do cliente)";
-  $("t-profs").textContent = { clinica: "Profissionais", barbearia: "Barbeiros", salao: "Profissionais", petshop: "Profissionais (banho e tosa)", veterinaria: "Veterinários" }[t];
+  $("t-profs").textContent = { clinica: "Profissionais", barbearia: "Barbeiros", salao: "Profissionais", petshop: "Profissionais (banho e tosa)", veterinaria: "Veterinários", petvet: "Profissionais e agendas (veterinário, banho e tosa)" }[escolha()];
   if (!clin && !$("servicos").children.length) addServ();
 }
 $("tipos").addEventListener("change", ajustar);
@@ -159,7 +175,7 @@ $("f").addEventListener("submit", async ev => {
   const msg = $("msg"), btn = $("btn"), v = id => $(id).value.trim();
   const pros = [...document.querySelectorAll("#profs .item")].map(d => ({
     nome: d.querySelector(".p-nome").value.trim(), esp: d.querySelector(".p-esp").value.trim(),
-    cobra: d.querySelector(".p-cobra").value, valor: d.querySelector(".p-valor").value.trim(),
+    mostra: d.querySelector(".p-mostra").checked, cobra: d.querySelector(".p-cobra").value, valor: d.querySelector(".p-valor").value.trim(),
     dias: [...d.querySelectorAll(".p-dia")].map(i => i.value.replace(/\s+/g, " ").trim())
   }));
   const servicos = tipo() === "clinica" ? [] : [...document.querySelectorAll("#servicos .item")].map(d => ({
@@ -170,6 +186,7 @@ $("f").addEventListener("submit", async ev => {
     contatos: v("contatos"), whatsapp: v("whatsapp"), duracao: v("duracao"), responsavel: v("responsavel"), whats_resp: v("whats_resp"), email: v("email"),
     convenios: v("convenios"), valor: v("valor"), pagamento: v("pagamento"), cobranca: $("cobranca").checked ? "sim" : "nao", leva_e_traz: v("leva_e_traz"),
     extras: v("extras"), pros, servicos, acesso_email: v("acesso_email"), acesso_senha: $("acesso_senha").value, site: $("site").value, lembretes: "[24,1]" };
+  if (!corpo.tipo) { mostrar(msg, "Escolha o tipo de negócio.", "erro"); return; }
   if (!/^[^@\s]+@(gmail|googlemail)\.com$/i.test(corpo.email)) { mostrar(msg, "Use um e-mail @gmail.com no campo Gmail do responsável.", "erro"); return; }
   if (corpo.acesso_senha.length < 8) { mostrar(msg, "A senha precisa ter pelo menos 8 caracteres.", "erro"); return; }
   btn.disabled = true; mostrar(msg, "Criando a conta e as agendas… pode levar até 1 minuto.");
