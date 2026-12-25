@@ -244,12 +244,17 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
       <h2>Ativação do negócio</h2>
       <p class="sub" id="at-status"></p>
       <ul id="at-lista" style="list-style:none;padding:0;margin:8px 0"></ul>
-      <div class="linha">
-        <label>Número da caixa do WhatsApp no Chatwoot<input id="at-inbox" inputmode="numeric" placeholder="Ex.: 7"></label>
-      </div>
-      <p class="miudo">No Chatwoot da conta <span id="at-conta"></span>, abra Configurações → Caixas de entrada → a caixa do WhatsApp: o número fica no fim do endereço da página.</p>
-      <div class="acoes"><button class="sec" id="at-salvar-inbox">Salvar caixa</button><button id="at-ativar">Ativar negócio</button><button class="perigo" id="at-desativar">Desativar negócio</button></div>
+      <p id="at-whats"></p>
+      <div class="acoes esconde" id="at-ir-box"><button class="sec" id="at-ir-whats">Ir para Conectar WhatsApp</button></div>
+      <div class="acoes"><button id="at-ativar">Ativar negócio</button><button class="perigo" id="at-desativar">Desativar negócio</button></div>
       <p class="msg" id="at-msg" role="alert"></p>
+      <details id="at-avancado" style="margin-top:10px">
+        <summary class="miudo" style="cursor:pointer">Opções avançadas</summary>
+        <p class="miudo" style="margin-top:8px">Não precisa mexer aqui. O sistema preenche sozinho quando o WhatsApp é conectado. Só use se o WhatsApp foi conectado direto no Chatwoot.</p>
+        <div class="linha"><label>Código da caixa no Chatwoot (não é telefone)<input id="at-inbox" inputmode="numeric" placeholder="Ex.: 7"></label></div>
+        <p class="miudo">No Chatwoot da conta <span id="at-conta"></span>, abra Configurações → Caixas de entrada → a caixa do WhatsApp: o código fica no fim do endereço da página.</p>
+        <div class="acoes"><button class="sec" id="at-salvar-inbox">Salvar código</button></div>
+      </details>
     </div>
     <div class="cartao">
       <h2>Dados do negócio</h2>
@@ -509,7 +514,10 @@ function desenharAtivacao(a) {
   $("at-cartao").classList.remove("esconde");
   $("at-status").textContent = a.ativo ? "Ativo: a secretária atende este negócio (se o botão da secretária estiver ligado)." : "Inativo: a secretária não responde ninguém deste negócio.";
   $("at-lista").innerHTML = (a.checklist || []).map(i => "<li>" + (i.ok ? "✅ " : "❌ ") + esc(i.item) + "</li>").join("");
-  $("at-inbox").value = a.id_inbox == null ? "" : a.id_inbox;
+  const semWhats = a.id_inbox == null;
+  $("at-whats").innerHTML = semWhats ? '<span class="etiqueta ambar">Nenhum WhatsApp conectado</span> Use o botão Conectar WhatsApp, na aba Secretária.' : '<span class="etiqueta verde">WhatsApp conectado</span> ' + esc(D.negocio.whatsapp_numero || "") + " (caixa " + esc(String(a.id_inbox)) + ")";
+  $("at-ir-box").classList.toggle("esconde", !semWhats);
+  $("at-inbox").value = semWhats ? "" : a.id_inbox; $("at-inbox").dataset.atual = $("at-inbox").value;
   $("at-conta").textContent = a.id_conta == null ? "(sem conta)" : a.id_conta;
   $("at-ativar").classList.toggle("esconde", !!a.ativo);
   $("at-desativar").classList.toggle("esconde", !a.ativo);
@@ -521,7 +529,14 @@ async function salvarAtivacao(dados, ok) {
   try { const a = await api("ativacao_salvar", dados); desenharAtivacao(a); D.negocio.ativo = a.ativo; mostrar($("at-msg"), ok, "ok"); }
   catch (e) { mostrar($("at-msg"), e.message, "erro"); }
 }
-$("at-salvar-inbox").addEventListener("click", () => salvarAtivacao({ inbox_id: $("at-inbox").value.trim() }, "Caixa salva."));
+$("at-ir-whats").addEventListener("click", () => { abrirAba("secretaria"); $("wa-box").scrollIntoView({ behavior: "smooth", block: "center" }); });
+$("at-salvar-inbox").addEventListener("click", () => {
+  const novo = $("at-inbox").value.trim(), atual = $("at-inbox").dataset.atual || "";
+  if (!/^\d*$/.test(novo)) { mostrar($("at-msg"), "O código da caixa tem só números, ex.: 7.", "erro"); return; }
+  if (novo === atual) { mostrar($("at-msg"), "O código é o mesmo. Nada mudou.", "ok"); return; }
+  if (atual && !confirm(novo ? "Trocar o código da caixa de " + atual + " para " + novo + "? A secretária passa a atender por outro WhatsApp." : "Apagar o código da caixa? A secretária para de responder e o negócio é desativado.")) { $("at-inbox").value = atual; return; }
+  salvarAtivacao({ inbox_id: novo }, "Código salvo.");
+});
 $("at-ativar").addEventListener("click", () => salvarAtivacao({ ativo: true }, "Negócio ativado."));
 $("at-desativar").addEventListener("click", () => { if (confirm("Desativar este negócio? A secretária para de responder todos os clientes dele.")) salvarAtivacao({ ativo: false }, "Negócio desativado."); });
 
