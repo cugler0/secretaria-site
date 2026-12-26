@@ -30,6 +30,21 @@ main{max-width:960px;margin:0 auto;padding:16px 16px 60px}
 .grade-dias input{margin:0}
 dialog{border:1px solid var(--linha);border-radius:14px;max-width:460px;width:calc(100% - 32px);padding:18px}
 dialog::backdrop{background:rgba(20,24,32,.45)}
+.rh-faixa{border:1px solid var(--linha);border-radius:10px;padding:12px;margin-top:10px}
+.rh-dias{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-bottom:12px;max-width:420px}
+.rh-dias label{margin:0;cursor:pointer}
+.rh-dias input{position:absolute;opacity:0;width:1px;height:1px}
+.rh-dias span{display:block;text-align:center;padding:9px 0;border:1px solid var(--linha);border-radius:8px;font-size:.88rem;color:var(--suave);background:#fff}
+.rh-dias input:checked+span{background:var(--tinta);border-color:var(--tinta);color:#fff}
+.rh-dias input:focus-visible+span{outline:3px solid var(--azul);outline-offset:2px}
+.rh-horas{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.rh-horas label{margin:0}
+.rh-par{display:flex;gap:12px}
+.rh-horas .rh-h{display:flex;align-items:center;gap:7px}
+.rh-horas input[type=time]{width:auto;min-width:0;margin:0;padding:8px}
+#rh-conf>.sub{margin:8px 0 0}#rh-conf>.miudo{margin:8px 0 0}
+@media (max-width:560px){.rh-par{flex:1 0 100%;order:-1}}
+.rh-horas button{margin-left:auto}
 .robo-grande{display:flex;align-items:center;gap:16px}
 .robo-grande .chave{width:64px;height:36px}
 .robo-grande .chave span::after{width:30px;height:30px}
@@ -303,6 +318,20 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
         <div><h2 style="margin:0" id="robo-titulo"></h2><p class="sub" style="margin:0" id="robo-sub"></p></div>
       </div>
     </div>
+    <div class="cartao" id="rh-box">
+      <h2>Quando ela responde</h2>
+      <label class="inline"><input type="radio" name="rh-modo" value="sempre"> Sempre, 24 horas</label>
+      <label class="inline"><input type="radio" name="rh-modo" value="horario"> Só nos horários que eu escolher</label>
+      <div id="rh-conf" class="esconde">
+        <p class="sub">Fora destes horários ela fica quieta e a sua equipe responde pelo WhatsApp. O botão de ligar e desligar continua valendo acima de tudo.</p>
+        <div id="rh-lista"></div>
+        <div class="acoes"><button class="sec peq" id="rh-mais" type="button">Adicionar horário</button></div>
+        <label class="inline" style="margin-top:12px"><input type="checkbox" id="rh-feriado"> Nos feriados em que o estabelecimento fecha, responder o dia todo</label>
+        <p class="miudo">Se um horário acabar no meio de uma conversa, ela ainda responde esse cliente por até 30 minutos depois da última mensagem dela, a não ser que a equipe assuma. Os lembretes saem normalmente em qualquer horário.</p>
+      </div>
+      <div class="acoes"><button id="rh-salvar">Salvar horários</button></div>
+      <p class="msg" id="rh-msg" role="status"></p>
+    </div>
     <div class="cartao" id="cv-box">
       <h2>Conversas do mês</h2>
       <p id="cv-num" style="font-size:1.5rem;font-weight:700;margin:4px 0"></p>
@@ -480,7 +509,7 @@ async function carregar() {
   $("aba-equipe").classList.toggle("esconde", !DONO);
   $("aba-pacotes").classList.toggle("esconde", !ePet());
   $("ng-l-dur").firstChild.textContent = tipo() === "clinica" ? "Duração da consulta (min)" : "Grade dos horários (min)";
-  desenharRobo(); desenharProfsSelects(); desenharServicos(); desenharPacotes(); desenharEquipe(); desenharFeriados(); preencherNegocio(); preencherSecretaria(); desenharUsuarios(); desenharConversas();
+  desenharRobo(); desenharHorariosRobo(); desenharProfsSelects(); desenharServicos(); desenharPacotes(); desenharEquipe(); desenharFeriados(); preencherNegocio(); preencherSecretaria(); desenharUsuarios(); desenharConversas();
 }
 async function escolherNegocio() {
   const r = await postar("sec-api", { token: pegarToken(), acao: "negocios", dados: {} });
@@ -633,15 +662,59 @@ $("cv-limite").onchange = async () => {
 };
 
 // ---------- Robô ----------
-function desenharRobo() {
-  const on = !!D.negocio.robo_ativo;
-  $("robo-topo").checked = on; $("robo").checked = on;
-  $("robo-txt").textContent = on ? "Secretária respondendo" : "Secretária pausada";
-  $("robo-titulo").textContent = on ? "A secretária está respondendo" : "A secretária está pausada";
-  $("robo-sub").textContent = on ? "Desligue para a sua equipe responder sozinha pelo WhatsApp." : "As mensagens continuam chegando no WhatsApp para a equipe responder. Ligue quando quiser que ela volte.";
+function quandoMuda(a) {
+  if (!a || !a.muda) return "";
+  const [dia, hora] = a.muda.split("T"), h = hora.replace(/^0/, "").replace(":00", "h").replace(":", "h");
+  const dias = Math.round((new Date(dia + "T12:00") - new Date(a.hoje + "T12:00")) / 864e5);
+  return (dias === 0 ? "" : dias === 1 ? "amanhã " : DIAS_RH[new Date(dia + "T12:00").getDay()][1] + " ") + (hora.startsWith("01:") ? "à " : "às ") + h;
 }
+function desenharRobo() {
+  const n = D.negocio, on = !!n.robo_ativo, comHora = !!(n.robo_horarios && n.robo_horarios.ativo), a = n.robo_agora || {}, espera = on && comHora && a.dentro === false, q = quandoMuda(a);
+  $("robo-topo").checked = on; $("robo").checked = on;
+  $("robo-txt").textContent = !on ? "Secretária pausada" : espera ? "Fora do horário" + (q ? ", volta " + q : "") : "Secretária respondendo";
+  $("robo-titulo").textContent = !on ? "A secretária está pausada" : espera ? "A secretária está fora do horário dela" : "A secretária está respondendo";
+  $("robo-sub").textContent = !on ? "As mensagens continuam chegando no WhatsApp para a equipe responder. Ligue quando quiser que ela volte."
+    : espera ? "Agora quem responde é a sua equipe." + (q ? " Ela volta " + q + "." : "")
+    : comHora && q ? "Ela para " + q + ". Desligue para a sua equipe responder antes disso." : "Desligue para a sua equipe responder sozinha pelo WhatsApp.";
+}
+setInterval(async () => {
+  if (!D || !D.negocio || !D.negocio.robo_horarios || !D.negocio.robo_horarios.ativo || document.hidden) return;
+  try { const r = await api("robo", {}); D.negocio.robo_ativo = r.robo_ativo; D.negocio.robo_agora = r.robo_agora; desenharRobo(); } catch (e) {}
+}, 60000);
+
+// ---------- Horário da secretária ----------
+const DIAS_RH = [["Dom", "domingo"], ["Seg", "segunda"], ["Ter", "terça"], ["Qua", "quarta"], ["Qui", "quinta"], ["Sex", "sexta"], ["Sáb", "sábado"]];
+function faixaRh(f) {
+  const dia = f.ini === f.fim && !!f.ini, el = document.createElement("div"); el.className = "rh-faixa";
+  el.innerHTML = '<div class="rh-dias" role="group" aria-label="Dias">' + [1, 2, 3, 4, 5, 6, 0].map(d => '<label><input type="checkbox" value="' + d + '"' + (f.dias.includes(d) ? " checked" : "") + ' aria-label="' + DIAS_RH[d][1] + '"><span>' + DIAS_RH[d][0] + '</span></label>').join("") + '</div>' +
+    '<div class="rh-horas"><label class="inline"><input type="checkbox" class="rh-todo"' + (dia ? " checked" : "") + '> O dia todo</label><div class="rh-par"><label class="rh-h">Das<input type="time" class="rh-ini" value="' + esc(dia ? "" : f.ini || "") + '"></label><label class="rh-h">Até<input type="time" class="rh-fim" value="' + esc(dia ? "" : f.fim || "") + '"></label></div><button class="sec peq" type="button">Remover</button></div><p class="miudo rh-vira" style="margin:8px 0 0"></p>';
+  const ver = () => {
+    const t = el.querySelector(".rh-todo").checked, i = el.querySelector(".rh-ini").value, m = el.querySelector(".rh-fim").value;
+    el.querySelector(".rh-par").classList.toggle("esconde", t);
+    el.querySelector(".rh-vira").textContent = !t && i && m && m < i ? "Termina no dia seguinte." : "";
+  };
+  el.addEventListener("input", ver); el.querySelector("button").onclick = () => el.remove(); ver(); return el;
+}
+function desenharHorariosRobo() {
+  const h = D.negocio.robo_horarios, on = !!(h && h.ativo), sem = [1, 2, 3, 4, 5];
+  document.querySelector('[name=rh-modo][value=' + (on ? "horario" : "sempre") + ']').checked = true;
+  const fx = h && h.faixas && h.faixas.length ? h.faixas : [{ dias: sem, ini: "11:00", fim: "14:00" }, { dias: [0, ...sem], ini: "20:00", fim: "08:00" }, { dias: [6, 0], ini: "00:00", fim: "00:00" }];
+  $("rh-lista").replaceChildren(...fx.map(faixaRh)); $("rh-feriado").checked = h ? !!h.feriado : true; $("rh-conf").classList.toggle("esconde", !on);
+}
+document.querySelectorAll("[name=rh-modo]").forEach(x => x.addEventListener("change", () => $("rh-conf").classList.toggle("esconde", x.value !== "horario")));
+$("rh-mais").onclick = () => $("rh-lista").append(faixaRh({ dias: [], ini: "", fim: "" }));
+$("rh-salvar").onclick = async () => {
+  const ativo = document.querySelector("[name=rh-modo]:checked").value === "horario";
+  const faixas = [...document.querySelectorAll("#rh-lista .rh-faixa")].map(e => { const t = e.querySelector(".rh-todo").checked; return { dias: [...e.querySelectorAll(".rh-dias input:checked")].map(x => Number(x.value)), ini: t ? "00:00" : e.querySelector(".rh-ini").value, fim: t ? "00:00" : e.querySelector(".rh-fim").value }; });
+  if (ativo && faixas.some(f => f.ini && f.ini === f.fim && f.ini !== "00:00")) return mostrar($("rh-msg"), "O início e o fim estão iguais. Para o dia inteiro, marque \"O dia todo\".", "erro");
+  try {
+    const r = await api("robo_horarios", { ativo, faixas, feriado: $("rh-feriado").checked });
+    D.negocio.robo_horarios = r.robo_horarios; D.negocio.robo_agora = r.robo_agora; desenharRobo(); desenharHorariosRobo();
+    mostrar($("rh-msg"), ativo ? "Horários salvos." : "Pronto. Ela responde a qualquer hora.", "ok");
+  } catch (e) { mostrar($("rh-msg"), e.message, "erro"); }
+};
 async function trocarRobo(ligado) {
-  try { const r = await api("robo", { ligado }); D.negocio.robo_ativo = r.robo_ativo; desenharRobo(); }
+  try { const r = await api("robo", { ligado }); D.negocio.robo_ativo = r.robo_ativo; if (r.robo_agora) D.negocio.robo_agora = r.robo_agora; desenharRobo(); }
   catch (e) { mostrar($("msg-geral"), e.message, "erro"); desenharRobo(); }
 }
 $("robo-topo").addEventListener("change", e => trocarRobo(e.target.checked));
