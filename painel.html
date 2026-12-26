@@ -303,6 +303,17 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
         <div><h2 style="margin:0" id="robo-titulo"></h2><p class="sub" style="margin:0" id="robo-sub"></p></div>
       </div>
     </div>
+    <div class="cartao" id="cv-box">
+      <h2>Conversas do mês</h2>
+      <p id="cv-num" style="font-size:1.5rem;font-weight:700;margin:4px 0"></p>
+      <progress id="cv-barra" class="esconde" style="width:100%;height:12px" aria-label="Conversas usadas do plano"></progress>
+      <p class="sub" id="cv-ant" style="margin:6px 0"></p>
+      <p class="miudo">Uma conversa é um cliente falando com a secretária no mesmo dia, com quantas mensagens for. Só responder "sim" a um lembrete não conta. Conversa atendida só pela sua equipe também não.</p>
+      <label id="cv-admin" class="esconde">Limite do plano (só a Automatikai vê)<select id="cv-limite"><option value="">Sem limite definido</option><option value="500">500</option><option value="1000">1.000</option><option value="1500">1.500</option><option value="2000">2.000</option><option value="2500">2.500</option><option value="3000">3.000</option></select></label>
+      <div class="acoes"><button class="sec" id="cv-ver">Ver dia a dia</button></div>
+      <div id="cv-dias"></div>
+      <p class="msg" id="cv-msg" role="status"></p>
+    </div>
     <div class="cartao">
       <h2>Atendente</h2>
       <label>Nome da atendente<input id="sc-nome" maxlength="40"></label>
@@ -462,7 +473,7 @@ async function carregar() {
   $("aba-equipe").classList.toggle("esconde", !DONO);
   $("aba-pacotes").classList.toggle("esconde", !ePet());
   $("ng-l-dur").firstChild.textContent = tipo() === "clinica" ? "Duração da consulta (min)" : "Grade dos horários (min)";
-  desenharRobo(); desenharProfsSelects(); desenharServicos(); desenharPacotes(); desenharEquipe(); desenharFeriados(); preencherNegocio(); preencherSecretaria(); desenharUsuarios();
+  desenharRobo(); desenharProfsSelects(); desenharServicos(); desenharPacotes(); desenharEquipe(); desenharFeriados(); preencherNegocio(); preencherSecretaria(); desenharUsuarios(); desenharConversas();
 }
 async function escolherNegocio() {
   const r = await postar("sec-api", { token: pegarToken(), acao: "negocios", dados: {} });
@@ -592,6 +603,27 @@ $("wa-conectar").addEventListener("click", () => {
     else if (!waSessao) { mostrar($("wa-msg"), "A janela foi fechada antes de terminar.", "erro"); $("wa-conectar").disabled = false; }
   }, { config_id: META_CONFIG, response_type: "code", override_default_response_type: true, extras: { setup: {}, sessionInfoVersion: "3", version: "v4" } });
 });
+
+// ---------- Conversas do mês ----------
+function desenharConversas() {
+  const c = D.conversas, f = v => Number(v || 0).toLocaleString("pt-BR");
+  $("cv-box").classList.toggle("esconde", !c); if (!c) return;
+  $("cv-num").textContent = c.limite ? f(c.mes) + " de " + f(c.limite) + " conversas" : f(c.mes) + (c.mes === 1 ? " conversa" : " conversas");
+  $("cv-barra").classList.toggle("esconde", !c.limite);
+  if (c.limite) { $("cv-barra").max = c.limite; $("cv-barra").value = Math.min(c.mes, c.limite); }
+  $("cv-ant").textContent = (c.limite && c.mes >= c.limite ? "O limite do plano foi atingido. A secretária continua atendendo normalmente. " : "") + "Mês passado: " + f(c.anterior) + ".";
+  $("cv-admin").classList.toggle("esconde", D.eu.papel !== "admin"); $("cv-limite").value = c.limite ? String(c.limite) : "";
+  $("cv-dias").innerHTML = ""; mostrar($("cv-msg"), "", "");
+}
+$("cv-ver").onclick = async () => {
+  try {
+    const r = await api("conversas_listar");
+    $("cv-dias").innerHTML = r.dias.length ? r.dias.map(x => '<details style="padding:6px 0;border-top:1px solid var(--linha)"><summary>' + esc(x.dia.split("-").reverse().join("/")) + ": " + x.telefones.length + '</summary><p class="miudo">' + x.telefones.map(t => esc("+" + t)).join("<br>") + "</p></details>").join("") : '<p class="sub">Nenhuma conversa neste mês ainda.</p>';
+  } catch (e) { mostrar($("cv-msg"), e.message, "erro"); }
+};
+$("cv-limite").onchange = async () => {
+  try { await api("limite_conversas", { limite: $("cv-limite").value }); await carregar(); mostrar($("cv-msg"), "Limite salvo.", "ok"); } catch (e) { mostrar($("cv-msg"), e.message, "erro"); }
+};
 
 // ---------- Robô ----------
 function desenharRobo() {
