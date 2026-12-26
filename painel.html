@@ -122,6 +122,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
       <h2 id="ag-titulo" aria-live="polite"></h2>
       <div class="ag-modos" role="group" aria-label="Visualização"><button data-modo="mes">Mês</button><button data-modo="semana">Semana</button><button data-modo="dia">Dia</button><button data-modo="lista">Lista</button></div>
       <select id="ag-prof" aria-label="Profissional"><option value="">Todos</option></select>
+      <button id="ag-novo">Novo agendamento</button>
       <input type="hidden" id="ag-de"><input type="hidden" id="ag-ate">
     </div>
     <div id="ag-lista"><p class="vazio">Carregando…</p></div>
@@ -327,7 +328,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
         <div id="rh-lista"></div>
         <div class="acoes"><button class="sec peq" id="rh-mais" type="button">Adicionar horário</button></div>
         <label class="inline" style="margin-top:12px"><input type="checkbox" id="rh-feriado"> Nos feriados em que o estabelecimento fecha, responder o dia todo</label>
-        <p class="miudo">Se um horário acabar no meio de uma conversa, ela ainda responde esse cliente por até 30 minutos depois da última mensagem dela, a não ser que a equipe assuma. Os lembretes saem normalmente em qualquer horário.</p>
+        <p class="miudo">Se um horário acabar no meio de uma conversa, ela ainda responde esse cliente por até 30 minutos depois da última mensagem dela, a não ser que a equipe assuma. Os lembretes saem em qualquer horário, e o "SIM" do cliente a um lembrete é marcado na agenda mesmo fora do horário dela.</p>
       </div>
       <div class="acoes"><button id="rh-salvar">Salvar horários</button></div>
       <p class="msg" id="rh-msg" role="status"></p>
@@ -451,6 +452,30 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
   </div>
   <p class="msg" id="ev-msg" role="status" aria-live="polite"></p>
   <div class="acoes"><button class="sec" id="ev-fechar">Fechar</button></div>
+</dialog>
+
+<dialog id="dlg-novo">
+  <form id="na-form" novalidate>
+    <h2>Novo agendamento</h2>
+    <p class="sub">Preencha como nos exemplos em cinza. O sistema confere se o horário está livre e grava na Agenda do Google.</p>
+    <label><span id="na-l-nome">Nome do cliente</span><input id="na-nome" maxlength="80" autocomplete="off" placeholder="Ex.: Maria Souza"></label>
+    <label>WhatsApp do cliente, com DDD<input id="na-tel" inputmode="tel" maxlength="25" autocomplete="off" placeholder="Ex.: 67 99999-1234"></label>
+    <label id="na-l-pet">Nome do pet<input id="na-pet" maxlength="40" autocomplete="off" placeholder="Ex.: Rex"></label>
+    <label id="na-l-sv">Serviço<select id="na-sv"></select></label>
+    <label id="na-l-prof">Agenda<select id="na-prof"></select></label>
+    <div class="linha">
+      <label>Dia<input type="date" id="na-data"></label>
+      <label>Hora<input type="time" id="na-hora"></label>
+    </div>
+    <div class="linha" id="na-clinica">
+      <label>Nascimento (opcional)<input type="date" id="na-nasc"></label>
+      <label>Convênio (opcional)<input id="na-conv" maxlength="60" autocomplete="off" placeholder="Ex.: Unimed"></label>
+    </div>
+    <label>Observações (opcional)<textarea id="na-obs" rows="3" maxlength="600"></textarea></label>
+    <p class="miudo" id="na-lembrete" aria-live="polite"></p>
+    <p class="msg" id="na-msg" role="alert"></p>
+    <div class="acoes"><button type="submit" id="na-salvar">Agendar</button><button type="button" class="sec" id="na-fechar">Fechar</button></div>
+  </form>
 </dialog>
 
 <dialog id="dlg-desmarcar">
@@ -899,6 +924,54 @@ $("er-salvar").onclick = async () => {
   finally { $("er-salvar").disabled = false; }
 };
 $("ev-fechar").onclick = () => $("dlg-evento").close();
+
+// ---------- Novo agendamento ----------
+const naProfs = () => {
+  const s = D.servicos.find(x => String(x.id) === $("na-sv").value), ids = (s && s.profissional_ids || []).map(String), antes = $("na-prof").value;
+  const l = D.profissionais.filter(p => p.ativo && p.tem_agenda && (!ids.length || ids.includes(String(p.id))));
+  $("na-prof").innerHTML = (l.length > 1 ? '<option value="">Escolha</option>' : "") + l.map(p => '<option value="' + p.id + '">' + esc(p.nome) + '</option>').join("");
+  if (l.some(p => String(p.id) === antes)) $("na-prof").value = antes;
+  $("na-l-prof").classList.toggle("esconde", l.length === 1);
+};
+const naLembrete = () => {
+  const el = $("na-lembrete"), l = D.negocio.lembretes || []; el.textContent = "";
+  if (!$("na-data").value || !$("na-hora").value) return;
+  if (!l.length) { el.textContent = "Os lembretes estão desligados neste negócio."; return; }
+  if (!D.negocio.whatsapp_conectado) { el.textContent = "O lembrete só sai depois de conectar o WhatsApp."; return; }
+  const horas = (new Date($("na-data").value + "T" + $("na-hora").value) - new Date()) / 36e5; if (horas <= 0) return;
+  const sai = l.filter(h => horas >= h + Math.min(2, h / 2));
+  el.textContent = sai.length ? "O cliente recebe o lembrete no WhatsApp " + sai.map(h => h === 24 ? "1 dia antes" : h + (h === 1 ? " hora antes" : " horas antes")).join(" e ") + "." : "Está em cima da hora: o cliente não vai receber lembrete.";
+};
+$("ag-novo").onclick = () => {
+  const cli = tipo() === "clinica", pet = ePet();
+  $("na-form").reset(); mostrar($("na-msg"), "");
+  $("na-l-nome").textContent = cli ? "Nome do paciente" : pet ? "Nome do tutor" : "Nome do cliente";
+  $("na-l-pet").classList.toggle("esconde", !pet); $("na-clinica").classList.toggle("esconde", !cli);
+  $("na-l-sv").classList.toggle("esconde", cli && !D.servicos.length);
+  $("na-sv").innerHTML = '<option value="">' + (cli ? "Consulta" : "Escolha") + '</option>' + D.servicos.map(s => '<option value="' + s.id + '">' + esc(s.nome + (s.porte ? " - porte " + (PORTES[s.porte] || s.porte) : "") + (s.especie === "gato" ? " - gato" : "")) + (s.preco == null ? "" : " (" + esc(reais(s.preco)) + ")") + '</option>').join("");
+  $("na-obs").placeholder = cli ? "Ex.: primeira consulta, dor no joelho direito" : pet ? "Ex.: labrador, 28 kg, pelo curto. O tutor traz." : "Ex.: quer o mesmo corte da última vez";
+  naProfs(); if ($("ag-prof").value) $("na-prof").value = $("ag-prof").value; if ($("na-prof").selectedIndex < 0) $("na-prof").selectedIndex = 0;
+  $("na-data").min = hojeISO(); if (AG.modo === "dia" && AG.ref >= hojeISO()) $("na-data").value = AG.ref;
+  naLembrete(); $("dlg-novo").showModal(); $("na-nome").focus();
+};
+$("na-sv").onchange = naProfs; $("na-data").onchange = $("na-hora").onchange = naLembrete;
+$("na-fechar").onclick = () => $("dlg-novo").close();
+$("na-form").onsubmit = async ev => {
+  ev.preventDefault(); const st = $("na-msg"), b = $("na-salvar"), falta = (id, m) => { mostrar(st, m, "erro"); $(id).focus(); };
+  if (b.disabled) return;
+  if ($("na-nome").value.trim().length < 2) return falta("na-nome", "Escreva o nome.");
+  if ($("na-tel").value.replace(/[^0-9]/g, "").length < 10) return falta("na-tel", "Escreva o WhatsApp com DDD. Ex.: 67 99999-1234.");
+  if (ePet() && !$("na-pet").value.trim()) return falta("na-pet", "Escreva o nome do pet.");
+  if (tipo() !== "clinica" && !$("na-sv").value) return falta("na-sv", "Escolha o serviço.");
+  if (!$("na-prof").value) return falta("na-prof", "Escolha a agenda.");
+  if (!$("na-data").value || !$("na-hora").value) return falta($("na-data").value ? "na-hora" : "na-data", "Escolha o dia e a hora.");
+  b.disabled = true; mostrar(st, "Conferindo o horário…");
+  try {
+    const r = await api("agenda_criar", { nome: $("na-nome").value, telefone: $("na-tel").value, pet: ePet() ? $("na-pet").value : "", servico_id: $("na-sv").value, profissional_id: $("na-prof").value, data: $("na-data").value, hora: $("na-hora").value, nascimento: tipo() === "clinica" ? $("na-nasc").value : "", convenio: tipo() === "clinica" ? $("na-conv").value : "", obs: $("na-obs").value });
+    $("dlg-novo").close(); mostrar($("msg-geral"), r.msg + " " + $("na-lembrete").textContent, "ok"); AG.ref = $("na-data").value; carregarAgenda();
+  } catch (x) { mostrar(st, x.message, "erro"); }
+  finally { b.disabled = false; }
+};
 $("ag-prof").addEventListener("change", carregarAgenda);
 document.querySelectorAll(".ag-modos button").forEach(b => b.onclick = () => { AG.modo = b.dataset.modo; try { localStorage.setItem("ag_modo", AG.modo); } catch (e) {} carregarAgenda(); });
 $("ag-hoje").onclick = () => { AG.ref = hojeISO(); carregarAgenda(); };
