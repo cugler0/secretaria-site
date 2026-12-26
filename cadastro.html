@@ -128,6 +128,7 @@ function addProf() {
   const d = document.createElement("div"); d.className = "item";
   d.innerHTML = '<div class="linha"><label>Nome<input class="p-nome" maxlength="120"></label><label>Especialidade ou função<input class="p-esp" maxlength="120"></label></div>' +
     '<div class="linha so-clinica"><label>Cobra consulta?<select class="p-cobra"><option value="sim">Sim, particular</option><option value="nao">Não (avaliação gratuita)</option></select></label><label>Valor (R$)<input class="p-valor" inputmode="decimal" placeholder="Vazio = valor padrão"></label></div>' +
+    '<div class="so-clinica"><p style="margin:12px 0 6px">Quem atende</p><div style="display:flex;gap:20px;flex-wrap:wrap"><label class="inline" style="margin:0"><input type="checkbox" class="p-crianca" checked> Criança</label><label class="inline" style="margin:0"><input type="checkbox" class="p-adulto" checked> Adulto</label></div><p class="miudo">Marque os dois se atende todas as idades. Criança: até 12 anos. Adulto: a partir de 18.</p></div>' +
     '<label class="inline" style="margin-top:12px"><input type="checkbox" class="p-mostra" checked> A atendente pode dizer este nome ao cliente</label><p class="miudo">Desmarque quando não for uma pessoa, ex.: agenda "Banho e tosa".</p>' +
     '<div class="dias">' + DIAS.map((n, i) => '<span>' + n + '</span><input class="p-dia" data-i="' + i + '" placeholder="' + (i < 5 ? "09:00-12:00, 13:00-18:00" : "") + '">').join("") + '</div>' +
     '<div class="acoes"><button type="button" class="perigo peq">Remover</button></div>';
@@ -178,7 +179,7 @@ $("f").addEventListener("submit", async ev => {
   const msg = $("msg"), btn = $("btn"), v = id => $(id).value.trim();
   const pros = [...document.querySelectorAll("#profs .item")].map(d => ({
     nome: d.querySelector(".p-nome").value.trim(), esp: d.querySelector(".p-esp").value.trim(),
-    mostra: d.querySelector(".p-mostra").checked, cobra: d.querySelector(".p-cobra").value, valor: d.querySelector(".p-valor").value.trim(),
+    mostra: d.querySelector(".p-mostra").checked, crianca: d.querySelector(".p-crianca").checked, adulto: d.querySelector(".p-adulto").checked, cobra: d.querySelector(".p-cobra").value, valor: d.querySelector(".p-valor").value.trim(),
     dias: [...d.querySelectorAll(".p-dia")].map(i => i.value.replace(/\s+/g, " ").trim())
   }));
   const servicos = tipo() === "clinica" ? [] : [...document.querySelectorAll("#servicos .item")].map(d => ({
