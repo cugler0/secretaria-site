@@ -306,6 +306,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
       <p class="miudo so-pet" id="ng-pt-txt"></p>
       <label class="so-pet">Observações do leva e traz (opcional)<input id="ng-leva" placeholder="Ex.: buscamos das 8h às 10h"></label>
       <label>Lembretes antes do horário<select id="ng-lembretes"><option value="[24,1]">1 dia antes e 1 hora antes</option><option value="[24]">Só 1 dia antes</option><option value="[2]">Só 2 horas antes</option><option value="[]">Não mandar lembrete</option></select></label>
+      <p class="miudo">Se a sua equipe preferir confirmar, escolha "Não mandar lembrete" e use os botões "Pedir confirmação" e "Marcar como confirmado" em cada agendamento.</p>
       <div class="acoes"><button id="ng-salvar">Salvar</button></div>
       <p class="msg" id="ng-msg"></p>
     </div>
@@ -765,6 +766,20 @@ function linkPronto(e) {
   let d = String(e.telefone).replace(/\D/g, ""); if (d.length <= 11) d = "55" + d;
   return "https://wa.me/" + d + "?text=" + encodeURIComponent(texto);
 }
+// Pedir confirmação: mesma ideia, abre o WhatsApp com o texto pronto e a pessoa envia
+function linkConfirmar(e) {
+  const nomeNeg = (D && D.negocio.nome) || "", desc = String(e.descricao || ""), p = D.profissionais.find(x => String(x.id) === String(e.profissional_id));
+  const de = /^(sal[aã]o|pet ?shop|pet|espa[cç]o|studio|est[uú]dio|consult[oó]rio|centro|instituto|hospital)\b/i.test(nomeNeg) ? "do" : "da";
+  const cliente = ((desc.match(/Cliente:\s*([^\n,]+)/) || [])[1] || "").trim().split(/\s+/)[0] || "", pet = ((desc.match(/Pet:\s*([^,\n]+)/) || [])[1] || "").trim();
+  const quem = e.titulo.replace("[CONFIRMADO]", "").trim(), ini = new Date(e.inicio), h = hm(e.inicio).replace(/^0/, "").replace(":00", "h").replace(":", "h");
+  const oque = tipo() === "clinica" ? "a consulta" + (quem ? " de " + quem : "") : ePet() && pet ? "o horário de " + pet : "o seu horário";
+  const texto = "Olá" + (cliente && tipo() !== "clinica" ? ", " + cliente : "") + "! Aqui é " + de + " " + nomeNeg + ". Passando para confirmar " + oque + " na " + ini.toLocaleDateString("pt-BR", { weekday: "long" }) + ", " + pad(ini.getDate()) + "/" + pad(ini.getMonth() + 1) + ", " + (/^1h/.test(h) ? "à " : "às ") + h + (p && p.mostrar_nome ? ", com " + p.nome : "") + ".\n\nResponda SIM para confirmar. Se precisar remarcar ou cancelar, é só avisar por aqui.";
+  let d = String(e.telefone).replace(/\D/g, ""); if (d.length <= 11) d = "55" + d;
+  return "https://wa.me/" + d + "?text=" + encodeURIComponent(texto.replace(/ na (sábado|domingo)/, " no $1"));
+}
+const botoesConfirmar = e => e.dia_todo || new Date(e.fim) < new Date() ? "" : e.confirmado
+  ? '<button class="sec peq" data-conf="nao" data-id="' + esc(e.id) + '" data-agenda="' + esc(e.id_agenda) + '">Tirar confirmação</button> '
+  : (e.telefone ? '<button class="sec peq" data-pedir="' + esc(linkConfirmar(e)) + '">Pedir confirmação</button> ' : "") + '<button class="sec peq" data-conf="sim" data-id="' + esc(e.id) + '" data-agenda="' + esc(e.id_agenda) + '">Marcar como confirmado</button> ';
 // ---------- Agenda: mês, semana, dia, lista ----------
 const PAL = [["#e8eefc", "#2f63e0"], ["#e3f4ec", "#17885c"], ["#fdf1dc", "#a46407"], ["#f1e9fb", "#7b3fc4"], ["#fbe9e5", "#b8402a"], ["#e2f3f5", "#127a86"], ["#fbe8f1", "#b2366f"], ["#eef0e0", "#5f6b1f"]];
 const DSEM = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
@@ -860,7 +875,7 @@ function desenharGrade(cols) {
 function botoesEvento(e) {
   return e.bloqueio
     ? '<button class="sec peq" data-liberar=\'' + esc(JSON.stringify({ p: e.profissional_id, i: e.inicio, f: e.fim, t: e.dia_todo })) + '\'>Liberar</button>'
-    : ((ePet() && e.telefone) ? '<button class="sec peq" data-pronto="' + esc(linkPronto(e)) + '">Avisar que está pronto</button> ' : "") + '<button class="perigo peq" data-desmarcar="' + esc(e.id) + '" data-agenda="' + esc(e.id_agenda) + '" data-info="' + esc(e.titulo + " - " + new Date(e.inicio).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })) + '">Desmarcar</button>';
+    : botoesConfirmar(e) + ((ePet() && e.telefone) ? '<button class="sec peq" data-pronto="' + esc(linkPronto(e)) + '">Avisar que está pronto</button> ' : "") + '<button class="perigo peq" data-desmarcar="' + esc(e.id) + '" data-agenda="' + esc(e.id_agenda) + '" data-info="' + esc(e.titulo + " - " + new Date(e.inicio).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })) + '">Desmarcar</button>';
 }
 function desenharLista(evs) {
   if (!evs.length) return '<p class="vazio">Nenhum horário marcado nesse período.</p>';
@@ -879,7 +894,7 @@ function desenharLista(evs) {
 }
 function abrirEvento(e) {
   $("ev-titulo").textContent = e.bloqueio ? "Horário bloqueado" : e.titulo.replace("[CONFIRMADO]", "").trim();
-  $("ev-tags").innerHTML = (e.confirmado ? '<span class="etiqueta verde">Confirmado pelo cliente</span>' : "");
+  $("ev-tags").innerHTML = (e.confirmado ? '<span class="etiqueta verde">Confirmado</span>' : "");
   const quando = e.dia_todo ? dataDe(String(e.inicio).slice(0, 10)).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }) + ", dia todo"
     : new Date(e.inicio).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }) + ", " + hm(e.inicio) + " às " + hm(e.fim);
   const tel = e.telefone ? '<a href="https://wa.me/' + esc(e.telefone.replace(/\D/g, "")) + '" target="_blank" rel="noopener">' + esc(e.telefone) + '</a>' : "";
@@ -986,6 +1001,16 @@ const acaoEvento = async ev => {
   const b = ev.target.closest("button"); if (!b) return;
   if (b.dataset.pronto || b.dataset.desmarcar || b.dataset.liberar) { if ($("dlg-evento").open) $("dlg-evento").close(); }
   if (b.dataset.pronto) { window.open(b.dataset.pronto, "_blank", "noopener"); return; }
+  if (b.dataset.pedir) { window.open(b.dataset.pedir, "_blank", "noopener"); return; }
+  if (b.dataset.conf) {
+    const sim = b.dataset.conf === "sim"; b.disabled = true;
+    try {
+      await api("agenda_editar", { id_evento: b.dataset.id, id_agenda: b.dataset.agenda, titulo: sim ? "[MARCAR CONFIRMADO]" : "[TIRAR CONFIRMADO]" });
+      if ($("dlg-evento").open) $("dlg-evento").close();
+      mostrar($("msg-geral"), sim ? "Marcado como confirmado." : "Confirmação retirada.", "ok"); carregarAgenda();
+    } catch (e) { mostrar($("dlg-evento").open ? $("ev-msg") : $("msg-geral"), e.message, "erro"); b.disabled = false; }
+    return;
+  }
   if (b.dataset.desmarcar) {
     const dlg = $("dlg-desmarcar"); dlg.dataset.id = b.dataset.desmarcar; dlg.dataset.agenda = b.dataset.agenda;
     $("dm-info").textContent = b.dataset.info; $("dm-msg").value = ""; mostrar($("dm-msg-st"), ""); dlg.showModal();
