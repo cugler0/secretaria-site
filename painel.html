@@ -325,7 +325,14 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
       <h2>WhatsApp</h2>
       <p id="sc-whats"></p>
       <div id="wa-box" class="esconde">
-        <p class="sub">Use o número de WhatsApp do seu negócio. Vai abrir uma janela da Meta: entre com o seu Facebook, escolha a empresa, informe o número e confirme o código que chega por SMS. Se o número já está no app WhatsApp Business do celular, você continua usando o app normalmente.</p>
+        <p class="sub">Você continua usando o WhatsApp no celular normalmente. Antes de começar, confira:</p>
+        <ul class="sub" style="margin:0 0 10px;padding-left:20px">
+          <li>o número está no app <strong>WhatsApp Business</strong>, atualizado e em uso há pelo menos 7 dias;</li>
+          <li>o celular está na sua mão;</li>
+          <li>você tem o Facebook do dono do negócio.</li>
+        </ul>
+        <p class="sub">Vai abrir uma janela da Meta. Entre com o Facebook, informe o número, toque em <strong>Conectar</strong> na mensagem que chega no app e leia o QR code da tela com o celular. No final, adicione a forma de pagamento.</p>
+        <p class="sub"><strong>Se a janela pedir um código por SMS, feche e fale com a Automatikai.</strong> Esse caminho pode tirar o número do app do celular.</p>
         <div class="acoes"><button id="wa-conectar">Conectar WhatsApp</button></div>
         <p class="msg" id="wa-msg" role="alert"></p>
       </div>
@@ -601,7 +608,7 @@ $("wa-conectar").addEventListener("click", () => {
   FB.login(r => {
     if (r && r.authResponse && r.authResponse.code) { waCode = r.authResponse.code; enviarWhatsApp(); }
     else if (!waSessao) { mostrar($("wa-msg"), "A janela foi fechada antes de terminar.", "erro"); $("wa-conectar").disabled = false; }
-  }, { config_id: META_CONFIG, response_type: "code", override_default_response_type: true, extras: { setup: {}, sessionInfoVersion: "3", version: "v4" } });
+  }, { config_id: META_CONFIG, response_type: "code", override_default_response_type: true, extras: { setup: {}, featureType: "whatsapp_business_app_onboarding", sessionInfoVersion: "3", version: "v4" } });
 });
 
 // ---------- Conversas do mês ----------
