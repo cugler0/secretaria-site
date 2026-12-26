@@ -189,7 +189,7 @@ $("f").addEventListener("submit", async ev => {
   const corpo = { tipo: tipo(), convite: v("convite"), nome: v("nome"), secretaria: v("secretaria"), endereco: v("endereco"), horario: v("horario"),
     contatos: v("contatos"), whatsapp: v("whatsapp"), duracao: v("duracao"), responsavel: v("responsavel"), whats_resp: v("whats_resp"), email: v("email"),
     convenios: v("convenios"), valor: v("valor"), pagamento: v("pagamento"), cobranca: $("cobranca").checked ? "sim" : "nao", leva_e_traz: v("leva_e_traz"),
-    extras: v("extras"), pros, servicos, acesso_email: v("acesso_email"), acesso_senha: $("acesso_senha").value, site: $("site").value, lembretes: "[24,1]" };
+    extras: v("extras"), pros, servicos, acesso_email: v("acesso_email"), acesso_senha: $("acesso_senha").value, site: $("site").value, lembretes: "[24]" };
   if (!corpo.tipo) { mostrar(msg, "Escolha o tipo de negócio.", "erro"); return; }
   if (!/^[^@\s]+@(gmail|googlemail)\.com$/i.test(corpo.email)) { mostrar(msg, "Use um e-mail @gmail.com no campo Gmail do responsável.", "erro"); return; }
   if (corpo.acesso_senha.length < 8) { mostrar(msg, "A senha precisa ter pelo menos 8 caracteres.", "erro"); return; }
