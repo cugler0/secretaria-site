@@ -161,6 +161,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
   <section id="s-servicos" class="esconde">
     <div class="cartao">
       <h2 id="sv-titulo">Novo serviço</h2>
+      <p class="sub so-clinica">Use para o que não é consulta, como limpeza ou clareamento. A consulta não entra aqui: o valor dela fica na aba Equipe e horários. Quem só faz consulta não precisa cadastrar nada.</p>
       <input type="hidden" id="sv-id">
       <div class="linha">
         <label style="flex:2 1 220px">Nome<input id="sv-nome" maxlength="80"></label>
@@ -172,7 +173,12 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
         <label class="so-pet">Espécie<select id="sv-especie"><option value="">Cachorro</option><option value="gato">Gato</option></select></label>
         <label>Retorno sugerido (dias)<input id="sv-ret" inputmode="numeric" placeholder="Ex.: 20 para corte"></label>
       </div>
-      <label>Quem faz (nenhum marcado = todos)</label><div id="sv-profs" class="acoes" style="margin-top:4px"></div>
+      <label id="sv-l-quem">Quem faz (nenhum marcado = todos)</label><div id="sv-profs" class="acoes" style="margin-top:4px"></div>
+      <div class="so-clinica" style="margin-top:14px">
+        <label class="inline"><input type="checkbox" id="sv-aval"> Precisa de avaliação antes</label>
+        <p class="miudo">Marcado: a secretária digital não agenda este serviço direto. Ela explica e marca a avaliação. Depois, a sua equipe marca o serviço em Novo agendamento, com o tempo e o valor combinados.</p>
+        <p class="miudo">O pagamento dos serviços é na clínica, no dia. A secretária não gera Pix para eles.</p>
+      </div>
       <div class="acoes"><button id="sv-salvar">Salvar serviço</button><button class="sec" id="sv-limpar">Limpar</button></div>
       <p class="msg" id="sv-msg"></p>
     </div>
@@ -468,6 +474,10 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
       <label>Dia<input type="date" id="na-data"></label>
       <label>Hora<input type="time" id="na-hora"></label>
     </div>
+    <div class="linha">
+      <label>Duração (min)<input id="na-dur" inputmode="numeric" maxlength="3"></label>
+      <label>Valor combinado (opcional)<input id="na-valor" inputmode="decimal" maxlength="14" autocomplete="off" placeholder="Ex.: 450,00"></label>
+    </div>
     <div class="linha" id="na-clinica">
       <label>Nascimento (opcional)<input type="date" id="na-nasc"></label>
       <label>Convênio (opcional)<input id="na-conv" maxlength="60" autocomplete="off" placeholder="Ex.: Unimed"></label>
@@ -531,7 +541,9 @@ async function carregar() {
   document.querySelectorAll(".so-clinica").forEach(e => e.classList.toggle("esconde", tipo() !== "clinica"));
   document.querySelectorAll(".nao-clinica").forEach(e => e.classList.toggle("esconde", tipo() === "clinica"));
   document.querySelectorAll(".so-pet").forEach(e => e.classList.toggle("esconde", !ePet()));
-  $("aba-servicos").classList.toggle("esconde", tipo() === "clinica" || !DONO);
+  $("aba-servicos").classList.toggle("esconde", !DONO);
+  $("sv-nome").placeholder = tipo() === "clinica" ? "Ex.: Limpeza" : ePet() ? "Ex.: Banho" : "Ex.: Corte de cabelo"; $("sv-ret").placeholder = tipo() === "clinica" ? "Ex.: 180 para limpeza" : "Ex.: 20 para corte";
+  $("sv-l-quem").textContent = tipo() === "clinica" ? "Quem faz" : "Quem faz (nenhum marcado = todos)";
   $("aba-equipe").classList.toggle("esconde", !DONO);
   $("aba-pacotes").classList.toggle("esconde", !ePet());
   $("ng-l-dur").firstChild.textContent = tipo() === "clinica" ? "Duração da consulta (min)" : "Grade dos horários (min)";
@@ -771,8 +783,8 @@ function linkConfirmar(e) {
   const nomeNeg = (D && D.negocio.nome) || "", desc = String(e.descricao || ""), p = D.profissionais.find(x => String(x.id) === String(e.profissional_id));
   const de = /^(sal[aã]o|pet ?shop|pet|espa[cç]o|studio|est[uú]dio|consult[oó]rio|centro|instituto|hospital)\b/i.test(nomeNeg) ? "do" : "da";
   const cliente = ((desc.match(/Cliente:\s*([^\n,]+)/) || [])[1] || "").trim().split(/\s+/)[0] || "", pet = ((desc.match(/Pet:\s*([^,\n]+)/) || [])[1] || "").trim();
-  const quem = e.titulo.replace("[CONFIRMADO]", "").trim(), ini = new Date(e.inicio), h = hm(e.inicio).replace(/^0/, "").replace(":00", "h").replace(":", "h");
-  const oque = tipo() === "clinica" ? "a consulta" + (quem ? " de " + quem : "") : ePet() && pet ? "o horário de " + pet : "o seu horário";
+  const sv = ((desc.match(/Serviço:\s*([^\n]+)/) || [])[1] || "").trim(), quem = ((desc.match(/Paciente:\s*([^\n,]+)/) || [])[1] || e.titulo.replace("[CONFIRMADO]", "")).trim(), ini = new Date(e.inicio), h = hm(e.inicio).replace(/^0/, "").replace(":00", "h").replace(":", "h");
+  const oque = tipo() === "clinica" ? (sv ? "o atendimento" : "a consulta") + (quem ? " de " + quem : "") + (sv ? " (" + sv + ")" : "") : ePet() && pet ? "o horário de " + pet : "o seu horário";
   const texto = "Olá" + (cliente && tipo() !== "clinica" ? ", " + cliente : "") + "! Aqui é " + de + " " + nomeNeg + ". Passando para confirmar " + oque + " na " + ini.toLocaleDateString("pt-BR", { weekday: "long" }) + ", " + pad(ini.getDate()) + "/" + pad(ini.getMonth() + 1) + ", " + (/^1h/.test(h) ? "à " : "às ") + h + (p && p.mostrar_nome ? ", com " + p.nome : "") + ".\n\nResponda SIM para confirmar. Se precisar remarcar ou cancelar, é só avisar por aqui.";
   let d = String(e.telefone).replace(/\D/g, ""); if (d.length <= 11) d = "55" + d;
   return "https://wa.me/" + d + "?text=" + encodeURIComponent(texto.replace(/ na (sábado|domingo)/, " no $1"));
@@ -965,11 +977,15 @@ $("ag-novo").onclick = () => {
   $("na-l-sv").classList.toggle("esconde", cli && !D.servicos.length);
   $("na-sv").innerHTML = '<option value="">' + (cli ? "Consulta" : "Escolha") + '</option>' + D.servicos.map(s => '<option value="' + s.id + '">' + esc(s.nome + (s.porte ? " - porte " + (PORTES[s.porte] || s.porte) : "") + (s.especie === "gato" ? " - gato" : "")) + (s.preco == null ? "" : " (" + esc(reais(s.preco)) + ")") + '</option>').join("");
   $("na-obs").placeholder = cli ? "Ex.: primeira consulta, dor no joelho direito" : pet ? "Ex.: labrador, 28 kg, pelo curto. O tutor traz." : "Ex.: quer o mesmo corte da última vez";
-  naProfs(); if ($("ag-prof").value) $("na-prof").value = $("ag-prof").value; if ($("na-prof").selectedIndex < 0) $("na-prof").selectedIndex = 0;
+  naProfs(); naServico(); if ($("ag-prof").value) $("na-prof").value = $("ag-prof").value; if ($("na-prof").selectedIndex < 0) $("na-prof").selectedIndex = 0;
   $("na-data").min = hojeISO(); if (AG.modo === "dia" && AG.ref >= hojeISO()) $("na-data").value = AG.ref;
   naLembrete(); $("dlg-novo").showModal(); $("na-nome").focus();
 };
-$("na-sv").onchange = naProfs; $("na-data").onchange = $("na-hora").onchange = naLembrete;
+const naServico = () => {
+  const s = D.servicos.find(x => String(x.id) === $("na-sv").value);
+  $("na-dur").value = s ? s.duracao : tipo() === "clinica" ? D.negocio.duracao || "" : ""; $("na-valor").value = s && s.preco != null ? Number(s.preco).toFixed(2).replace(".", ",") : "";
+};
+$("na-sv").onchange = () => { naProfs(); naServico(); }; $("na-data").onchange = $("na-hora").onchange = naLembrete;
 $("na-fechar").onclick = () => $("dlg-novo").close();
 $("na-form").onsubmit = async ev => {
   ev.preventDefault(); const st = $("na-msg"), b = $("na-salvar"), falta = (id, m) => { mostrar(st, m, "erro"); $(id).focus(); };
@@ -982,7 +998,7 @@ $("na-form").onsubmit = async ev => {
   if (!$("na-data").value || !$("na-hora").value) return falta($("na-data").value ? "na-hora" : "na-data", "Escolha o dia e a hora.");
   b.disabled = true; mostrar(st, "Conferindo o horário…");
   try {
-    const r = await api("agenda_criar", { nome: $("na-nome").value, telefone: $("na-tel").value, pet: ePet() ? $("na-pet").value : "", servico_id: $("na-sv").value, profissional_id: $("na-prof").value, data: $("na-data").value, hora: $("na-hora").value, nascimento: tipo() === "clinica" ? $("na-nasc").value : "", convenio: tipo() === "clinica" ? $("na-conv").value : "", obs: $("na-obs").value });
+    const r = await api("agenda_criar", { nome: $("na-nome").value, telefone: $("na-tel").value, pet: ePet() ? $("na-pet").value : "", servico_id: $("na-sv").value, profissional_id: $("na-prof").value, data: $("na-data").value, hora: $("na-hora").value, duracao: $("na-dur").value.trim(), valor: $("na-valor").value.trim(), nascimento: tipo() === "clinica" ? $("na-nasc").value : "", convenio: tipo() === "clinica" ? $("na-conv").value : "", obs: $("na-obs").value });
     $("dlg-novo").close(); mostrar($("msg-geral"), r.msg + " " + $("na-lembrete").textContent, "ok"); AG.ref = $("na-data").value; carregarAgenda();
   } catch (x) { mostrar(st, x.message, "erro"); }
   finally { b.disabled = false; }
@@ -1048,18 +1064,18 @@ $("bl-btn").onclick = async () => {
 
 // ---------- Serviços ----------
 function desenharServicos() {
-  $("sv-lista").innerHTML = D.servicos.length ? D.servicos.map(s => '<tr><td><strong>' + esc(s.nome) + '</strong>' + (s.especie === "gato" ? ' <span class="etiqueta">gato</span>' : "") + (s.porte ? ' <span class="etiqueta">' + esc(s.porte) + '</span>' : "") +
+  $("sv-lista").innerHTML = D.servicos.length ? D.servicos.map(s => '<tr><td><strong>' + esc(s.nome) + '</strong>' + (s.especie === "gato" ? ' <span class="etiqueta">gato</span>' : "") + (s.porte ? ' <span class="etiqueta">' + esc(s.porte) + '</span>' : "") + (s.precisa_avaliacao ? ' <span class="etiqueta ambar">avaliação antes</span>' : "") +
     (s.profissional_ids && s.profissional_ids.length ? '<div class="miudo">' + esc(D.profissionais.filter(p => s.profissional_ids.includes(p.id)).map(p => p.nome).join(", ")) + '</div>' : "") +
     '</td><td>' + s.duracao + ' min</td><td>' + reais(s.preco) + '</td><td style="white-space:nowrap"><button class="sec peq" data-editar="' + s.id + '">Editar</button> <button class="perigo peq" data-apagar="' + s.id + '">Apagar</button></td></tr>').join("")
     : '<tr><td colspan="4" class="vazio">Nenhum serviço ainda. A secretária precisa dos serviços para marcar horários.</td></tr>';
 }
-function limparServico() { ["sv-id", "sv-nome", "sv-dur", "sv-preco", "sv-ret"].forEach(i => $(i).value = ""); $("sv-porte").value = ""; $("sv-especie").value = ""; $("sv-profs").querySelectorAll("input").forEach(i => i.checked = false); $("sv-titulo").textContent = "Novo serviço"; }
+function limparServico() { ["sv-id", "sv-nome", "sv-dur", "sv-preco", "sv-ret"].forEach(i => $(i).value = ""); $("sv-porte").value = ""; $("sv-especie").value = ""; $("sv-aval").checked = false; $("sv-profs").querySelectorAll("input").forEach(i => i.checked = false); $("sv-titulo").textContent = "Novo serviço"; }
 $("sv-limpar").onclick = limparServico;
 $("sv-lista").addEventListener("click", async ev => {
   const b = ev.target.closest("button"); if (!b) return;
   if (b.dataset.editar) {
     const s = D.servicos.find(x => String(x.id) === b.dataset.editar);
-    $("sv-id").value = s.id; $("sv-nome").value = s.nome; $("sv-dur").value = s.duracao; $("sv-preco").value = s.preco ?? ""; $("sv-porte").value = s.porte || ""; $("sv-especie").value = s.especie || ""; $("sv-ret").value = s.retorno_dias || "";
+    $("sv-id").value = s.id; $("sv-nome").value = s.nome; $("sv-dur").value = s.duracao; $("sv-preco").value = s.preco ?? ""; $("sv-porte").value = s.porte || ""; $("sv-especie").value = s.especie || ""; $("sv-ret").value = s.retorno_dias || ""; $("sv-aval").checked = !!s.precisa_avaliacao;
     $("sv-profs").querySelectorAll("input").forEach(i => i.checked = (s.profissional_ids || []).includes(Number(i.value)));
     $("sv-titulo").textContent = "Editar serviço"; $("sv-nome").focus();
   }
@@ -1068,9 +1084,11 @@ $("sv-lista").addEventListener("click", async ev => {
   }
 });
 $("sv-salvar").onclick = async () => {
-  const st = $("sv-msg"); $("sv-salvar").disabled = true;
+  const st = $("sv-msg");
+  if (tipo() === "clinica" && D.profissionais.filter(p => p.ativo).length > 1 && !$("sv-profs").querySelector("input:checked")) return mostrar(st, "Marque quem faz este serviço.", "erro");
+  $("sv-salvar").disabled = true;
   try {
-    await api("servico_salvar", { id: $("sv-id").value, nome: $("sv-nome").value, duracao: $("sv-dur").value.trim(), preco: num($("sv-preco").value), porte: $("sv-porte").value, especie: $("sv-especie").value, retorno_dias: $("sv-ret").value.trim(),
+    await api("servico_salvar", { id: $("sv-id").value, nome: $("sv-nome").value, duracao: $("sv-dur").value.trim(), preco: num($("sv-preco").value), porte: $("sv-porte").value, especie: $("sv-especie").value, retorno_dias: $("sv-ret").value.trim(), precisa_avaliacao: tipo() === "clinica" && $("sv-aval").checked,
       profissional_ids: [...$("sv-profs").querySelectorAll("input:checked")].map(i => Number(i.value)) });
     mostrar(st, "Serviço salvo.", "ok"); limparServico(); await carregar();
   } catch (e) { mostrar(st, e.message, "erro"); }
