@@ -49,6 +49,8 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
 #rm-corpo td,#rm-corpo th{font-variant-numeric:tabular-nums}
 #rm-corpo td.n,#rm-corpo th.n{text-align:right}
 .rm-falta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--linha)}
+.le-item{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--linha)}
+.le-item .acoes{margin:0}
 .robo-grande{display:flex;align-items:center;gap:16px}
 .robo-grande .chave{width:64px;height:36px}
 .robo-grande .chave span::after{width:30px;height:30px}
@@ -130,7 +132,15 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
       <button id="ag-novo">Novo agendamento</button>
       <input type="hidden" id="ag-de"><input type="hidden" id="ag-ate">
     </div>
+    <div id="le-vagas" class="cartao esconde" role="status" style="border-color:var(--azul);margin-bottom:14px"></div>
     <div id="ag-lista"><p class="vazio">Carregando…</p></div>
+    <div class="cartao" id="le-box" style="margin-top:18px">
+      <h2>Lista de espera</h2>
+      <p class="sub">Quem quer um dia ou horário sem vaga. Quando abrir, o aviso aparece no topo desta página.</p>
+      <div id="le-lista"></div>
+      <div class="acoes"><button class="sec" id="le-novo">Anotar alguém na lista</button></div>
+      <p class="msg" id="le-msg" role="status"></p>
+    </div>
     <div class="cartao" style="margin-top:18px">
       <h2>Bloquear horário</h2>
       <p class="sub">A secretária não marca nada no período bloqueado. Para folga o dia todo, deixe as horas vazias.</p>
@@ -190,6 +200,8 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
         <label>Retorno sugerido (dias)<input id="sv-ret" inputmode="numeric" placeholder="Ex.: 20 para corte"></label>
       </div>
       <label id="sv-l-quem">Quem faz (nenhum marcado = todos)</label><div id="sv-profs" class="acoes" style="margin-top:4px"></div>
+      <label>Instruções antes do atendimento (opcional)<textarea id="sv-ins" rows="3" maxlength="600" placeholder="Ex.: venha com o cabelo lavado"></textarea></label>
+      <p class="miudo">Vai junto com a confirmação do agendamento, exatamente como você escrever. Se perguntarem sobre preparo, a secretária só responde o que estiver aqui.</p>
       <div class="so-clinica" style="margin-top:14px">
         <label class="inline"><input type="checkbox" id="sv-aval"> Precisa de avaliação antes</label>
         <p class="miudo">Marcado: a secretária digital não agenda este serviço direto. Ela explica e marca a avaliação. Depois, a sua equipe marca o serviço em Novo agendamento, com o tempo e o valor combinados.</p>
@@ -266,6 +278,8 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
       </div>
       <label class="inline" style="margin-top:14px"><input type="checkbox" id="eq-mostra" checked> Dizer este nome ao cliente</label>
       <p class="miudo">Ligado: a secretária fala "com o Diego", "com a Dra. Ana". Desligado: ela marca nesta agenda sem citar o nome. Use desligado quando a agenda não é de uma pessoa, ex.: Banho e tosa.</p>
+      <div class="so-clinica"><label>Instruções antes do atendimento (opcional)<textarea id="eq-ins" rows="3" maxlength="600" placeholder="Ex.: traga exames anteriores e a carteirinha do convênio"></textarea></label>
+      <p class="miudo">Vai junto com a confirmação do agendamento, exatamente como você escrever. Se perguntarem sobre preparo, a secretária só responde o que estiver aqui.</p></div>
       <label>Atendimentos ao mesmo tempo<input id="eq-cap" type="number" min="1" max="50" step="1" value="1"></label>
       <p class="miudo">Quantos clientes esta agenda atende no mesmo horário. Ex.: barbearia com 5 cadeiras numa agenda só = 5; 3 mesas de banho = 3. Bloqueios fecham o horário todo.</p>
       <label>Feriados<select id="eq-feriados"><option value="">Igual ao negócio</option><option value="true">Atende nos feriados</option><option value="false">Não atende nos feriados</option></select></label>
@@ -366,6 +380,12 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
       <div class="acoes"><button class="sec" id="cv-ver">Ver dia a dia</button></div>
       <div id="cv-dias"></div>
       <p class="msg" id="cv-msg" role="status"></p>
+    </div>
+    <div class="cartao">
+      <h2>Lista de espera</h2>
+      <label class="inline"><input type="checkbox" id="le-on"> A secretária oferece a lista de espera quando não tem vaga</label>
+      <p class="miudo">Ela anota e diz que avisam se abrir. Quem avisa é a sua equipe: quando a vaga abre, o nome aparece no topo da aba Agenda, com o botão para chamar no WhatsApp. Só ligue se alguém olha a Agenda todos os dias.</p>
+      <p class="msg" id="le-omsg" role="status"></p>
     </div>
     <div class="cartao">
       <h2>Atendente</h2>
@@ -505,6 +525,27 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
   </form>
 </dialog>
 
+<dialog id="dlg-espera">
+  <form id="le-form" novalidate>
+    <h2>Anotar na lista de espera</h2>
+    <label><span id="le-l-nome">Nome</span><input id="le-nome" maxlength="80" autocomplete="off" placeholder="Ex.: Maria Souza"></label>
+    <label>WhatsApp, com DDD<input id="le-tel" inputmode="tel" maxlength="25" autocomplete="off" placeholder="Ex.: 67 99999-1234"></label>
+    <label class="so-pet">Nome do pet<input id="le-pet" maxlength="40" autocomplete="off" placeholder="Ex.: Rex"></label>
+    <label id="le-l-sv">Serviço<select id="le-sv"></select></label>
+    <label id="le-l-prof">Com quem<select id="le-prof"></select></label>
+    <div class="linha">
+      <label>Dia<input type="date" id="le-dia"></label>
+      <label>Até o dia (opcional)<input type="date" id="le-ate"></label>
+    </div>
+    <div class="linha">
+      <label>Horário<select id="le-hor"><option value="qualquer">Qualquer horário</option><option value="manhã">Manhã</option><option value="tarde">Tarde</option><option value="noite">Noite</option><option value="hora">Hora exata</option></select></label>
+      <label id="le-l-hora" class="esconde">Hora<input type="time" id="le-hora"></label>
+    </div>
+    <p class="msg" id="le-fmsg" role="alert"></p>
+    <div class="acoes"><button type="submit" id="le-salvar">Anotar</button><button type="button" class="sec" id="le-fechar">Fechar</button></div>
+  </form>
+</dialog>
+
 <dialog id="dlg-desmarcar">
   <h2>Desmarcar horário</h2>
   <p id="dm-info" class="sub"></p>
@@ -558,11 +599,12 @@ async function carregar() {
   document.querySelectorAll(".nao-clinica").forEach(e => e.classList.toggle("esconde", tipo() === "clinica"));
   document.querySelectorAll(".so-pet").forEach(e => e.classList.toggle("esconde", !ePet()));
   $("aba-servicos").classList.toggle("esconde", !DONO);
-  $("sv-nome").placeholder = tipo() === "clinica" ? "Ex.: Limpeza" : ePet() ? "Ex.: Banho" : "Ex.: Corte de cabelo"; $("sv-ret").placeholder = tipo() === "clinica" ? "Ex.: 180 para limpeza" : "Ex.: 20 para corte";
+  $("sv-nome").placeholder = tipo() === "clinica" ? "Ex.: Limpeza" : ePet() ? "Ex.: Banho" : "Ex.: Corte de cabelo"; $("sv-ins").placeholder = tipo() === "clinica" ? "Ex.: não coma 2 horas antes" : ePet() ? "Ex.: traga a carteira de vacinação" : "Ex.: venha com o cabelo lavado"; $("sv-ret").placeholder = tipo() === "clinica" ? "Ex.: 180 para limpeza" : "Ex.: 20 para corte";
   $("sv-l-quem").textContent = tipo() === "clinica" ? "Quem faz" : "Quem faz (nenhum marcado = todos)";
   $("aba-equipe").classList.toggle("esconde", !DONO);
   $("aba-pacotes").classList.toggle("esconde", !ePet());
   $("ng-l-dur").firstChild.textContent = tipo() === "clinica" ? "Duração da consulta (min)" : "Grade dos horários (min)";
+  LE.lista = []; $("le-on").checked = !!D.negocio.lista_espera; desenharEspera();
   desenharRobo(); desenharHorariosRobo(); desenharProfsSelects(); desenharServicos(); desenharPacotes(); desenharEquipe(); desenharFeriados(); preencherNegocio(); preencherSecretaria(); desenharUsuarios(); desenharConversas();
 }
 async function escolherNegocio() {
@@ -805,6 +847,7 @@ function linkConfirmar(e) {
   let d = String(e.telefone).replace(/\D/g, ""); if (d.length <= 11) d = "55" + d;
   return "https://wa.me/" + d + "?text=" + encodeURIComponent(texto.replace(/ na (sábado|domingo)/, " no $1"));
 }
+const daCasa = () => { const n = (D && D.negocio.nome) || ""; return (/^(sal[aã]o|pet ?shop|pet|espa[cç]o|studio|est[uú]dio|consult[oó]rio|centro|instituto|hospital)\b/i.test(n) ? "do " : "da ") + n; };
 const passou = e => !e.dia_todo && new Date(e.inicio) <= new Date();
 function linkFaltou(e) {
   const nomeNeg = (D && D.negocio.nome) || "", desc = String(e.descricao || ""), cli = tipo() === "clinica";
@@ -818,9 +861,10 @@ function linkFaltou(e) {
 const botoesPresenca = e => { if (!passou(e)) return ""; const b = (v, t) => '<button class="sec peq" data-pres="' + v + '" data-id="' + esc(e.id) + '" data-dia="' + esc(String(e.inicio).slice(0, 10)) + '">' + t + '</button> ';
   return e.presenca ? (e.presenca === "faltou" && e.telefone ? '<button class="sec peq" data-pedir="' + esc(linkFaltou(e)) + '">Chamar para remarcar</button> ' : "") + b("", "Desfazer") : b("veio", "Veio") + b("faltou", "Faltou"); };
 const etiquetaPres = e => e.presenca === "veio" ? '<span class="etiqueta verde">Veio</span> ' : e.presenca === "faltou" ? '<span class="etiqueta vermelha">Faltou</span> ' : "";
-const botoesConfirmar = e => e.dia_todo || passou(e) ? "" : e.confirmado
+const botaoInstrucoes = e => { const i = e.telefone && !passou(e) && !e.dia_todo ? instrucoesDe(e) : ""; return i ? '<button class="sec peq" data-pedir="' + esc(zapLink(e.telefone, "Olá! Aqui é " + daCasa() + ". Antes do seu horário de " + brData(String(e.inicio).slice(0, 10)).slice(0, 5) + ":\n\n" + i)) + '">Enviar instruções</button> ' : ""; };
+const botoesConfirmar = e => e.dia_todo || passou(e) ? "" : botaoInstrucoes(e) + (e.confirmado
   ? '<button class="sec peq" data-conf="nao" data-id="' + esc(e.id) + '" data-agenda="' + esc(e.id_agenda) + '">Tirar confirmação</button> '
-  : (e.telefone ? '<button class="sec peq" data-pedir="' + esc(linkConfirmar(e)) + '">Pedir confirmação</button> ' : "") + '<button class="sec peq" data-conf="sim" data-id="' + esc(e.id) + '" data-agenda="' + esc(e.id_agenda) + '">Marcar como confirmado</button> ';
+  : (e.telefone ? '<button class="sec peq" data-pedir="' + esc(linkConfirmar(e)) + '">Pedir confirmação</button> ' : "") + '<button class="sec peq" data-conf="sim" data-id="' + esc(e.id) + '" data-agenda="' + esc(e.id_agenda) + '">Marcar como confirmado</button> ');
 // ---------- Agenda: mês, semana, dia, lista ----------
 const PAL = [["#e8eefc", "#2f63e0"], ["#e3f4ec", "#17885c"], ["#fdf1dc", "#a46407"], ["#f1e9fb", "#7b3fc4"], ["#fbe9e5", "#b8402a"], ["#e2f3f5", "#127a86"], ["#fbe8f1", "#b2366f"], ["#eef0e0", "#5f6b1f"]];
 const DSEM = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"];
@@ -858,7 +902,7 @@ async function carregarAgenda() {
   try {
     const r = await api("agenda_listar", { de: p.de, ate: p.ate, profissional_id: $("ag-prof").value });
     AG.evs = r.eventos || []; AG.profs = (r.profissionais || []).filter(x => !$("ag-prof").value || String(x.id) === $("ag-prof").value);
-    desenharAgenda();
+    desenharAgenda(); carregarEspera();
   } catch (e) { lista.innerHTML = '<p class="msg erro">' + esc(e.message) + '</p>'; }
 }
 function desenharAgenda() {
@@ -981,15 +1025,108 @@ $("er-salvar").onclick = async () => {
 };
 $("ev-fechar").onclick = () => $("dlg-evento").close();
 
+// ---------- Lista de espera ----------
+let LE = { lista: [], n: 0 };
+const minHM = t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; }, horaBR = m => Math.floor(m / 60) + "h" + (m % 60 ? pad(m % 60) : "");
+function folgaNoDia(p, dia) {
+  const f = (D.feriados || []).find(x => String(x.data).slice(0, 10) === dia); if (!f) return false;
+  const ex = (D.excecoes_feriado || []).find(x => x.profissional_id === p.id && String(x.data).slice(0, 10) === dia);
+  return !(ex ? ex.atende : p.atende_feriados != null ? p.atende_feriados : D.negocio.atende_feriados);
+}
+// Procura vaga de verdade na agenda para quem está esperando. A conferência final é feita ao marcar.
+function vagasPara(x, evs) {
+  const s = D.servicos.find(y => nomeSv(y) === x.servico), dur = Number(s ? s.duracao : D.negocio.duracao) || 30, passo = Number(D.negocio.duracao) || 30, ids = (s && s.profissional_ids || []).map(String), out = [], agora = new Date();
+  const ps = D.profissionais.filter(p => p.ativo && p.tem_agenda && (x.profissional_id ? p.id === x.profissional_id : !ids.length || ids.includes(String(p.id))));
+  const a = minHM(x.hora_ini), b = minHM(x.hora_fim), hoje = hojeISO();
+  for (let dia = x.dia < hoje ? hoje : x.dia; dia <= x.dia_fim && out.length < 3; dia = somaDias(dia, 1)) {
+    const ds = DIAS_RH[dataDe(dia).getDay()][1].replace("sábado", "sabado"), livres = new Map();
+    for (const p of ps) {
+      if (folgaNoDia(p, dia)) continue;
+      const doDia = evs.filter(e => e.profissional_id === p.id && e.dia_todo ? String(e.inicio).slice(0, 10) <= dia && dia < String(e.fim).slice(0, 10) || String(e.inicio).slice(0, 10) === dia : e.profissional_id === p.id && String(e.inicio).slice(0, 10) === dia);
+      for (const h of (p.horarios || []).filter(h => h.dia === ds)) for (let t = minHM(h.inicio); t + dur <= minHM(h.fim); t += passo) {
+        if (a === b ? t !== a : t < a || t >= b) continue; if (new Date(dia + "T" + pad(Math.floor(t / 60)) + ":" + pad(t % 60)) <= agora) continue;
+        const bate = doDia.filter(e => e.dia_todo || (minDoDia(e.inicio) < t + dur && (String(e.fim).slice(0, 10) > dia ? 1440 : minDoDia(e.fim)) > t));
+        if (bate.some(e => e.bloqueio || e.dia_todo) || bate.length >= (Number(p.capacidade) || 1)) continue;
+        if (!livres.has(t)) livres.set(t, p);
+      }
+    }
+    for (const [t, p] of [...livres].sort((u, v) => u[0] - v[0])) { if (out.length < 3) out.push({ dia, t, p }); }
+  }
+  return out;
+}
+const pedidoEspera = x => (x.servico || "Consulta") + (x.obs ? " (" + x.obs + ")" : "") + (x.profissional_id ? ", " + ((D.profissionais.find(p => p.id === x.profissional_id) || {}).nome || "") : "") + ", " + brData(x.dia).slice(0, 5) + (x.dia_fim !== x.dia ? " a " + brData(x.dia_fim).slice(0, 5) : "") + ", " + (x.hora_ini === x.hora_fim ? horaBR(minHM(x.hora_ini)) : x.hora_ini === "12:00" ? "tarde" : x.hora_ini === "18:00" ? "noite" : x.hora_fim === "12:00" ? "manhã" : "qualquer horário");
+async function carregarEspera() {
+  if (!D) return; const vez = ++LE.n; let evs = [];
+  try {
+    const l = (await api("espera_listar")).lista; if (vez !== LE.n) return;
+    if (l.length) { const lim = hojeISO(43), ate = l.map(x => x.dia_fim).sort().pop(); evs = (await api("agenda_listar", { de: hojeISO(), ate: ate > lim ? lim : ate })).eventos; }
+    if (vez !== LE.n) return; LE.lista = l.map(x => ({ ...x, vagas: vagasPara(x, evs) }));
+  } catch (e) { return; }
+  desenharEspera();
+}
+const quemEspera = x => '<strong>' + esc(x.nome || telBonito(x.telefone)) + '</strong>' + (x.status === "chamado" ? ' <span class="etiqueta ambar">chamado ' + esc(x.chamado_em || "") + '</span>' : "") + '<div class="miudo">' + esc(pedidoEspera(x)) + '</div>';
+function desenharEspera() {
+  const com = LE.lista.filter(x => x.vagas.length);
+  $("le-box").classList.toggle("esconde", !D.negocio.lista_espera && !LE.lista.length);
+  $("le-vagas").classList.toggle("esconde", !com.length);
+  $("le-vagas").innerHTML = com.length ? '<h2>Abriu vaga para quem está esperando</h2>' + com.map(x => { const v = x.vagas[0], dp = !ePet() && v.p.mostrar_nome !== false ? " com " + v.p.nome : "";
+    const quando = new Date(v.dia + "T12:00").toLocaleDateString("pt-BR", { weekday: "long" }) + ", " + brData(v.dia).slice(0, 5) + ", " + (Math.floor(v.t / 60) === 1 ? "à " : "às ") + horaBR(v.t);
+    const texto = "Olá" + (x.nome ? ", " + x.nome.split(/\s+/)[0] : "") + "! Aqui é " + daCasa() + ". Abriu uma vaga" + (x.servico ? " para " + x.servico : "") + (x.obs ? " (" + x.obs + ")" : "") + ": " + quando + dp + ". Quer ficar com ela? Responda por aqui. A vaga fica com quem responder primeiro.";
+    return '<div class="le-item"><div>' + quemEspera(x) + '<div>' + esc("Livre: " + x.vagas.map(o => brData(o.dia).slice(0, 5) + " " + horaBR(o.t) + (ePet() ? "" : " " + o.p.nome)).join("; ")) + '</div></div><div class="acoes"><button class="peq" data-chamar="' + x.id + '" data-url="' + esc(zapLink(x.telefone, texto)) + '">Oferecer vaga</button><button class="sec peq" data-marcar="' + x.id + '">Marcar</button></div></div>'; }).join("") : "";
+  $("le-lista").innerHTML = LE.lista.length ? LE.lista.map(x => '<div class="le-item"><div>' + quemEspera(x) + '</div><div class="acoes"><button class="sec peq" data-marcar="' + x.id + '">Marcar</button><button class="perigo peq" data-tirar="' + x.id + '">Tirar da lista</button></div></div>').join("") : '<p class="vazio">Ninguém na lista.</p>';
+}
+$("s-agenda").addEventListener("click", async ev => {
+  const b = ev.target.closest("[data-chamar],[data-marcar],[data-tirar]"); if (!b) return;
+  const id = b.dataset.chamar || b.dataset.marcar || b.dataset.tirar, x = LE.lista.find(y => String(y.id) === id); if (!x) return;
+  if (b.dataset.marcar) {
+    $("ag-novo").click(); $("na-nome").value = x.nome || ""; $("na-tel").value = telBonito(x.telefone); $("na-pet").value = x.obs || "";
+    const s = D.servicos.find(y => nomeSv(y) === x.servico); $("na-sv").value = s ? s.id : ""; $("na-sv").dispatchEvent(new Event("change"));
+    const v = x.vagas[0]; $("na-prof").value = String(v ? v.p.id : x.profissional_id || ""); if ($("na-prof").selectedIndex < 0) $("na-prof").selectedIndex = 0;
+    $("na-data").value = v ? v.dia : x.dia; $("na-hora").value = v ? pad(Math.floor(v.t / 60)) + ":" + pad(v.t % 60) : ""; $("na-hora").dispatchEvent(new Event("change")); return;
+  }
+  if (b.dataset.tirar && !confirm("Tirar " + (x.nome || "esta pessoa") + " da lista de espera?")) return;
+  if (b.dataset.chamar) window.open(b.dataset.url, "_blank", "noopener");
+  try { await api("espera_status", { id, status: b.dataset.chamar ? "chamado" : "saiu" }); carregarEspera(); } catch (e) { mostrar($("le-msg"), e.message, "erro"); }
+});
+$("le-novo").onclick = () => {
+  $("le-form").reset(); mostrar($("le-fmsg"), ""); $("le-l-hora").classList.add("esconde"); const cli = tipo() === "clinica";
+  $("le-l-nome").textContent = cli ? "Nome do paciente" : ePet() ? "Nome do tutor" : "Nome do cliente"; $("le-l-sv").classList.toggle("esconde", cli && !D.servicos.length);
+  $("le-sv").innerHTML = '<option value="">' + (cli ? "Consulta" : "Escolha") + '</option>' + D.servicos.map(s => '<option>' + esc(nomeSv(s)) + '</option>').join("");
+  const ps = D.profissionais.filter(p => p.ativo && p.tem_agenda); $("le-prof").innerHTML = (cli ? '<option value="">Escolha</option>' : '<option value="">Qualquer um</option>') + ps.map(p => '<option value="' + p.id + '">' + esc(p.nome) + '</option>').join("");
+  $("le-l-prof").classList.toggle("esconde", ps.length < 2); if (ps.length === 1) $("le-prof").value = ps[0].id;
+  $("le-dia").min = $("le-ate").min = hojeISO(); $("le-dia").max = hojeISO(40); $("dlg-espera").showModal(); $("le-nome").focus();
+};
+$("le-hor").onchange = () => $("le-l-hora").classList.toggle("esconde", $("le-hor").value !== "hora");
+$("le-fechar").onclick = () => $("dlg-espera").close();
+$("le-form").onsubmit = async ev => {
+  ev.preventDefault(); const st = $("le-fmsg"), b = $("le-salvar"), falta = (id, m) => { mostrar(st, m, "erro"); $(id).focus(); }, h = $("le-hor").value;
+  if ($("le-nome").value.trim().length < 2) return falta("le-nome", "Escreva o nome.");
+  if ($("le-tel").value.replace(/[^0-9]/g, "").length < 10) return falta("le-tel", "Escreva o WhatsApp com DDD. Ex.: 67 99999-1234.");
+  if (tipo() !== "clinica" && !$("le-sv").value) return falta("le-sv", "Escolha o serviço.");
+  if (tipo() === "clinica" && !$("le-prof").value) return falta("le-prof", "Escolha o profissional.");
+  if (!$("le-dia").value) return falta("le-dia", "Escolha o dia.");
+  if (h === "hora" && !$("le-hora").value) return falta("le-hora", "Escreva a hora.");
+  b.disabled = true;
+  try { await api("espera_salvar", { nome: $("le-nome").value, telefone: $("le-tel").value, servico: $("le-sv").value, profissional_id: $("le-prof").value, dia: $("le-dia").value, dia_fim: $("le-ate").value, horario: h === "hora" ? $("le-hora").value : h, obs: ePet() ? $("le-pet").value : "" }); $("dlg-espera").close(); mostrar($("le-msg"), "Anotado na lista de espera.", "ok"); carregarEspera(); }
+  catch (e) { mostrar(st, e.message, "erro"); } finally { b.disabled = false; }
+};
+$("le-on").onchange = async () => { try { const r = await api("lista_espera", { ligado: $("le-on").checked }); D.negocio.lista_espera = r.lista_espera; mostrar($("le-omsg"), r.lista_espera ? "Lista de espera ligada." : "Lista de espera desligada.", "ok"); desenharEspera(); } catch (e) { $("le-on").checked = !!D.negocio.lista_espera; mostrar($("le-omsg"), e.message, "erro"); } };
+setInterval(() => { if (D && D.negocio && !document.hidden && (D.negocio.lista_espera || LE.lista.length)) carregarEspera(); }, 300000);
+
 // ---------- Resumo do mês ----------
 let RM = { mes: "", txt: "", n: 0 };
 const normRm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const nomeSv = s => s.nome + (s.especie === "gato" ? " - gato" : "") + (s.porte ? " - porte " + (PORTES[s.porte] || s.porte) : "");
+function servicoDoEvento(e) {
+  const t = normRm(e.titulo.replace("[CONFIRMADO]", "").trim()), d = normRm((String(e.descricao || "").match(/^Serviço:\s*([^\n]+)/m) || [])[1]);
+  return [...D.servicos].sort((a, b) => nomeSv(b).length - nomeSv(a).length).find(x => { const n = normRm(nomeSv(x)); return d === n || t === n || t.startsWith(n + " "); });
+}
+const instrucoesDe = e => { const s = servicoDoEvento(e), p = tipo() === "clinica" && !s && D.profissionais.find(x => String(x.id) === String(e.profissional_id)); return ((s || p || {}).instrucoes || "").trim(); };
+const zapLink = (tel, texto) => { let d = String(tel).replace(/\D/g, ""); if (d.length <= 11) d = "55" + d; return "https://wa.me/" + d + "?text=" + encodeURIComponent(texto); };
 function valorEvento(e, pacotes) {
   if (pacotes.includes(e.id)) return 0;
   const desc = String(e.descricao || ""), num = x => Number(x.replace(/\./g, "").replace(",", ".")), m = desc.match(/^Valor:\s*R\$\s*([\d.,]+)/m); if (m) return num(m[1]);
-  const t = normRm(e.titulo.replace("[CONFIRMADO]", "").trim()), d = normRm((desc.match(/^Serviço:\s*([^\n]+)/m) || [])[1]);
-  const s = [...D.servicos].sort((a, b) => nomeSv(b).length - nomeSv(a).length).find(x => { const n = normRm(nomeSv(x)); return d === n || t === n || t.startsWith(n + " "); });
+  const s = servicoDoEvento(e);
   if (s) return s.preco == null ? null : Number(s.preco) + (/^Pelo longo:?\s*sim/im.test(desc) && D.negocio.pelo_longo_ativo ? Number(D.negocio.pelo_longo_valor) || 0 : 0);
   if (tipo() !== "clinica" || /^Convênio:\s*\S/m.test(desc)) return null;
   const p = D.profissionais.find(x => String(x.id) === String(e.profissional_id)); return !p ? null : p.gera_cobranca ? (p.valor_consulta == null ? null : Number(p.valor_consulta)) : 0;
@@ -1146,13 +1283,13 @@ function desenharServicos() {
     '</td><td>' + s.duracao + ' min</td><td>' + reais(s.preco) + '</td><td style="white-space:nowrap"><button class="sec peq" data-editar="' + s.id + '">Editar</button> <button class="perigo peq" data-apagar="' + s.id + '">Apagar</button></td></tr>').join("")
     : '<tr><td colspan="4" class="vazio">Nenhum serviço ainda. A secretária precisa dos serviços para marcar horários.</td></tr>';
 }
-function limparServico() { ["sv-id", "sv-nome", "sv-dur", "sv-preco", "sv-ret"].forEach(i => $(i).value = ""); $("sv-porte").value = ""; $("sv-especie").value = ""; $("sv-aval").checked = false; $("sv-profs").querySelectorAll("input").forEach(i => i.checked = false); $("sv-titulo").textContent = "Novo serviço"; }
+function limparServico() { ["sv-id", "sv-nome", "sv-dur", "sv-preco", "sv-ret"].forEach(i => $(i).value = ""); $("sv-porte").value = ""; $("sv-especie").value = ""; $("sv-aval").checked = false; $("sv-ins").value = ""; $("sv-profs").querySelectorAll("input").forEach(i => i.checked = false); $("sv-titulo").textContent = "Novo serviço"; }
 $("sv-limpar").onclick = limparServico;
 $("sv-lista").addEventListener("click", async ev => {
   const b = ev.target.closest("button"); if (!b) return;
   if (b.dataset.editar) {
     const s = D.servicos.find(x => String(x.id) === b.dataset.editar);
-    $("sv-id").value = s.id; $("sv-nome").value = s.nome; $("sv-dur").value = s.duracao; $("sv-preco").value = s.preco ?? ""; $("sv-porte").value = s.porte || ""; $("sv-especie").value = s.especie || ""; $("sv-ret").value = s.retorno_dias || ""; $("sv-aval").checked = !!s.precisa_avaliacao;
+    $("sv-id").value = s.id; $("sv-nome").value = s.nome; $("sv-dur").value = s.duracao; $("sv-preco").value = s.preco ?? ""; $("sv-porte").value = s.porte || ""; $("sv-especie").value = s.especie || ""; $("sv-ret").value = s.retorno_dias || ""; $("sv-aval").checked = !!s.precisa_avaliacao; $("sv-ins").value = s.instrucoes || "";
     $("sv-profs").querySelectorAll("input").forEach(i => i.checked = (s.profissional_ids || []).includes(Number(i.value)));
     $("sv-titulo").textContent = "Editar serviço"; $("sv-nome").focus();
   }
@@ -1165,7 +1302,7 @@ $("sv-salvar").onclick = async () => {
   if (tipo() === "clinica" && D.profissionais.filter(p => p.ativo).length > 1 && !$("sv-profs").querySelector("input:checked")) return mostrar(st, "Marque quem faz este serviço.", "erro");
   $("sv-salvar").disabled = true;
   try {
-    await api("servico_salvar", { id: $("sv-id").value, nome: $("sv-nome").value, duracao: $("sv-dur").value.trim(), preco: num($("sv-preco").value), porte: $("sv-porte").value, especie: $("sv-especie").value, retorno_dias: $("sv-ret").value.trim(), precisa_avaliacao: tipo() === "clinica" && $("sv-aval").checked,
+    await api("servico_salvar", { id: $("sv-id").value, nome: $("sv-nome").value, duracao: $("sv-dur").value.trim(), preco: num($("sv-preco").value), porte: $("sv-porte").value, especie: $("sv-especie").value, retorno_dias: $("sv-ret").value.trim(), precisa_avaliacao: tipo() === "clinica" && $("sv-aval").checked, instrucoes: $("sv-ins").value,
       profissional_ids: [...$("sv-profs").querySelectorAll("input:checked")].map(i => Number(i.value)) });
     mostrar(st, "Serviço salvo.", "ok"); limparServico(); await carregar();
   } catch (e) { mostrar(st, e.message, "erro"); }
@@ -1266,13 +1403,13 @@ function desenharEquipe() {
       '<div class="fixo"><button class="sec peq" data-editar="' + p.id + '">Editar</button> <button class="sec peq" data-ativo="' + p.id + '" data-v="' + (!p.ativo) + '">' + (p.ativo ? "Desativar" : "Reativar") + '</button></div></div></div>';
   }).join("");
 }
-function limparEquipe() { ["eq-id", "eq-nome", "eq-esp", "eq-valor"].forEach(i => $(i).value = ""); $("eq-cobra").value = "true"; $("eq-feriados").value = ""; $("eq-cap").value = "1"; $("eq-crianca").checked = $("eq-adulto").checked = true; $("eq-mostra").checked = tipo() !== "petshop"; $("eq-dias").querySelectorAll("input").forEach(i => i.value = ""); $("eq-titulo").textContent = "Adicionar profissional"; }
+function limparEquipe() { ["eq-id", "eq-nome", "eq-esp", "eq-valor", "eq-ins"].forEach(i => $(i).value = ""); $("eq-cobra").value = "true"; $("eq-feriados").value = ""; $("eq-cap").value = "1"; $("eq-crianca").checked = $("eq-adulto").checked = true; $("eq-mostra").checked = tipo() !== "petshop"; $("eq-dias").querySelectorAll("input").forEach(i => i.value = ""); $("eq-titulo").textContent = "Adicionar profissional"; }
 $("eq-limpar").onclick = limparEquipe;
 $("eq-lista").addEventListener("click", async ev => {
   const b = ev.target.closest("button"); if (!b) return;
   if (b.dataset.editar) {
     const p = D.profissionais.find(x => String(x.id) === b.dataset.editar);
-    $("eq-id").value = p.id; $("eq-nome").value = p.nome; $("eq-esp").value = p.especialidade || ""; $("eq-cobra").value = String(!!p.gera_cobranca); $("eq-valor").value = p.valor_consulta ?? ""; $("eq-cap").value = p.capacidade || 1; $("eq-mostra").checked = p.mostrar_nome !== false; $("eq-crianca").checked = p.atende_crianca !== false; $("eq-adulto").checked = p.atende_adulto !== false;
+    $("eq-id").value = p.id; $("eq-nome").value = p.nome; $("eq-esp").value = p.especialidade || ""; $("eq-cobra").value = String(!!p.gera_cobranca); $("eq-valor").value = p.valor_consulta ?? ""; $("eq-ins").value = p.instrucoes || ""; $("eq-cap").value = p.capacidade || 1; $("eq-mostra").checked = p.mostrar_nome !== false; $("eq-crianca").checked = p.atende_crianca !== false; $("eq-adulto").checked = p.atende_adulto !== false;
     $("eq-feriados").value = p.atende_feriados == null ? "" : String(p.atende_feriados);
     $("eq-dias").querySelectorAll("input").forEach(i => i.value = p.horarios.filter(h => h.dia === i.dataset.dia).map(h => h.inicio + "-" + h.fim).join(", "));
     $("eq-titulo").textContent = "Editar " + p.nome; $("eq-form").scrollIntoView({ behavior: "smooth" });
@@ -1296,7 +1433,7 @@ $("eq-salvar").onclick = async () => {
   $("eq-salvar").disabled = true; mostrar(st, $("eq-id").value ? "Salvando…" : "Salvando e criando a agenda…");
   try {
     const dados = { id: $("eq-id").value, nome: $("eq-nome").value, especialidade: $("eq-esp").value, horarios, capacidade: Math.min(50, Math.max(1, parseInt($("eq-cap").value, 10) || 1)), mostrar_nome: $("eq-mostra").checked };
-    if (tipo() === "clinica") { dados.gera_cobranca = $("eq-cobra").value === "true"; dados.valor_consulta = num($("eq-valor").value); dados.atende_crianca = $("eq-crianca").checked; dados.atende_adulto = $("eq-adulto").checked; }
+    if (tipo() === "clinica") { dados.gera_cobranca = $("eq-cobra").value === "true"; dados.valor_consulta = num($("eq-valor").value); dados.atende_crianca = $("eq-crianca").checked; dados.atende_adulto = $("eq-adulto").checked; dados.instrucoes = $("eq-ins").value; }
     if ($("eq-feriados").value !== "" || $("eq-id").value) dados.atende_feriados = $("eq-feriados").value === "" ? null : $("eq-feriados").value === "true";
     const r = await api("profissional_salvar", dados);
     mostrar(st, r.msg || "Profissional salvo.", r.aviso ? "erro" : "ok"); limparEquipe(); await carregar();
