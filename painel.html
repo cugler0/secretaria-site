@@ -45,6 +45,10 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
 #rh-conf>.sub{margin:8px 0 0}#rh-conf>.miudo{margin:8px 0 0}
 @media (max-width:560px){.rh-par{flex:1 0 100%;order:-1}}
 .rh-horas button{margin-left:auto}
+.rm-frase{font-size:1.25rem;line-height:1.5;margin:0;max-width:60ch}
+#rm-corpo td,#rm-corpo th{font-variant-numeric:tabular-nums}
+#rm-corpo td.n,#rm-corpo th.n{text-align:right}
+.rm-falta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--linha)}
 .robo-grande{display:flex;align-items:center;gap:16px}
 .robo-grande .chave{width:64px;height:36px}
 .robo-grande .chave span::after{width:30px;height:30px}
@@ -102,6 +106,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
   <nav class="abas" role="tablist">
     <button role="tab" data-aba="agenda" aria-selected="true">Agenda</button>
     <button role="tab" data-aba="retorno">Retorno</button>
+    <button role="tab" data-aba="resumo" id="aba-resumo" class="so-dono">Resumo</button>
     <button role="tab" data-aba="servicos" id="aba-servicos" class="esconde">Serviços</button>
     <button role="tab" data-aba="pacotes" id="aba-pacotes" class="esconde">Pacotes</button>
     <button role="tab" data-aba="equipe" id="aba-equipe" class="esconde">Equipe e horários</button>
@@ -155,6 +160,17 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
       <p class="msg" id="rt-msg" role="status" aria-live="polite"></p>
     </div>
     <div id="rt-lista"><p class="vazio">Carregando…</p></div>
+  </section>
+
+  <!-- RESUMO DO MÊS -->
+  <section id="s-resumo" class="esconde">
+    <div class="ag-barra">
+      <div class="ag-nav"><button class="sec peq" id="rm-ant" aria-label="Mês anterior">‹</button><button class="sec peq" id="rm-prox" aria-label="Próximo mês">›</button></div>
+      <h2 id="rm-titulo" aria-live="polite"></h2>
+      <button class="sec" id="rm-copiar">Copiar resumo</button>
+    </div>
+    <p class="msg" id="rm-msg" role="status"></p>
+    <div id="rm-corpo"></div>
   </section>
 
   <!-- SERVIÇOS -->
@@ -789,7 +805,20 @@ function linkConfirmar(e) {
   let d = String(e.telefone).replace(/\D/g, ""); if (d.length <= 11) d = "55" + d;
   return "https://wa.me/" + d + "?text=" + encodeURIComponent(texto.replace(/ na (sábado|domingo)/, " no $1"));
 }
-const botoesConfirmar = e => e.dia_todo || new Date(e.fim) < new Date() ? "" : e.confirmado
+const passou = e => !e.dia_todo && new Date(e.inicio) <= new Date();
+function linkFaltou(e) {
+  const nomeNeg = (D && D.negocio.nome) || "", desc = String(e.descricao || ""), cli = tipo() === "clinica";
+  const de = /^(sal[aã]o|pet ?shop|pet|espa[cç]o|studio|est[uú]dio|consult[oó]rio|centro|instituto|hospital)\b/i.test(nomeNeg) ? "do" : "da";
+  const cliente = ((desc.match(/Cliente:\s*([^\n,]+)/) || [])[1] || "").trim().split(/\s+/)[0] || "", pet = ((desc.match(/Pet:\s*([^,\n]+)/) || [])[1] || "").trim();
+  const quem = ((desc.match(/Paciente:\s*([^\n,]+)/) || [])[1] || e.titulo.replace("[CONFIRMADO]", "")).trim(), i = new Date(e.inicio);
+  const texto = "Olá" + (cliente && !cli ? ", " + cliente : "") + "! Aqui é " + de + " " + nomeNeg + ". " + (cli ? "Sentimos falta de " + quem : ePet() && pet ? "Sentimos falta de " + pet : "Sentimos a sua falta") + " no horário de " + pad(i.getDate()) + "/" + pad(i.getMonth() + 1) + ". Quer marcar outro dia? É só responder com o melhor dia e período.";
+  let d = String(e.telefone).replace(/\D/g, ""); if (d.length <= 11) d = "55" + d;
+  return "https://wa.me/" + d + "?text=" + encodeURIComponent(texto);
+}
+const botoesPresenca = e => { if (!passou(e)) return ""; const b = (v, t) => '<button class="sec peq" data-pres="' + v + '" data-id="' + esc(e.id) + '" data-dia="' + esc(String(e.inicio).slice(0, 10)) + '">' + t + '</button> ';
+  return e.presenca ? (e.presenca === "faltou" && e.telefone ? '<button class="sec peq" data-pedir="' + esc(linkFaltou(e)) + '">Chamar para remarcar</button> ' : "") + b("", "Desfazer") : b("veio", "Veio") + b("faltou", "Faltou"); };
+const etiquetaPres = e => e.presenca === "veio" ? '<span class="etiqueta verde">Veio</span> ' : e.presenca === "faltou" ? '<span class="etiqueta vermelha">Faltou</span> ' : "";
+const botoesConfirmar = e => e.dia_todo || passou(e) ? "" : e.confirmado
   ? '<button class="sec peq" data-conf="nao" data-id="' + esc(e.id) + '" data-agenda="' + esc(e.id_agenda) + '">Tirar confirmação</button> '
   : (e.telefone ? '<button class="sec peq" data-pedir="' + esc(linkConfirmar(e)) + '">Pedir confirmação</button> ' : "") + '<button class="sec peq" data-conf="sim" data-id="' + esc(e.id) + '" data-agenda="' + esc(e.id_agenda) + '">Marcar como confirmado</button> ';
 // ---------- Agenda: mês, semana, dia, lista ----------
@@ -887,7 +916,7 @@ function desenharGrade(cols) {
 function botoesEvento(e) {
   return e.bloqueio
     ? '<button class="sec peq" data-liberar=\'' + esc(JSON.stringify({ p: e.profissional_id, i: e.inicio, f: e.fim, t: e.dia_todo })) + '\'>Liberar</button>'
-    : botoesConfirmar(e) + ((ePet() && e.telefone) ? '<button class="sec peq" data-pronto="' + esc(linkPronto(e)) + '">Avisar que está pronto</button> ' : "") + '<button class="perigo peq" data-desmarcar="' + esc(e.id) + '" data-agenda="' + esc(e.id_agenda) + '" data-info="' + esc(e.titulo + " - " + new Date(e.inicio).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })) + '">Desmarcar</button>';
+    : botoesPresenca(e) + botoesConfirmar(e) + ((ePet() && e.telefone) ? '<button class="sec peq" data-pronto="' + esc(linkPronto(e)) + '">Avisar que está pronto</button> ' : "") + '<button class="perigo peq" data-desmarcar="' + esc(e.id) + '" data-agenda="' + esc(e.id_agenda) + '" data-info="' + esc(e.titulo + " - " + new Date(e.inicio).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })) + '">Desmarcar</button>';
 }
 function desenharLista(evs) {
   if (!evs.length) return '<p class="vazio">Nenhum horário marcado nesse período.</p>';
@@ -896,7 +925,7 @@ function desenharLista(evs) {
     const dia = String(e.inicio).slice(0, 10);
     if (dia !== diaAtual) { diaAtual = dia; html += '<div class="dia">' + new Date(dia + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit" }) + '</div>'; }
     const hora = e.dia_todo ? "Dia todo" : hm(e.inicio) + "<small>até " + hm(e.fim) + "</small>";
-    const tags = (e.bloqueio ? '<span class="etiqueta ambar">Bloqueio</span> ' : "") + (e.confirmado ? '<span class="etiqueta verde">Confirmado</span> ' : "");
+    const tags = (e.bloqueio ? '<span class="etiqueta ambar">Bloqueio</span> ' : "") + (e.confirmado ? '<span class="etiqueta verde">Confirmado</span> ' : "") + etiquetaPres(e);
     const tel = e.telefone ? '<a href="https://wa.me/' + esc(e.telefone.replace(/\D/g, "")) + '" target="_blank" rel="noopener">' + esc(e.telefone) + '</a>' : "";
     const desc = e.bloqueio ? "" : esc(e.descricao.replace(e.telefone, "").replace(/\n{2,}/g, "\n").trim());
     html += '<div class="ev' + (e.bloqueio ? " bloq" : "") + '"><div class="hora">' + hora + '</div><div class="info"><strong>' + esc(e.titulo.replace("[CONFIRMADO]", "").trim()) + '</strong>' + tags +
@@ -906,7 +935,7 @@ function desenharLista(evs) {
 }
 function abrirEvento(e) {
   $("ev-titulo").textContent = e.bloqueio ? "Horário bloqueado" : e.titulo.replace("[CONFIRMADO]", "").trim();
-  $("ev-tags").innerHTML = (e.confirmado ? '<span class="etiqueta verde">Confirmado</span>' : "");
+  $("ev-tags").innerHTML = (e.confirmado ? '<span class="etiqueta verde">Confirmado</span> ' : "") + etiquetaPres(e);
   const quando = e.dia_todo ? dataDe(String(e.inicio).slice(0, 10)).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }) + ", dia todo"
     : new Date(e.inicio).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }) + ", " + hm(e.inicio) + " às " + hm(e.fim);
   const tel = e.telefone ? '<a href="https://wa.me/' + esc(e.telefone.replace(/\D/g, "")) + '" target="_blank" rel="noopener">' + esc(e.telefone) + '</a>' : "";
@@ -951,6 +980,45 @@ $("er-salvar").onclick = async () => {
   finally { $("er-salvar").disabled = false; }
 };
 $("ev-fechar").onclick = () => $("dlg-evento").close();
+
+// ---------- Resumo do mês ----------
+let RM = { mes: "", txt: "", n: 0 };
+const normRm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const nomeSv = s => s.nome + (s.especie === "gato" ? " - gato" : "") + (s.porte ? " - porte " + (PORTES[s.porte] || s.porte) : "");
+function valorEvento(e, pacotes) {
+  if (pacotes.includes(e.id)) return 0;
+  const desc = String(e.descricao || ""), num = x => Number(x.replace(/\./g, "").replace(",", ".")), m = desc.match(/^Valor:\s*R\$\s*([\d.,]+)/m); if (m) return num(m[1]);
+  const t = normRm(e.titulo.replace("[CONFIRMADO]", "").trim()), d = normRm((desc.match(/^Serviço:\s*([^\n]+)/m) || [])[1]);
+  const s = [...D.servicos].sort((a, b) => nomeSv(b).length - nomeSv(a).length).find(x => { const n = normRm(nomeSv(x)); return d === n || t === n || t.startsWith(n + " "); });
+  if (s) return s.preco == null ? null : Number(s.preco) + (/^Pelo longo:?\s*sim/im.test(desc) && D.negocio.pelo_longo_ativo ? Number(D.negocio.pelo_longo_valor) || 0 : 0);
+  if (tipo() !== "clinica" || /^Convênio:\s*\S/m.test(desc)) return null;
+  const p = D.profissionais.find(x => String(x.id) === String(e.profissional_id)); return !p ? null : p.gera_cobranca ? (p.valor_consulta == null ? null : Number(p.valor_consulta)) : 0;
+}
+async function carregarResumo() {
+  if (!RM.mes) RM.mes = hojeISO().slice(0, 7);
+  const [a, m] = RM.mes.split("-").map(Number), nome = new Date(a, m - 1, 15).toLocaleDateString("pt-BR", { month: "long" }), ate = RM.mes + "-" + pad(new Date(a, m, 0).getDate()), vez = ++RM.n;
+  $("rm-titulo").textContent = nome[0].toUpperCase() + nome.slice(1) + " de " + a; $("rm-corpo").innerHTML = '<p class="vazio">Carregando…</p>'; mostrar($("rm-msg"), ""); $("rm-copiar").disabled = true;
+  let r, l; try { [r, l] = await Promise.all([api("resumo_mes", { mes: RM.mes }), api("agenda_listar", { de: RM.mes + "-01", ate })]); } catch (e) { if (vez === RM.n) { $("rm-corpo").innerHTML = ""; mostrar($("rm-msg"), e.message, "erro"); } return; }
+  if (vez !== RM.n) return;
+  const evs = l.eventos.filter(e => !e.bloqueio && !e.dia_todo).map(e => ({ ...e, o: (r.origens[e.id] || [])[0] || (/Marcado pela equipe no painel/.test(e.descricao) ? "equipe" : "google"), fora: !!(r.origens[e.id] || [])[1], v: valorEvento(e, r.pacotes) }));
+  const soma = x => x.reduce((t, e) => t + (e.v || 0), 0), g = k => evs.filter(e => e.o === k), ia = g("ia"), fora = ia.filter(e => e.fora).length, pl = (n, u, v) => n + " " + (n === 1 ? u : v);
+  const faltas = evs.filter(e => e.presenca === "faltou"), veio = evs.filter(e => e.presenca === "veio"), semMarca = evs.filter(e => passou(e) && !e.presenca).length, semValor = evs.filter(e => e.v == null).length;
+  const frase = "Em " + nome + ", a secretária digital atendeu " + pl(r.conversas, "conversa", "conversas") + " e marcou " + pl(ia.length, "horário", "horários") + (ia.length && fora ? ", " + fora + " com o estabelecimento fechado" : "") + (soma(ia) ? ". Esses horários somam " + reais(soma(ia)) : "") + ".";
+  RM.txt = D.negocio.nome + "\n\n" + frase + (veio.length + faltas.length ? "\nVieram: " + veio.length + ". Faltaram: " + faltas.length + "." : "");
+  $("rm-copiar").disabled = false;
+  $("rm-corpo").innerHTML = '<div class="cartao"><p class="rm-frase">' + esc(frase) + '</p></div>' +
+    '<div class="cartao"><h2>Quem marcou</h2><table><thead><tr><th>Origem</th><th class="n">Horários</th><th class="n">Valor</th></tr></thead><tbody>' +
+    [["Secretária digital", ia], ["Sua equipe, pelo painel", g("equipe")], ["Direto na Agenda do Google", g("google")], ["Total", evs]].map(([t, x], i) => '<tr><td>' + (i === 3 ? "<strong>Total</strong>" : t) + '</td><td class="n">' + x.length + '</td><td class="n">' + reais(soma(x)) + '</td></tr>').join("") + '</tbody></table>' +
+    '<p class="miudo">Horários com data neste mês. Cancelados não entram. Os valores usam o preço cadastrado hoje' + (semValor ? "; " + pl(semValor, "horário ficou", "horários ficaram") + " sem valor (convênio ou preço a combinar)" : "") + '.</p></div>' +
+    '<div class="cartao"><h2>Quem veio e quem faltou</h2>' + (veio.length + faltas.length ? '<p>Vieram: <strong>' + veio.length + '</strong>. Faltaram: <strong>' + faltas.length + '</strong> (' + Math.round(faltas.length / (veio.length + faltas.length) * 100) + '% de faltas).' + (soma(faltas) ? " O valor das faltas é " + reais(soma(faltas)) + "." : "") + '</p>' : '<p class="sub">Na aba Agenda, abra um horário que já passou e marque Veio ou Faltou.</p>') +
+    (semMarca ? '<p class="miudo">' + pl(semMarca, "horário que já passou está", "horários que já passaram estão") + ' sem marcação.</p>' : "") +
+    faltas.map(e => '<div class="rm-falta"><div><strong>' + esc(e.titulo.replace("[CONFIRMADO]", "").trim()) + '</strong><div class="miudo">' + esc(new Date(e.inicio).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) + " às " + hm(e.inicio) + ", " + e.profissional) + '</div></div>' + (e.telefone ? '<button class="sec peq" data-pedir="' + esc(linkFaltou(e)) + '">Chamar para remarcar</button>' : "") + '</div>').join("") + '</div>';
+}
+const passoMes = n => { const [a, m] = RM.mes.split("-").map(Number), d = new Date(a, m - 1 + n, 15); RM.mes = d.getFullYear() + "-" + pad(d.getMonth() + 1); carregarResumo(); };
+$("rm-ant").onclick = () => passoMes(-1); $("rm-prox").onclick = () => passoMes(1);
+$("rm-corpo").addEventListener("click", ev => { const b = ev.target.closest("[data-pedir]"); if (b) window.open(b.dataset.pedir, "_blank", "noopener"); });
+$("rm-copiar").onclick = async () => { try { await navigator.clipboard.writeText(RM.txt); mostrar($("rm-msg"), "Resumo copiado.", "ok"); } catch (e) { mostrar($("rm-msg"), "Não deu para copiar neste navegador.", "erro"); } };
+$("aba-resumo").addEventListener("click", carregarResumo);
 
 // ---------- Novo agendamento ----------
 const naProfs = () => {
@@ -1018,6 +1086,15 @@ const acaoEvento = async ev => {
   if (b.dataset.pronto || b.dataset.desmarcar || b.dataset.liberar) { if ($("dlg-evento").open) $("dlg-evento").close(); }
   if (b.dataset.pronto) { window.open(b.dataset.pronto, "_blank", "noopener"); return; }
   if (b.dataset.pedir) { window.open(b.dataset.pedir, "_blank", "noopener"); return; }
+  if (b.dataset.pres !== undefined) {
+    b.disabled = true;
+    try {
+      await api("presenca", { id_evento: b.dataset.id, status: b.dataset.pres, dia: b.dataset.dia });
+      if ($("dlg-evento").open) $("dlg-evento").close();
+      mostrar($("msg-geral"), b.dataset.pres === "veio" ? "Marcado: veio." : b.dataset.pres === "faltou" ? "Marcado: faltou." : "Marcação desfeita.", "ok"); carregarAgenda();
+    } catch (e) { mostrar($("dlg-evento").open ? $("ev-msg") : $("msg-geral"), e.message, "erro"); b.disabled = false; }
+    return;
+  }
   if (b.dataset.conf) {
     const sim = b.dataset.conf === "sim"; b.disabled = true;
     try {
