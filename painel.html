@@ -128,7 +128,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
 
   <!-- AGENDA -->
   <section id="s-agenda">
-    <details class="ajuda"><summary>Como funciona a Agenda</summary><ul><li>Mostra tudo que está na Agenda do Google, marcado pela secretária digital ou pela sua equipe.</li><li><strong>Novo agendamento:</strong> para quem ligou ou veio no balcão. O sistema confere se o horário está livre.</li><li><strong>Clique em um horário:</strong> para editar, remarcar ou desmarcar. Em Pedir confirmação, o WhatsApp abre com a mensagem pronta e você só envia.</li><li><strong>Veio ou Faltou:</strong> aparece depois do horário e alimenta a aba Resumo.</li><li><strong>Lista de espera:</strong> quem queria um horário sem vaga. Quando abre, o nome aparece no topo desta tela.</li><li><strong>Bloquear horário:</strong> use para folga, almoço ou compromisso. A secretária não marca nada nele.</li></ul></details>
+    <details class="ajuda"><summary>Como funciona a Agenda</summary><ul><li>Mostra tudo que está na Agenda do Google, marcado pela secretária digital ou pela sua equipe.</li><li><strong>Novo agendamento:</strong> para quem ligou ou veio no balcão. O sistema confere se o horário está livre. Se for mais de um serviço, use Adicionar outro serviço: o tempo e o valor somam sozinhos.</li><li><strong>Clique em um horário:</strong> para editar, remarcar ou desmarcar. Em Pedir confirmação, o WhatsApp abre com a mensagem pronta e você só envia.</li><li><strong>Veio ou Faltou:</strong> aparece depois do horário e alimenta a aba Resumo.</li><li><strong>Lista de espera:</strong> quem queria um horário sem vaga. Quando abre, o nome aparece no topo desta tela.</li><li><strong>Bloquear horário:</strong> use para folga, almoço ou compromisso. A secretária não marca nada nele.</li></ul></details>
     <div class="ag-barra">
       <div class="ag-nav"><button class="sec peq" id="ag-ant" aria-label="Anterior">‹</button><button class="sec peq" id="ag-hoje">Hoje</button><button class="sec peq" id="ag-prox" aria-label="Próximo">›</button></div>
       <h2 id="ag-titulo" aria-live="polite"></h2>
@@ -509,6 +509,8 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
     <label>WhatsApp do cliente, com DDD<input id="na-tel" inputmode="tel" maxlength="25" autocomplete="off" placeholder="Ex.: 67 99999-1234"></label>
     <label id="na-l-pet">Nome do pet<input id="na-pet" maxlength="40" autocomplete="off" placeholder="Ex.: Rex"></label>
     <label id="na-l-sv">Serviço<select id="na-sv"></select></label>
+    <div id="na-mais"></div>
+    <div class="acoes" id="na-b-mais" style="margin-top:6px"><button type="button" class="sec peq" id="na-add">Adicionar outro serviço</button></div>
     <label id="na-l-prof">Agenda<select id="na-prof"></select></label>
     <div class="linha">
       <label>Dia<input type="date" id="na-data"></label>
@@ -1039,7 +1041,7 @@ function folgaNoDia(p, dia) {
 }
 // Procura vaga de verdade na agenda para quem está esperando. A conferência final é feita ao marcar.
 function vagasPara(x, evs) {
-  const s = D.servicos.find(y => nomeSv(y) === x.servico), dur = Number(s ? s.duracao : D.negocio.duracao) || 30, passo = Number(D.negocio.duracao) || 30, ids = (s && s.profissional_ids || []).map(String), out = [], agora = new Date();
+  const sl = servicosDoTexto(x.servico), dur = sl.length ? minutosDe(sl) : Number(D.negocio.duracao) || 30, passo = Number(D.negocio.duracao) || 30, ids = quemFazTodos(sl) || ["-"], out = [], agora = new Date();
   const ps = D.profissionais.filter(p => p.ativo && p.tem_agenda && (x.profissional_id ? p.id === x.profissional_id : !ids.length || ids.includes(String(p.id))));
   const a = minHM(x.hora_ini), b = minHM(x.hora_fim), hoje = hojeISO();
   for (let dia = x.dia < hoje ? hoje : x.dia; dia <= x.dia_fim && out.length < 3; dia = somaDias(dia, 1)) {
@@ -1084,7 +1086,7 @@ $("s-agenda").addEventListener("click", async ev => {
   const id = b.dataset.chamar || b.dataset.marcar || b.dataset.tirar, x = LE.lista.find(y => String(y.id) === id); if (!x) return;
   if (b.dataset.marcar) {
     $("ag-novo").click(); $("na-nome").value = x.nome || ""; $("na-tel").value = telBonito(x.telefone); $("na-pet").value = x.obs || "";
-    const s = D.servicos.find(y => nomeSv(y) === x.servico); $("na-sv").value = s ? s.id : ""; $("na-sv").dispatchEvent(new Event("change"));
+    const sl = servicosDoTexto(x.servico); $("na-sv").value = sl.length ? sl[0].id : ""; $("na-sv").dispatchEvent(new Event("change")); sl.slice(1).forEach(s => naMais(s.id));
     const v = x.vagas[0]; $("na-prof").value = String(v ? v.p.id : x.profissional_id || ""); if ($("na-prof").selectedIndex < 0) $("na-prof").selectedIndex = 0;
     $("na-data").value = v ? v.dia : x.dia; $("na-hora").value = v ? pad(Math.floor(v.t / 60)) + ":" + pad(v.t % 60) : ""; $("na-hora").dispatchEvent(new Event("change")); return;
   }
@@ -1121,17 +1123,32 @@ setInterval(() => { if (D && D.negocio && !document.hidden && (D.negocio.lista_e
 let RM = { mes: "", txt: "", n: 0 };
 const normRm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const nomeSv = s => s.nome + (s.especie === "gato" ? " - gato" : "") + (s.porte ? " - porte " + (PORTES[s.porte] || s.porte) : "");
+// "Serviço A + Serviço B" vira a lista de serviços cadastrados; se algum não existe, devolve vazio
+const servicosDoTexto = txt => {
+  const t = normRm(txt).trim(); if (!t) return [];
+  const um = D.servicos.find(s => normRm(nomeSv(s)) === t); if (um) return [um];
+  const l = t.split("+").map(x => x.trim()).filter(Boolean).map(x => D.servicos.find(s => normRm(nomeSv(s)) === x));
+  return l.every(Boolean) ? l.filter((s, i) => l.indexOf(s) === i) : [];
+};
+const servicosDoEvento = e => {
+  const tit = e.titulo.replace("[CONFIRMADO]", "").trim();
+  for (const x of [(String(e.descricao || "").match(/^Serviço:\s*([^\n]+)/m) || [])[1], tit.split(" - ").slice(0, -1).join(" - ")]) { const l = servicosDoTexto(x); if (l.length) return l; }
+  const s = servicoDoEvento(e); return s ? [s] : [];
+};
+// quem faz todos os serviços da lista (vazio = qualquer um; null = ninguém faz todos)
+const quemFazTodos = l => l.map(s => (s.profissional_ids || []).map(String)).filter(x => x.length).reduce((a, x) => a === null ? null : a.length ? (y => y.length ? y : null)(a.filter(i => x.includes(i))) : x, []);
+const minutosDe = l => l.reduce((t, s) => t + (Number(s.duracao) || Number(D.negocio.duracao) || 30), 0);
 function servicoDoEvento(e) {
   const t = normRm(e.titulo.replace("[CONFIRMADO]", "").trim()), d = normRm((String(e.descricao || "").match(/^Serviço:\s*([^\n]+)/m) || [])[1]);
   return [...D.servicos].sort((a, b) => nomeSv(b).length - nomeSv(a).length).find(x => { const n = normRm(nomeSv(x)); return d === n || t === n || t.startsWith(n + " "); });
 }
-const instrucoesDe = e => { const s = servicoDoEvento(e), p = tipo() === "clinica" && !s && D.profissionais.find(x => String(x.id) === String(e.profissional_id)); return ((s || p || {}).instrucoes || "").trim(); };
+const instrucoesDe = e => { const l = servicosDoEvento(e), p = tipo() === "clinica" && !l.length && D.profissionais.find(x => String(x.id) === String(e.profissional_id)); return [...new Set((l.length ? l : [p || {}]).map(x => (x.instrucoes || "").trim()).filter(Boolean))].join("\n"); };
 const zapLink = (tel, texto) => { let d = String(tel).replace(/\D/g, ""); if (d.length <= 11) d = "55" + d; return "https://wa.me/" + d + "?text=" + encodeURIComponent(texto); };
 function valorEvento(e, pacotes) {
-  if (pacotes.includes(e.id)) return 0;
+  if (pacotes.includes(e.id)) { const l = servicosDoEvento(e), k = l.find(s => (D.pacotes || []).some(p => String(p.servico_id) === String(s.id))) || l[0]; return l.length < 2 ? 0 : l.filter(s => s !== k).reduce((t, s) => t + (Number(s.preco) || 0), 0); }
   const desc = String(e.descricao || ""), num = x => Number(x.replace(/\./g, "").replace(",", ".")), m = desc.match(/^Valor:\s*R\$\s*([\d.,]+)/m); if (m) return num(m[1]);
-  const s = servicoDoEvento(e);
-  if (s) return s.preco == null ? null : Number(s.preco) + (/^Pelo longo:?\s*sim/im.test(desc) && D.negocio.pelo_longo_ativo ? Number(D.negocio.pelo_longo_valor) || 0 : 0);
+  const l = servicosDoEvento(e);
+  if (l.length) return l.some(s => s.preco == null) ? null : l.reduce((t, s) => t + Number(s.preco), 0) + (/^Pelo longo:?\s*sim/im.test(desc) && D.negocio.pelo_longo_ativo ? Number(D.negocio.pelo_longo_valor) || 0 : 0);
   if (tipo() !== "clinica" || /^Convênio:\s*\S/m.test(desc)) return null;
   const p = D.profissionais.find(x => String(x.id) === String(e.profissional_id)); return !p ? null : p.gera_cobranca ? (p.valor_consulta == null ? null : Number(p.valor_consulta)) : 0;
 }
@@ -1162,9 +1179,11 @@ $("rm-copiar").onclick = async () => { try { await navigator.clipboard.writeText
 $("aba-resumo").addEventListener("click", carregarResumo);
 
 // ---------- Novo agendamento ----------
+const naLista = () => [...new Set([$("na-sv"), ...document.querySelectorAll("#na-mais select")].map(x => x.value).filter(Boolean))].map(v => D.servicos.find(s => String(s.id) === v)).filter(Boolean);
 const naProfs = () => {
-  const s = D.servicos.find(x => String(x.id) === $("na-sv").value), ids = (s && s.profissional_ids || []).map(String), antes = $("na-prof").value;
-  const l = D.profissionais.filter(p => p.ativo && p.tem_agenda && (!ids.length || ids.includes(String(p.id))));
+  const sv = naLista(), ids = quemFazTodos(sv), antes = $("na-prof").value;
+  const l = D.profissionais.filter(p => p.ativo && p.tem_agenda && ids && (!ids.length || ids.includes(String(p.id))));
+  mostrar($("na-msg"), l.length || sv.length < 2 ? "" : "Nenhuma agenda faz todos esses serviços. Tire um e marque em separado.", "erro");
   $("na-prof").innerHTML = (l.length > 1 ? '<option value="">Escolha</option>' : "") + l.map(p => '<option value="' + p.id + '">' + esc(p.nome) + '</option>').join("");
   if (l.some(p => String(p.id) === antes)) $("na-prof").value = antes;
   $("na-l-prof").classList.toggle("esconde", l.length === 1);
@@ -1186,15 +1205,23 @@ $("ag-novo").onclick = () => {
   $("na-l-sv").classList.toggle("esconde", cli && !D.servicos.length);
   $("na-sv").innerHTML = '<option value="">' + (cli ? "Consulta" : "Escolha") + '</option>' + D.servicos.map(s => '<option value="' + s.id + '">' + esc(s.nome + (s.porte ? " - porte " + (PORTES[s.porte] || s.porte) : "") + (s.especie === "gato" ? " - gato" : "")) + (s.preco == null ? "" : " (" + esc(reais(s.preco)) + ")") + '</option>').join("");
   $("na-obs").placeholder = cli ? "Ex.: primeira consulta, dor no joelho direito" : pet ? "Ex.: labrador, 28 kg, pelo curto. O tutor traz." : "Ex.: quer o mesmo corte da última vez";
-  naProfs(); naServico(); if ($("ag-prof").value) $("na-prof").value = $("ag-prof").value; if ($("na-prof").selectedIndex < 0) $("na-prof").selectedIndex = 0;
+  $("na-mais").innerHTML = ""; naProfs(); naServico(); if ($("ag-prof").value) $("na-prof").value = $("ag-prof").value; if ($("na-prof").selectedIndex < 0) $("na-prof").selectedIndex = 0;
   $("na-data").min = hojeISO(); if (AG.modo === "dia" && AG.ref >= hojeISO()) $("na-data").value = AG.ref;
   naLembrete(); $("dlg-novo").showModal(); $("na-nome").focus();
 };
 const naServico = () => {
-  const s = D.servicos.find(x => String(x.id) === $("na-sv").value);
-  $("na-dur").value = s ? s.duracao : tipo() === "clinica" ? D.negocio.duracao || "" : ""; $("na-valor").value = s && s.preco != null ? Number(s.preco).toFixed(2).replace(".", ",") : "";
+  const l = naLista();
+  $("na-dur").value = l.length ? minutosDe(l) : tipo() === "clinica" ? D.negocio.duracao || "" : ""; $("na-valor").value = l.length && l.every(s => s.preco != null) ? l.reduce((t, s) => t + Number(s.preco), 0).toFixed(2).replace(".", ",") : "";
+  $("na-b-mais").classList.toggle("esconde", !$("na-sv").value || D.servicos.length < 2 || document.querySelectorAll("#na-mais select").length >= 5);
 };
-$("na-sv").onchange = () => { naProfs(); naServico(); }; $("na-data").onchange = $("na-hora").onchange = naLembrete;
+const naMudou = () => { if (!$("na-sv").value) $("na-mais").innerHTML = ""; naProfs(); naServico(); };
+const naMais = id => {
+  const d = document.createElement("div"); d.style.cssText = "display:flex;gap:8px;align-items:center;margin-top:8px";
+  d.innerHTML = '<label style="flex:1;min-width:0;margin:0"><select aria-label="Outro serviço" style="margin:0">' + $("na-sv").innerHTML.replace(/^<option value="">[^<]*/, '<option value="">Escolha') + '</select></label><button type="button" class="sec peq">Tirar</button>';
+  $("na-mais").append(d); const x = d.querySelector("select"); x.value = id ? String(id) : ""; x.onchange = naMudou; d.querySelector("button").onclick = () => { d.remove(); naMudou(); }; naMudou(); return x;
+};
+$("na-add").onclick = () => naMais().focus();
+$("na-sv").onchange = naMudou; $("na-data").onchange = $("na-hora").onchange = naLembrete;
 $("na-fechar").onclick = () => $("dlg-novo").close();
 $("na-form").onsubmit = async ev => {
   ev.preventDefault(); const st = $("na-msg"), b = $("na-salvar"), falta = (id, m) => { mostrar(st, m, "erro"); $(id).focus(); };
@@ -1207,7 +1234,7 @@ $("na-form").onsubmit = async ev => {
   if (!$("na-data").value || !$("na-hora").value) return falta($("na-data").value ? "na-hora" : "na-data", "Escolha o dia e a hora.");
   b.disabled = true; mostrar(st, "Conferindo o horário…");
   try {
-    const r = await api("agenda_criar", { nome: $("na-nome").value, telefone: $("na-tel").value, pet: ePet() ? $("na-pet").value : "", servico_id: $("na-sv").value, profissional_id: $("na-prof").value, data: $("na-data").value, hora: $("na-hora").value, duracao: $("na-dur").value.trim(), valor: $("na-valor").value.trim(), nascimento: tipo() === "clinica" ? $("na-nasc").value : "", convenio: tipo() === "clinica" ? $("na-conv").value : "", obs: $("na-obs").value });
+    const r = await api("agenda_criar", { nome: $("na-nome").value, telefone: $("na-tel").value, pet: ePet() ? $("na-pet").value : "", servico_id: $("na-sv").value, servico_ids: naLista().map(s => s.id), profissional_id: $("na-prof").value, data: $("na-data").value, hora: $("na-hora").value, duracao: $("na-dur").value.trim(), valor: $("na-valor").value.trim(), nascimento: tipo() === "clinica" ? $("na-nasc").value : "", convenio: tipo() === "clinica" ? $("na-conv").value : "", obs: $("na-obs").value });
     $("dlg-novo").close(); mostrar($("msg-geral"), r.msg + " " + $("na-lembrete").textContent, "ok"); AG.ref = $("na-data").value; carregarAgenda();
   } catch (x) { mostrar(st, x.message, "erro"); }
   finally { b.disabled = false; }
