@@ -51,6 +51,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
 .rm-falta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--linha)}
 .le-item{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--linha)}
 .le-item .acoes{margin:0}
+.so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .ajuda{margin:0 0 14px}
 .ajuda summary{cursor:pointer;color:var(--azul);font-size:.92rem;font-weight:600;width:fit-content;padding:6px 0}
 .ajuda ul{margin:4px 0 0;padding:12px 16px 12px 32px;background:var(--azul-claro);border-radius:10px;max-width:75ch}
@@ -947,6 +948,12 @@ async function carregarAgenda() {
     desenharAgenda(); carregarEspera();
   } catch (e) { lista.innerHTML = '<p class="msg erro">' + esc(e.message) + '</p>'; }
 }
+// Etiqueta do leva e traz na Agenda: quem dá o banho vê que o pet vem ou volta com o motorista
+const TAG_FR = { ambos: "Leva e traz", busca: "Só buscar", devolve: "Só devolver" };
+const ICONE_FR = '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true" style="vertical-align:-2px;margin-right:3px"><path d="M2 6h12v10H9.8a2.5 2.5 0 0 0-4.6 0H2zM15 9h4l3 4v3h-1.2a2.5 2.5 0 0 0-4.6 0H15z"/><circle cx="7.5" cy="17.2" r="1.8"/><circle cx="18.5" cy="17.2" r="1.8"/></svg>';
+const iconeFrete = e => { const f = freteDe(e); return f ? '<span title="' + TAG_FR[f.op] + '">' + ICONE_FR + '<span class="so-leitor">' + TAG_FR[f.op] + ': </span></span>' : ""; };
+const etiquetaFrete = e => { const f = freteDe(e); return f ? '<span class="etiqueta">' + ICONE_FR + TAG_FR[f.op] + '</span> ' : ""; };
+const servicosCurto = e => e.bloqueio ? "" : servicosDoEvento(e).map(nomeSv).join(" + ");
 function desenharAgenda() {
   const L = $("ag-lista"), p = periodoAgenda();
   const leg = AG.profs && AG.profs.length > 1 ? '<div class="legenda">' + AG.profs.map(x => '<span style="' + estiloCor(x.id) + '"><i></i>' + esc(x.nome) + '</span>').join("") + '</div>' : "";
@@ -956,6 +963,7 @@ function desenharAgenda() {
     const cols = (AG.profs && AG.profs.length > 1) ? AG.profs.map(x => ({ dia: AG.ref, prof: x.id, nome: x.nome })) : [{ dia: AG.ref }];
     L.innerHTML = desenharGrade(cols) + (cols.length > 1 ? "" : leg);
   } else L.innerHTML = desenharLista(AG.evs);
+  if (AG.modo !== "lista" && AG.evs.some(freteDe)) L.insertAdjacentHTML("beforeend", '<p class="miudo">' + ICONE_FR + 'O pet vem ou volta com o leva e traz.</p>');
 }
 function evsDoDia(dia, prof) { return AG.evs.map((e, i) => Object.assign({ _i: i }, e)).filter(e => String(e.inicio).slice(0, 10) <= dia && (e.dia_todo ? String(e.fim).slice(0, 10) > dia || String(e.inicio).slice(0, 10) === dia : String(e.inicio).slice(0, 10) === dia) && (prof == null || String(e.profissional_id) === String(prof))); }
 function desenharMes(p) {
@@ -965,7 +973,7 @@ function desenharMes(p) {
     const evs = evsDoDia(dia).sort((a, b) => (b.dia_todo - a.dia_todo) || String(a.inicio).localeCompare(String(b.inicio)));
     const max = 3, vis = evs.slice(0, max);
     h += '<div class="cel' + (dia.slice(0, 7) !== mesRef ? " fora" : "") + (dia === hoje ? " hoje" : "") + '" tabindex="0" role="button" data-dia="' + dia + '" aria-label="' + esc(dataDe(dia).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }) + ": " + evs.length + " na agenda") + '"><span class="num">' + Number(dia.slice(8)) + '</span>' +
-      vis.map(e => '<span class="chip' + (e.bloqueio ? " bloq" : "") + '" style="' + estiloCor(e.profissional_id) + '" data-ev="' + e._i + '">' + (e.dia_todo ? "" : hm(e.inicio) + " ") + esc(curto(e)) + '</span>').join("") +
+      vis.map(e => '<span class="chip' + (e.bloqueio ? " bloq" : "") + '" style="' + estiloCor(e.profissional_id) + '" data-ev="' + e._i + '">' + (e.dia_todo ? "" : hm(e.inicio) + " ") + iconeFrete(e) + esc(curto(e)) + '</span>').join("") +
       (evs.length > max ? '<span class="mais">+' + (evs.length - max) + ' mais</span>' : "") + '</div>';
   }
   return h + '</div>';
@@ -994,8 +1002,8 @@ function desenharGrade(cols) {
     for (const g of grupos) { const fins = []; for (const e of g) { let k = fins.findIndex(f => f <= e._a); if (k < 0) { k = fins.length; fins.push(0); } fins[k] = e._b; e._k = k; } g.forEach(e => e._n = fins.length); }
     h += '<div class="col' + (c.dia === hoje ? " hoje" : "") + '" style="height:' + alt + 'px;--h:' + PX + 'px">' +
       (c.dia === hoje && agoraMin >= h0 * 60 && agoraMin <= h1 * 60 ? '<div class="agora" style="top:' + ((agoraMin - h0 * 60) / 60 * PX) + 'px"></div>' : "") +
-      evs.map(e => { const top = (e._a - h0 * 60) / 60 * PX, alto = Math.max(20, (e._b - e._a) / 60 * PX - 2), w = 100 / e._n;
-        return '<div class="bloco' + (e.bloqueio ? " bloq" : "") + '" tabindex="0" role="button" data-ev="' + e._i + '" style="' + estiloCor(e.profissional_id) + ';top:' + top + 'px;height:' + alto + 'px;left:calc(' + (e._k * w) + '% + 2px);width:calc(' + w + '% - 4px)"><strong>' + esc(curto(e)) + '</strong>' + (alto > 34 ? hm(e.inicio) + "–" + hm(e.fim) : "") + (alto > 52 && !c.prof && AG.profs && AG.profs.length > 1 ? '<br>' + esc(e.profissional) : "") + '</div>'; }).join("") + '</div>';
+      evs.map(e => { const top = (e._a - h0 * 60) / 60 * PX, alto = Math.max(20, (e._b - e._a) / 60 * PX - 2), w = 100 / e._n, estreito = AG.modo === "semana" && e._n > 1;
+        return '<div class="bloco' + (e.bloqueio ? " bloq" : "") + '" tabindex="0" role="button" data-ev="' + e._i + '" style="' + estiloCor(e.profissional_id) + ';top:' + top + 'px;height:' + alto + 'px;left:calc(' + (e._k * w) + '% + 2px);width:calc(' + w + '% - 4px)"><strong>' + (estreito ? "" : iconeFrete(e)) + esc(curto(e)) + (AG.modo === "dia" && servicosCurto(e) ? '<span style="font-weight:400">, ' + esc(servicosCurto(e)) + '</span>' : "") + '</strong>' + (alto > 34 ? hm(e.inicio) + "–" + hm(e.fim) : "") + (alto > 52 && !c.prof && AG.profs && AG.profs.length > 1 ? '<br>' + esc(e.profissional) : "") + (estreito && freteDe(e) ? '<span style="position:absolute;right:0;bottom:0;background:var(--cor-f);border-radius:4px;line-height:1">' + iconeFrete(e) + '</span>' : "") + '</div>'; }).join("") + '</div>';
   }
   return h + '</div></div>';
 }
@@ -1011,7 +1019,7 @@ function desenharLista(evs) {
     const dia = String(e.inicio).slice(0, 10);
     if (dia !== diaAtual) { diaAtual = dia; html += '<div class="dia">' + new Date(dia + "T12:00:00").toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit" }) + '</div>'; }
     const hora = e.dia_todo ? "Dia todo" : hm(e.inicio) + "<small>até " + hm(e.fim) + "</small>";
-    const tags = (e.bloqueio ? '<span class="etiqueta ambar">Bloqueio</span> ' : "") + (e.confirmado ? '<span class="etiqueta verde">Confirmado</span> ' : "") + etiquetaPres(e);
+    const tags = (e.bloqueio ? '<span class="etiqueta ambar">Bloqueio</span> ' : "") + (e.confirmado ? '<span class="etiqueta verde">Confirmado</span> ' : "") + etiquetaFrete(e) + etiquetaPres(e);
     const tel = e.telefone ? '<a href="https://wa.me/' + esc(e.telefone.replace(/\D/g, "")) + '" target="_blank" rel="noopener">' + esc(e.telefone) + '</a>' : "";
     const desc = e.bloqueio ? "" : esc(e.descricao.replace(e.telefone, "").replace(/\n{2,}/g, "\n").trim());
     html += '<div class="ev' + (e.bloqueio ? " bloq" : "") + '"><div class="hora">' + hora + '</div><div class="info"><strong>' + esc(e.titulo.replace("[CONFIRMADO]", "").trim()) + '</strong>' + tags +
@@ -1021,7 +1029,7 @@ function desenharLista(evs) {
 }
 function abrirEvento(e) {
   $("ev-titulo").textContent = e.bloqueio ? "Horário bloqueado" : e.titulo.replace("[CONFIRMADO]", "").trim();
-  $("ev-tags").innerHTML = (e.confirmado ? '<span class="etiqueta verde">Confirmado</span> ' : "") + etiquetaPres(e);
+  $("ev-tags").innerHTML = (e.confirmado ? '<span class="etiqueta verde">Confirmado</span> ' : "") + etiquetaFrete(e) + etiquetaPres(e);
   const quando = e.dia_todo ? dataDe(String(e.inicio).slice(0, 10)).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }) + ", dia todo"
     : new Date(e.inicio).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }) + ", " + hm(e.inicio) + " às " + hm(e.fim);
   const tel = e.telefone ? '<a href="https://wa.me/' + esc(e.telefone.replace(/\D/g, "")) + '" target="_blank" rel="noopener">' + esc(e.telefone) + '</a>' : "";
