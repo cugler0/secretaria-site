@@ -331,7 +331,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
 
   <!-- NEGÓCIO -->
   <section id="s-negocio" class="esconde">
-    <details class="ajuda"><summary>Como funciona a aba Negócio</summary><ul><li>São as informações que a secretária usa para responder: endereço, horário, pagamento e contatos. O que não estiver escrito ela diz que não sabe.</li><li><strong>Lembretes:</strong> saem sozinhos pelo WhatsApp, e o "SIM" do cliente é marcado na agenda. Se a sua equipe preferir confirmar, escolha "Não mandar lembrete" e use os botões da aba Agenda.</li><li class="nao-clinica"><strong>Pix:</strong> a secretária pede o CPF e gera a cobrança pelo Asaas. Precisa da chave do Asaas configurada.</li></ul></details>
+    <details class="ajuda"><summary>Como funciona a aba Negócio</summary><ul><li>São as informações que a secretária usa para responder: endereço, horário, pagamento e contatos. O que não estiver escrito ela diz que não sabe.</li><li><strong>Lembretes:</strong> saem sozinhos pelo WhatsApp, e o "SIM" do cliente é marcado na agenda. Se a sua equipe preferir confirmar, escolha "Não mandar lembrete" e use os botões da aba Agenda.</li><li><strong>Mandar o Pix pelo WhatsApp:</strong> desligado, o cliente paga no local, no dia. Ligado, a secretária pede o CPF e manda o link. Depois de mudar, clique em Salvar.</li></ul></details>
     <div class="cartao esconde" id="at-cartao">
       <h2>Ativação do negócio</h2>
       <p class="sub" id="at-status"></p>
@@ -361,8 +361,9 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
         <label id="ng-l-dur">Grade dos horários (min)<select id="ng-dur"><option>10</option><option>15</option><option>20</option><option>30</option><option>40</option><option>45</option><option>60</option><option>90</option><option>120</option></select></label>
         <label>Feriados (regra do negócio)<select id="ng-feriados"><option value="">Fecha nos feriados</option><option value="true">Abre nos feriados</option></select></label>
       </div>
-      <label class="nao-clinica" style="margin-top:14px">Pagamento do atendimento<select id="ng-modo"><option value="local">Pago no local (a secretária não manda Pix)</option><option value="opcional">Pix opcional (manda o Pix, mas o cliente pode pagar no local)</option><option value="obrigatorio">Pix obrigatório antes do atendimento</option></select></label>
-      <p class="miudo nao-clinica">Com Pix, a secretária pede o CPF do cliente e gera a cobrança pelo Asaas (precisa da chave do Asaas configurada). A taxa do leva e traz entra no mesmo Pix.</p>
+      <label class="status-robo" style="margin:18px 0 0"><span class="chave"><input type="checkbox" id="ng-pix"><span></span></span><strong id="ng-pix-t">Mandar o Pix pelo WhatsApp</strong></label>
+      <p class="miudo" id="ng-pix-txt" style="margin:6px 0 0"></p>
+      <label id="ng-l-modo" class="esconde">Quando o cliente paga<select id="ng-modo"><option value="obrigatorio">Paga pelo Pix antes do atendimento</option><option value="opcional">O cliente escolhe: Pix antes ou no local</option></select></label>
       <p class="miudo so-pet">O leva e traz agora tem uma aba própria.</p>
       <label class="inline so-pet" style="margin-top:14px"><input type="checkbox" id="ng-pl-on"> Cobrar adicional por pelo longo (no banho e na tosa, a secretária pergunta ao cliente se o pelo está curto ou longo)</label>
       <label class="so-pet">Valor do adicional por pelo longo (R$)<input id="ng-pl-valor" inputmode="decimal" placeholder="Ex.: 20"></label>
@@ -1653,11 +1654,20 @@ function textoPorte() {
   $("ng-pt-txt").textContent = f ? "A secretária vai dizer: pequeno até " + f.pequeno + " kg, médio de " + (f.pequeno + 1) + " a " + f.medio + " kg, grande de " + (f.medio + 1) + " a " + f.grande + " kg. Acima de " + f.grande + " kg é gigante: só atende se houver serviço com porte gigante na aba Serviços." : "Confira: só números inteiros, do menor para o maior.";
 }
 ["ng-pt-p", "ng-pt-m", "ng-pt-g"].forEach(i => $(i).addEventListener("input", textoPorte));
+function textoPix() {
+  const on = $("ng-pix").checked, cli = tipo() === "clinica", semChave = on && !D.negocio.tem_asaas;
+  $("ng-l-modo").classList.toggle("esconde", !on || cli);
+  $("ng-pix-txt").textContent = semChave ? "Falta configurar a chave do Asaas. Até lá, a secretária trabalha como se estivesse desligado. Fale com a Automatikai."
+    : !on ? "Desligado: o pagamento é no local, no dia. A secretária não manda Pix, não pede CPF e só diz o valor."
+    : cli ? "Ligado: ao confirmar a consulta particular, a secretária pede o CPF e manda o link do Pix. Convênio e avaliação gratuita não têm cobrança."
+    : "Ligado: a secretária pede o CPF e manda o link do Pix, pelo Asaas." + (ePet() ? " A taxa do leva e traz entra no mesmo Pix." : "");
+}
+$("ng-pix").addEventListener("change", textoPix);
 function preencherNegocio() {
   const n = D.negocio;
   $("ng-nome").value = n.nome || ""; $("ng-endereco").value = n.endereco || ""; $("ng-fuso").value = n.fuso || "America/Campo_Grande"; $("ng-horario").value = n.horario_texto || ""; $("ng-contatos").value = n.contatos || "";
   $("ng-convenios").value = n.convenios || ""; $("ng-pagamento").value = n.regras_cobranca || ""; $("ng-dur").value = String(n.duracao || 30);
-  $("ng-feriados").value = n.atende_feriados ? "true" : ""; $("ng-modo").value = n.modo_cobranca || (n.cobranca_antecipada ? "obrigatorio" : "local");
+  $("ng-feriados").value = n.atende_feriados ? "true" : ""; const modo = n.modo_cobranca || (n.cobranca_antecipada ? "obrigatorio" : "local"); $("ng-pix").checked = tipo() === "clinica" ? !!n.cobranca_online : modo !== "local"; $("ng-modo").value = modo === "opcional" ? "opcional" : "obrigatorio"; textoPix();
   const pf = n.porte_faixas || {}; $("ng-pt-p").value = pf.pequeno || 10; $("ng-pt-m").value = pf.medio || 25; $("ng-pt-g").value = pf.grande || 44; textoPorte();
   $("ng-pl-on").checked = !!n.pelo_longo_ativo; $("ng-pl-valor").value = n.pelo_longo_valor != null ? String(n.pelo_longo_valor).replace(".", ",") : "";
   const lb = JSON.stringify(n.lembretes || [24, 1]); $("ng-lembretes").value = [...$("ng-lembretes").options].some(o => o.value === lb) ? lb : "[24,1]";
@@ -1667,7 +1677,7 @@ $("ng-salvar").onclick = async () => {
   try {
     const dados = { nome: $("ng-nome").value, endereco: $("ng-endereco").value, fuso: $("ng-fuso").value, horario_texto: $("ng-horario").value, contatos: $("ng-contatos").value, regras_cobranca: $("ng-pagamento").value,
       duracao: $("ng-dur").value, atende_feriados: $("ng-feriados").value === "true", lembretes: JSON.parse($("ng-lembretes").value) };
-    if (tipo() === "clinica") dados.convenios = $("ng-convenios").value; else dados.modo_cobranca = $("ng-modo").value;
+    if (tipo() === "clinica") { dados.convenios = $("ng-convenios").value; dados.cobranca_online = $("ng-pix").checked; } else dados.modo_cobranca = $("ng-pix").checked ? $("ng-modo").value : "local";
     if (ePet()) {
       const pt = lerPorte();
       if (!pt) { mostrar(st, "Confira as faixas de porte: só números inteiros, do menor para o maior. Ex.: 10, 25 e 44.", "erro"); return; }
