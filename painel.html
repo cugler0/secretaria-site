@@ -111,6 +111,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
   </div>
   <nav class="abas" role="tablist">
     <button role="tab" data-aba="agenda" aria-selected="true">Agenda</button>
+    <button role="tab" data-aba="frete" id="aba-frete" class="esconde">Leva e traz</button>
     <button role="tab" data-aba="retorno">Retorno</button>
     <button role="tab" data-aba="resumo" id="aba-resumo" class="so-dono">Resumo</button>
     <button role="tab" data-aba="servicos" id="aba-servicos" class="esconde">Serviços</button>
@@ -159,6 +160,34 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
       <div class="acoes"><button id="bl-btn">Bloquear</button></div>
       <p class="msg" id="bl-msg"></p>
     </div>
+  </section>
+
+  <!-- LEVA E TRAZ (pet shop) -->
+  <section id="s-frete" class="esconde">
+    <details class="ajuda"><summary>Como funciona o Leva e traz</summary><ul><li><strong>Desligado:</strong> a secretária avisa que o pet precisa ser trazido e buscado pelo tutor. O que já está marcado continua na lista.</li><li><strong>Horário do frete:</strong> ela só marca com leva e traz se couber nele. Com busca, o atendimento começa pelo menos 30 minutos depois do início do frete. Com devolução, termina até o fim. Quem só quer a devolução pode vir de manhã e o pet volta no horário do frete. Sem horário preenchido, vale o dia todo.</li><li><strong>Lista do dia:</strong> mostra quem buscar e quem devolver, na ordem do horário. Você abre o mapa, avisa o tutor e marca o que já foi feito.</li><li><strong>Estou a caminho:</strong> abre o WhatsApp com a mensagem pronta e quem envia é você. Não tem custo.</li><li><strong>Taxa:</strong> o valor cadastrado é por trecho. Buscar e devolver são 2 trechos.</li></ul></details>
+    <div class="cartao">
+      <label class="status-robo" style="margin:0"><span class="chave"><input type="checkbox" id="fr-on" aria-label="Fazer leva e traz"><span></span></span><strong id="fr-txt">…</strong></label>
+      <p class="miudo" id="fr-res" style="margin:8px 0 0"></p>
+      <p class="msg" id="fr-msg" role="status"></p>
+      <details class="ajuda" id="fr-det" style="margin:0"><summary>Horário e valores do frete</summary>
+      <div class="linha" style="margin-top:14px">
+        <label>Frete das<input type="time" id="fr-ini"></label>
+        <label>Até<input type="time" id="fr-fim"></label>
+      </div>
+      <p class="miudo" id="fr-ex"></p>
+      <div class="so-dono">
+        <label>Valor por trecho, conforme a distância<textarea id="fr-faixas" rows="3" placeholder="até 3 km: 10&#10;até 6 km: 15&#10;até 10 km: 20"></textarea></label>
+        <label>Observações para a secretária (opcional)<input id="fr-obs" maxlength="300" placeholder="Ex.: aos sábados não buscamos"></label>
+      </div>
+      <div class="acoes"><button id="fr-salvar">Salvar</button></div>
+      </details>
+    </div>
+    <div class="cabeca-ag" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0 10px">
+      <div class="ag-nav"><button class="sec peq" id="fr-ant" aria-label="Dia anterior">‹</button><button class="sec peq" id="fr-hoje">Hoje</button><button class="sec peq" id="fr-prox" aria-label="Próximo dia">›</button></div>
+      <h2 id="fr-titulo" style="margin:0"></h2>
+    </div>
+    <p class="msg" id="fr-lmsg" role="status"></p>
+    <div id="fr-lista"></div>
   </section>
 
   <!-- RETORNO -->
@@ -301,7 +330,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
 
   <!-- NEGÓCIO -->
   <section id="s-negocio" class="esconde">
-    <details class="ajuda"><summary>Como funciona a aba Negócio</summary><ul><li>São as informações que a secretária usa para responder: endereço, horário, pagamento e contatos. O que não estiver escrito ela diz que não sabe.</li><li><strong>Lembretes:</strong> saem sozinhos pelo WhatsApp, e o "SIM" do cliente é marcado na agenda. Se a sua equipe preferir confirmar, escolha "Não mandar lembrete" e use os botões da aba Agenda.</li><li class="nao-clinica"><strong>Pix:</strong> a secretária pede o CPF e gera a cobrança pelo Asaas. Precisa da chave do Asaas configurada.</li><li class="so-pet"><strong>Leva e traz:</strong> cobra 2 trechos para buscar e devolver, e 1 para só um deles. Acima da última distância, ela avisa que não atende.</li></ul></details>
+    <details class="ajuda"><summary>Como funciona a aba Negócio</summary><ul><li>São as informações que a secretária usa para responder: endereço, horário, pagamento e contatos. O que não estiver escrito ela diz que não sabe.</li><li><strong>Lembretes:</strong> saem sozinhos pelo WhatsApp, e o "SIM" do cliente é marcado na agenda. Se a sua equipe preferir confirmar, escolha "Não mandar lembrete" e use os botões da aba Agenda.</li><li class="nao-clinica"><strong>Pix:</strong> a secretária pede o CPF e gera a cobrança pelo Asaas. Precisa da chave do Asaas configurada.</li></ul></details>
     <div class="cartao esconde" id="at-cartao">
       <h2>Ativação do negócio</h2>
       <p class="sub" id="at-status"></p>
@@ -333,8 +362,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
       </div>
       <label class="nao-clinica" style="margin-top:14px">Pagamento do atendimento<select id="ng-modo"><option value="local">Pago no local (a secretária não manda Pix)</option><option value="opcional">Pix opcional (manda o Pix, mas o cliente pode pagar no local)</option><option value="obrigatorio">Pix obrigatório antes do atendimento</option></select></label>
       <p class="miudo nao-clinica">Com Pix, a secretária pede o CPF do cliente e gera a cobrança pelo Asaas (precisa da chave do Asaas configurada). A taxa do leva e traz entra no mesmo Pix.</p>
-      <label class="inline so-pet" style="margin-top:14px"><input type="checkbox" id="ng-lt-on"> Faz leva e traz (a secretária calcula a taxa pela distância no mapa)</label>
-      <label class="so-pet">Valor por trecho, conforme a distância<textarea id="ng-lt-faixas" rows="3" placeholder="até 3 km: 10&#10;até 6 km: 15&#10;até 10 km: 20"></textarea></label>
+      <p class="miudo so-pet">O leva e traz agora tem uma aba própria.</p>
       <label class="inline so-pet" style="margin-top:14px"><input type="checkbox" id="ng-pl-on"> Cobrar adicional por pelo longo (no banho e na tosa, a secretária pergunta ao cliente se o pelo está curto ou longo)</label>
       <label class="so-pet">Valor do adicional por pelo longo (R$)<input id="ng-pl-valor" inputmode="decimal" placeholder="Ex.: 20"></label>
       <p class="so-pet" style="margin:18px 0 4px"><strong>Porte do cachorro, pelo peso</strong></p>
@@ -344,7 +372,6 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
         <label>Grande: até (kg)<input id="ng-pt-g" inputmode="numeric" maxlength="3" placeholder="44"></label>
       </div>
       <p class="miudo so-pet" id="ng-pt-txt"></p>
-      <label class="so-pet">Observações do leva e traz (opcional)<input id="ng-leva" placeholder="Ex.: buscamos das 8h às 10h"></label>
       <label>Lembretes antes do horário<select id="ng-lembretes"><option value="[24,1]">1 dia antes e 1 hora antes</option><option value="[24]">Só 1 dia antes</option><option value="[2]">Só 2 horas antes</option><option value="[]">Não mandar lembrete</option></select></label>
       <p class="miudo">A Meta cobra do estabelecimento por mensagem enviada.</p>
       <div class="acoes"><button id="ng-salvar">Salvar</button></div>
@@ -524,6 +551,14 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
       <label>Nascimento (opcional)<input type="date" id="na-nasc"></label>
       <label>Convênio (opcional)<input id="na-conv" maxlength="60" autocomplete="off" placeholder="Ex.: Unimed"></label>
     </div>
+    <div id="na-frete">
+      <label>Leva e traz<select id="na-fr"><option value="">Não, o tutor traz e busca</option><option value="ambos">Buscar e devolver</option><option value="busca">Só buscar</option><option value="devolve">Só devolver</option></select></label>
+      <div id="na-fr-box" class="esconde">
+        <label>Endereço do tutor<input id="na-fr-end" maxlength="200" autocomplete="off" placeholder="Ex.: Rua Monte Alegre, 1500, Centro"></label>
+        <div style="display:flex;gap:8px;align-items:flex-end"><label style="flex:1;min-width:0">Taxa do leva e traz<input id="na-fr-taxa" inputmode="decimal" maxlength="10" autocomplete="off" placeholder="Ex.: 20,00"></label><button type="button" class="sec" id="na-fr-calc">Calcular taxa</button></div>
+        <p class="miudo" id="na-fr-msg" role="status"></p>
+      </div>
+    </div>
     <label>Observações (opcional)<textarea id="na-obs" rows="3" maxlength="600"></textarea></label>
     <p class="miudo" id="na-lembrete" aria-live="polite"></p>
     <p class="msg" id="na-msg" role="alert"></p>
@@ -580,7 +615,8 @@ function abrirAba(nome) {
   document.querySelectorAll("nav.abas button").forEach(b => b.setAttribute("aria-selected", b.dataset.aba === nome));
   document.querySelectorAll("main > section").forEach(s => s.classList.toggle("esconde", s.id !== "s-" + nome));
   try { sessionStorage.setItem("sec_aba", nome); } catch (e) {}
-  if (nome === "pacotes" && !ePet()) return abrirAba("agenda");
+  if ((nome === "pacotes" || nome === "frete") && !ePet()) return abrirAba("agenda");
+  if (nome === "frete") carregarFrete();
   if (nome === "agenda") carregarAgenda();
   if (nome === "retorno") carregarRetorno();
   if (nome === "convites") carregarConvites();
@@ -608,7 +644,7 @@ async function carregar() {
   $("sv-nome").placeholder = tipo() === "clinica" ? "Ex.: Limpeza" : ePet() ? "Ex.: Banho" : "Ex.: Corte de cabelo"; $("sv-ins").placeholder = tipo() === "clinica" ? "Ex.: não coma 2 horas antes" : ePet() ? "Ex.: traga a carteira de vacinação" : "Ex.: venha com o cabelo lavado"; $("sv-ret").placeholder = tipo() === "clinica" ? "Ex.: 180 para limpeza" : "Ex.: 20 para corte";
   $("sv-l-quem").textContent = tipo() === "clinica" ? "Quem faz" : "Quem faz (nenhum marcado = todos)";
   $("aba-equipe").classList.toggle("esconde", !DONO);
-  $("aba-pacotes").classList.toggle("esconde", !ePet());
+  $("aba-pacotes").classList.toggle("esconde", !ePet()); $("aba-frete").classList.toggle("esconde", !ePet()); if (ePet()) preencherFrete();
   $("ng-l-dur").firstChild.textContent = tipo() === "clinica" ? "Duração da consulta (min)" : "Grade dos horários (min)";
   LE.lista = []; $("le-on").checked = !!D.negocio.lista_espera; desenharEspera();
   desenharRobo(); desenharHorariosRobo(); desenharProfsSelects(); desenharServicos(); desenharPacotes(); desenharEquipe(); desenharFeriados(); preencherNegocio(); preencherSecretaria(); desenharUsuarios(); desenharConversas();
@@ -1144,7 +1180,8 @@ function servicoDoEvento(e) {
 }
 const instrucoesDe = e => { const l = servicosDoEvento(e), p = tipo() === "clinica" && !l.length && D.profissionais.find(x => String(x.id) === String(e.profissional_id)); return [...new Set((l.length ? l : [p || {}]).map(x => (x.instrucoes || "").trim()).filter(Boolean))].join("\n"); };
 const zapLink = (tel, texto) => { let d = String(tel).replace(/\D/g, ""); if (d.length <= 11) d = "55" + d; return "https://wa.me/" + d + "?text=" + encodeURIComponent(texto); };
-function valorEvento(e, pacotes) {
+const valorEvento = (e, pacotes, semFrete) => { const v = valorServicos(e, pacotes), f = semFrete ? 0 : (freteDe(e) || {}).taxa || 0; return v == null && !f ? v : (v || 0) + f; };
+function valorServicos(e, pacotes) {
   if (pacotes.includes(e.id)) { const l = servicosDoEvento(e), k = l.find(s => (D.pacotes || []).some(p => String(p.servico_id) === String(s.id))) || l[0]; return l.length < 2 ? 0 : l.filter(s => s !== k).reduce((t, s) => t + (Number(s.preco) || 0), 0); }
   const desc = String(e.descricao || ""), num = x => Number(x.replace(/\./g, "").replace(",", ".")), m = desc.match(/^Valor:\s*R\$\s*([\d.,]+)/m); if (m) return num(m[1]);
   const l = servicosDoEvento(e);
@@ -1158,9 +1195,11 @@ async function carregarResumo() {
   $("rm-titulo").textContent = nome[0].toUpperCase() + nome.slice(1) + " de " + a; $("rm-corpo").innerHTML = '<p class="vazio">Carregando…</p>'; mostrar($("rm-msg"), ""); $("rm-copiar").disabled = true;
   let r, l; try { [r, l] = await Promise.all([api("resumo_mes", { mes: RM.mes }), api("agenda_listar", { de: RM.mes + "-01", ate })]); } catch (e) { if (vez === RM.n) { $("rm-corpo").innerHTML = ""; mostrar($("rm-msg"), e.message, "erro"); } return; }
   if (vez !== RM.n) return;
-  const evs = l.eventos.filter(e => !e.bloqueio && !e.dia_todo).map(e => ({ ...e, o: (r.origens[e.id] || [])[0] || (/Marcado pela equipe no painel/.test(e.descricao) ? "equipe" : "google"), fora: !!(r.origens[e.id] || [])[1], v: valorEvento(e, r.pacotes) }));
+  const evs = l.eventos.filter(e => !e.bloqueio && !e.dia_todo).map(e => ({ ...e, o: (r.origens[e.id] || [])[0] || (/Marcado pela equipe no painel/.test(e.descricao) ? "equipe" : "google"), fora: !!(r.origens[e.id] || [])[1] }));
+  const viagens = new Set(); let nFr = 0, vFr = 0; // 2 pets do mesmo tutor na mesma viagem pagam uma taxa só
+  for (const e of evs) { const f = freteDe(e), k = f && chaveFrete(e, f), rep = !!f && viagens.has(k); if (f && !rep) { viagens.add(k); nFr++; vFr += f.taxa; } e.sv = valorServicos(e, r.pacotes); e.v = valorEvento(e, r.pacotes, rep); }
   const soma = x => x.reduce((t, e) => t + (e.v || 0), 0), g = k => evs.filter(e => e.o === k), ia = g("ia"), fora = ia.filter(e => e.fora).length, pl = (n, u, v) => n + " " + (n === 1 ? u : v);
-  const faltas = evs.filter(e => e.presenca === "faltou"), veio = evs.filter(e => e.presenca === "veio"), semMarca = evs.filter(e => passou(e) && !e.presenca).length, semValor = evs.filter(e => e.v == null).length;
+  const faltas = evs.filter(e => e.presenca === "faltou"), veio = evs.filter(e => e.presenca === "veio"), semMarca = evs.filter(e => passou(e) && !e.presenca).length, semValor = evs.filter(e => e.sv == null).length;
   const frase = "Em " + nome + ", a secretária digital atendeu " + pl(r.conversas, "conversa", "conversas") + " e marcou " + pl(ia.length, "horário", "horários") + (ia.length && fora ? ", " + fora + " com o estabelecimento fechado" : "") + (soma(ia) ? ". Esses horários somam " + reais(soma(ia)) : "") + ".";
   RM.txt = D.negocio.nome + "\n\n" + frase + (veio.length + faltas.length ? "\nVieram: " + veio.length + ". Faltaram: " + faltas.length + "." : "");
   $("rm-copiar").disabled = false;
@@ -1168,6 +1207,7 @@ async function carregarResumo() {
     '<div class="cartao"><h2>Quem marcou</h2><table><thead><tr><th>Origem</th><th class="n">Horários</th><th class="n">Valor</th></tr></thead><tbody>' +
     [["Secretária digital", ia], ["Sua equipe, pelo painel", g("equipe")], ["Direto na Agenda do Google", g("google")], ["Total", evs]].map(([t, x], i) => '<tr><td>' + (i === 3 ? "<strong>Total</strong>" : t) + '</td><td class="n">' + x.length + '</td><td class="n">' + reais(soma(x)) + '</td></tr>').join("") + '</tbody></table>' +
     '<p class="miudo">Horários com data neste mês. Cancelados não entram. Os valores usam o preço cadastrado hoje' + (semValor ? "; " + pl(semValor, "horário ficou", "horários ficaram") + " sem valor (convênio ou preço a combinar)" : "") + '.</p></div>' +
+    (nFr ? '<div class="cartao"><h2>Leva e traz</h2><p>' + pl(nFr, "atendimento", "atendimentos") + ' com leva e traz. As taxas somam <strong>' + reais(vFr) + '</strong> e já estão nos valores acima.</p></div>' : "") +
     '<div class="cartao"><h2>Quem veio e quem faltou</h2>' + (veio.length + faltas.length ? '<p>Vieram: <strong>' + veio.length + '</strong>. Faltaram: <strong>' + faltas.length + '</strong> (' + Math.round(faltas.length / (veio.length + faltas.length) * 100) + '% de faltas).' + (soma(faltas) ? " O valor das faltas é " + reais(soma(faltas)) + "." : "") + '</p>' : '<p class="sub">Na aba Agenda, abra um horário que já passou e marque Veio ou Faltou.</p>') +
     (semMarca ? '<p class="miudo">' + pl(semMarca, "horário que já passou está", "horários que já passaram estão") + ' sem marcação.</p>' : "") +
     faltas.map(e => '<div class="rm-falta"><div><strong>' + esc(e.titulo.replace("[CONFIRMADO]", "").trim()) + '</strong><div class="miudo">' + esc(new Date(e.inicio).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" }) + " às " + hm(e.inicio) + ", " + e.profissional) + '</div></div>' + (e.telefone ? '<button class="sec peq" data-pedir="' + esc(linkFaltou(e)) + '">Chamar para remarcar</button>' : "") + '</div>').join("") + '</div>';
@@ -1177,6 +1217,98 @@ $("rm-ant").onclick = () => passoMes(-1); $("rm-prox").onclick = () => passoMes(
 $("rm-corpo").addEventListener("click", ev => { const b = ev.target.closest("[data-pedir]"); if (b) window.open(b.dataset.pedir, "_blank", "noopener"); });
 $("rm-copiar").onclick = async () => { try { await navigator.clipboard.writeText(RM.txt); mostrar($("rm-msg"), "Resumo copiado.", "ok"); } catch (e) { mostrar($("rm-msg"), "Não deu para copiar neste navegador.", "erro"); } };
 $("aba-resumo").addEventListener("click", carregarResumo);
+
+// ---------- Leva e traz ----------
+const FR = { dia: "", n: 0, itens: [] };
+const NOME_FR = { ambos: "Buscar e devolver", busca: "Só buscar", devolve: "Só devolver" };
+// Lê a linha "Leva e traz: só leva, Rua X, 10, R$ 10,00" do agendamento
+function freteDe(e) {
+  if (!ePet() || e.bloqueio) return null;
+  const v = ((String(e.descricao || "").match(/Leva e traz:[ \t]*([^\n]*)/i) || [])[1] || "").trim(), t = normRm(v); if (!t || /^nao\b/.test(t)) return null;
+  const op = /\bso (leva|busca)/.test(t) ? "busca" : /\bso (traz|devol|entreg)/.test(t) ? "devolve" : /^(leva e traz|sim\b|busca\w* e (devolv|traz|lev|entreg))/.test(t) ? "ambos" : ""; if (!op) return null;
+  const rs = [...v.matchAll(/R\$\s*(\d+(?:\.\d{3})*(?:,\d{1,2})?)/g)], taxa = rs.length ? Number(rs[rs.length - 1][1].replace(/\./g, "").replace(",", ".")) : 0;
+  let end = v.replace(/^(leva e traz|s[óo] (leva|traz|busca\w*|devol\w*)|sim|busca\w* e \w+)\s*(\([^)]*\))?/i, "").replace(/[,;.\s-]*(taxa[^,]*)?(de\s*)?R\$.*$/i, "").replace(/\s*\(?taxa[^)]*\)?\s*$/i, "").replace(/^[\s,;:.()-]+|[\s,;:(-]+$/g, "");
+  if (end.length < 5) end = "";
+  return { op, taxa, end };
+}
+const chaveFrete = (e, f) => [String(e.inicio).slice(0, 10), String(e.telefone || e.id).replace(/\D/g, "").slice(-8), normRm(f.end).replace(/[^a-z0-9]/g, ""), f.op].join("|");
+const freteFora = (op, a, b) => {
+  const l = D.negocio.leva_traz || {}, h = l.horario; if (!op) return "";
+  if (!l.ativo) return "o leva e traz está desligado na aba Leva e traz.";
+  if (!h) return ""; const i = minHM(h.ini) + 30, f = minHM(h.fim);
+  return op !== "devolve" && (a < i || a > f) ? "com busca, o atendimento começa entre " + horaBR(i) + " e " + horaBR(f) + " (horário do frete)." : op !== "busca" && b > f ? "com devolução, o atendimento termina até " + horaBR(f) + " (horário do frete)." : "";
+};
+const faixasTxt = () => $("fr-faixas").value.split(/\n+/).map(l => /(\d+(?:[.,]\d+)?)\s*km\D+?(\d+(?:[.,]\d+)?)/i.exec(l)).filter(Boolean).map(m => ({ ate: Number(m[1].replace(",", ".")), taxa: Number(m[2].replace(",", ".")) }));
+function textoFrete() {
+  const on = $("fr-on").checked, i = $("fr-ini").value, f = $("fr-fim").value;
+  $("fr-txt").textContent = on ? "Fazendo leva e traz" : "Leva e traz desligado";
+  const h = (D.negocio.leva_traz || {}).horario; $("fr-res").textContent = on ? (h ? "Frete das " + horaBR(minHM(h.ini)) + " às " + horaBR(minHM(h.fim)) + "." : "Frete o dia todo.") : "A secretária avisa que o pet precisa ser trazido e buscado pelo tutor.";
+  $("fr-ex").textContent = i && f && f > i ? "Com busca, o atendimento começa entre " + horaBR(minHM(i) + 30) + " e " + horaBR(minHM(f)) + ". Com devolução, termina até " + horaBR(minHM(f)) + "." : !i && !f ? "Sem horário, vale o dia todo em que o pet shop atende." : "Preencha as duas horas.";
+}
+function preencherFrete() {
+  const l = D.negocio.leva_traz || {}, h = l.horario || {};
+  $("fr-on").checked = !!l.ativo; $("fr-ini").value = h.ini || ""; $("fr-fim").value = h.fim || ""; $("fr-obs").value = D.negocio.leva_e_traz || "";
+  $("fr-faixas").value = (l.faixas || []).map(f => "até " + String(f.ate).replace(".", ",") + " km: " + String(f.taxa).replace(".", ",")).join("\n"); textoFrete();
+}
+const guardarFrete = r => { D.negocio.leva_traz = r.leva_traz; D.negocio.leva_e_traz = r.leva_e_traz; };
+$("fr-ini").oninput = $("fr-fim").oninput = textoFrete;
+$("fr-on").onchange = async () => {
+  const on = $("fr-on").checked; textoFrete();
+  try { guardarFrete(await api("frete_config", { ativo: on, ...(on && DONO ? { faixas: faixasTxt() } : {}) })); mostrar($("fr-msg"), on ? "Ligado. A secretária volta a oferecer." : "Desligado. A secretária não oferece mais.", "ok"); }
+  catch (e) { $("fr-on").checked = !on; textoFrete(); $("fr-det").open = true; mostrar($("fr-msg"), e.message, "erro"); }
+};
+$("fr-salvar").onclick = async () => {
+  const b = $("fr-salvar"), st = $("fr-msg"), fx = faixasTxt(); if (DONO && $("fr-faixas").value.trim() && fx.length !== $("fr-faixas").value.trim().split(/\n+/).length) return mostrar(st, "Escreva um valor por linha. Ex.: até 3 km: 10", "erro");
+  b.disabled = true;
+  try { guardarFrete(await api("frete_config", { horario: { ini: $("fr-ini").value, fim: $("fr-fim").value }, ...(DONO ? { faixas: fx, obs: $("fr-obs").value } : {}) })); preencherFrete(); mostrar(st, "Salvo. A secretária já usa os dados novos.", "ok"); }
+  catch (e) { mostrar(st, e.message, "erro"); } finally { b.disabled = false; }
+};
+// Junta os pets do mesmo tutor, no mesmo endereço e horário, em uma parada só
+function paradasDe(evs, feito) {
+  const m = new Map();
+  for (const e of evs) {
+    const f = freteDe(e); if (!f || e.dia_todo) continue;
+    for (const et of f.op === "ambos" ? ["busca", "devolve"] : [f.op]) {
+      const h = String(et === "busca" ? e.inicio : e.fim), k = [et, String(e.inicio), chaveFrete(e, f)].join("|"), x = m.get(k) || { et, h, f, evs: [] }; if (h > x.h) x.h = h; x.evs.push(e); m.set(k, x);
+    }
+  }
+  return [...m.values()].map(x => ({ ...x, ok: x.evs.every(e => (feito[e.id] || {})[x.et]) })).sort((a, b) => String(a.h).localeCompare(String(b.h)) || (a.et < b.et ? -1 : 1));
+}
+const petDe = e => ((e.titulo.replace("[CONFIRMADO]", "").trim().split(" - ").pop() || "").replace(/\s*\(.*$/, "") || "pet").trim();
+const tutorDe = e => ((String(e.descricao || "").match(/^Cliente:\s*([^\n]+)/m) || [])[1] || (e.titulo.match(/\(([^)]+)\)\s*$/) || [])[1] || "").trim();
+const juntaE = l => l.length < 2 ? l.join("") : l.slice(0, -1).join(", ") + " e " + l[l.length - 1];
+async function carregarFrete() {
+  if (!FR.dia) FR.dia = hojeISO();
+  const vez = ++FR.n, L = $("fr-lista"), t = dataDe(FR.dia).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }); $("fr-titulo").textContent = t[0].toUpperCase() + t.slice(1);
+  mostrar($("fr-lmsg"), ""); L.innerHTML = '<p class="vazio">Carregando…</p>';
+  try {
+    const [a, b] = await Promise.all([api("agenda_listar", { de: FR.dia, ate: FR.dia }), api("frete_status", { dia: FR.dia })]); if (vez !== FR.n) return;
+    FR.itens = paradasDe(a.eventos || [], b.fretes || {}); desenharFrete();
+  } catch (e) { if (vez === FR.n) L.innerHTML = '<p class="msg erro">' + esc(e.message) + '</p>'; }
+}
+function desenharFrete() {
+  const l = FR.itens, falta = l.filter(x => !x.ok), junto = {}; for (const x of l.filter(x => x.et === "busca")) junto[hm(x.h)] = (junto[hm(x.h)] || 0) + 1;
+  const cheio = Object.entries(junto).filter(([, n]) => n > 1);
+  $("fr-lista").innerHTML = !l.length ? '<p class="vazio">Nenhum leva e traz neste dia.</p>' :
+    '<p class="miudo">' + (falta.length ? "Faltam " + falta.filter(x => x.et === "busca").length + " para buscar e " + falta.filter(x => x.et === "devolve").length + " para devolver." : "Tudo feito.") + cheio.map(([h, n]) => " " + n + " buscas para o atendimento das " + h + ".").join("") + '</p>' +
+    l.map((x, i) => {
+      const e = x.evs[0], pets = juntaE(x.evs.map(petDe)), b = x.et === "busca";
+      return '<div class="ev"' + (x.ok ? ' style="opacity:.6"' : "") + '><div class="hora">' + hm(x.h) + '<small>' + (b ? "chegar até" : "fica pronto") + '</small></div><div class="info"><strong>' + esc((b ? "Buscar " : "Devolver ") + pets) + '</strong>' + (x.ok ? ' <span class="etiqueta verde">' + (b ? "Buscado" : "Devolvido") + '</span>' : "") +
+        '<div class="miudo">' + esc([tutorDe(e), telBonito(e.telefone)].filter(Boolean).join(", ")) + '</div><div>' + (x.f.end ? esc(x.f.end.replace(/,\s*\d{5}-?\d{3}\b/, "").replace(/,\s*Brasil$/i, "")) : '<span class="etiqueta ambar">Endereço não anotado</span>') + '</div>' +
+        '<div class="miudo">' + esc(NOME_FR[x.f.op]) + (x.f.taxa ? ", taxa " + reais(x.f.taxa) : "") + '</div></div><div class="botoes" style="display:flex;flex-wrap:wrap;gap:6px">' +
+        (x.f.end ? '<button class="sec peq" data-mapa="' + i + '">Abrir no mapa</button> ' : "") + (e.telefone && !x.ok ? '<button class="sec peq" data-caminho="' + i + '">Estou a caminho</button> ' : "") +
+        '<button class="' + (x.ok ? "sec " : "") + 'peq" data-feito="' + i + '">' + (x.ok ? "Desfazer" : b ? "Já busquei" : "Já devolvi") + '</button></div></div>';
+    }).join("");
+}
+$("fr-lista").addEventListener("click", async ev => {
+  const b = ev.target.closest("button"); if (!b) return; const x = FR.itens[Number(b.dataset.mapa || b.dataset.caminho || b.dataset.feito)]; if (!x) return;
+  if (b.dataset.mapa) return window.open("https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(x.f.end), "_blank", "noopener");
+  if (b.dataset.caminho) return window.open(zapLink(x.evs[0].telefone, "Olá! Aqui é " + daCasa() + ". Estou a caminho para " + (x.et === "busca" ? "buscar " : "devolver ") + juntaE(x.evs.map(petDe)) + "."), "_blank", "noopener");
+  b.disabled = true;
+  try { for (const e of x.evs) await api("frete_marcar", { id_evento: e.id, dia: String(e.inicio).slice(0, 10), etapa: x.et, feito: !x.ok }); x.ok = !x.ok; mostrar($("fr-lmsg"), ""); desenharFrete(); }
+  catch (e) { b.disabled = false; mostrar($("fr-lmsg"), e.message, "erro"); }
+});
+$("fr-ant").onclick = () => { FR.dia = somaDias(FR.dia, -1); carregarFrete(); }; $("fr-prox").onclick = () => { FR.dia = somaDias(FR.dia, 1); carregarFrete(); }; $("fr-hoje").onclick = () => { FR.dia = hojeISO(); carregarFrete(); };
 
 // ---------- Novo agendamento ----------
 const naLista = () => [...new Set([$("na-sv"), ...document.querySelectorAll("#na-mais select")].map(x => x.value).filter(Boolean))].map(v => D.servicos.find(s => String(s.id) === v)).filter(Boolean);
@@ -1201,7 +1333,7 @@ $("ag-novo").onclick = () => {
   const cli = tipo() === "clinica", pet = ePet();
   $("na-form").reset(); mostrar($("na-msg"), "");
   $("na-l-nome").textContent = cli ? "Nome do paciente" : pet ? "Nome do tutor" : "Nome do cliente";
-  $("na-l-pet").classList.toggle("esconde", !pet); $("na-clinica").classList.toggle("esconde", !cli);
+  $("na-l-pet").classList.toggle("esconde", !pet); $("na-frete").classList.toggle("esconde", !pet); naFrete(); $("na-clinica").classList.toggle("esconde", !cli);
   $("na-l-sv").classList.toggle("esconde", cli && !D.servicos.length);
   $("na-sv").innerHTML = '<option value="">' + (cli ? "Consulta" : "Escolha") + '</option>' + D.servicos.map(s => '<option value="' + s.id + '">' + esc(s.nome + (s.porte ? " - porte " + (PORTES[s.porte] || s.porte) : "") + (s.especie === "gato" ? " - gato" : "")) + (s.preco == null ? "" : " (" + esc(reais(s.preco)) + ")") + '</option>').join("");
   $("na-obs").placeholder = cli ? "Ex.: primeira consulta, dor no joelho direito" : pet ? "Ex.: labrador, 28 kg, pelo curto. O tutor traz." : "Ex.: quer o mesmo corte da última vez";
@@ -1221,7 +1353,19 @@ const naMais = id => {
   $("na-mais").append(d); const x = d.querySelector("select"); x.value = id ? String(id) : ""; x.onchange = naMudou; d.querySelector("button").onclick = () => { d.remove(); naMudou(); }; naMudou(); return x;
 };
 $("na-add").onclick = () => naMais().focus();
-$("na-sv").onchange = naMudou; $("na-data").onchange = $("na-hora").onchange = naLembrete;
+$("na-sv").onchange = naMudou; $("na-data").onchange = $("na-hora").onchange = () => { naLembrete(); naFrete(); };
+// Leva e traz no Novo agendamento: a equipe pode marcar fora do horário do frete, mas é avisada
+const naFrete = () => {
+  const op = $("na-fr").value; $("na-fr-box").classList.toggle("esconde", !op); $("na-fr-msg").textContent = "";
+  if (!op || !$("na-hora").value) return;
+  const a = minHM($("na-hora").value), x = freteFora(op, a, a + (Number($("na-dur").value) || 0)); if (x) $("na-fr-msg").textContent = "Atenção: " + x;
+};
+$("na-fr").onchange = naFrete; $("na-dur").addEventListener("input", naFrete);
+$("na-fr-calc").onclick = async () => {
+  const b = $("na-fr-calc"), m = $("na-fr-msg"); b.disabled = true; m.textContent = "Calculando…";
+  try { const r = await api("frete_calcular", { endereco: $("na-fr-end").value, opcao: $("na-fr").value }); naFrete(); $("na-fr-taxa").value = Number(r.taxa).toFixed(2).replace(".", ","); m.textContent = "Cerca de " + String(r.km).replace(".", ",") + " km até " + r.endereco + ". " + m.textContent; }
+  catch (e) { m.textContent = e.message; } finally { b.disabled = false; }
+};
 $("na-fechar").onclick = () => $("dlg-novo").close();
 $("na-form").onsubmit = async ev => {
   ev.preventDefault(); const st = $("na-msg"), b = $("na-salvar"), falta = (id, m) => { mostrar(st, m, "erro"); $(id).focus(); };
@@ -1230,11 +1374,12 @@ $("na-form").onsubmit = async ev => {
   if ($("na-tel").value.replace(/[^0-9]/g, "").length < 10) return falta("na-tel", "Escreva o WhatsApp com DDD. Ex.: 67 99999-1234.");
   if (ePet() && !$("na-pet").value.trim()) return falta("na-pet", "Escreva o nome do pet.");
   if (tipo() !== "clinica" && !$("na-sv").value) return falta("na-sv", "Escolha o serviço.");
+  if (ePet() && $("na-fr").value && $("na-fr-end").value.trim().length < 6) return falta("na-fr-end", "Escreva o endereço do leva e traz.");
   if (!$("na-prof").value) return falta("na-prof", "Escolha a agenda.");
   if (!$("na-data").value || !$("na-hora").value) return falta($("na-data").value ? "na-hora" : "na-data", "Escolha o dia e a hora.");
   b.disabled = true; mostrar(st, "Conferindo o horário…");
   try {
-    const r = await api("agenda_criar", { nome: $("na-nome").value, telefone: $("na-tel").value, pet: ePet() ? $("na-pet").value : "", servico_id: $("na-sv").value, servico_ids: naLista().map(s => s.id), profissional_id: $("na-prof").value, data: $("na-data").value, hora: $("na-hora").value, duracao: $("na-dur").value.trim(), valor: $("na-valor").value.trim(), nascimento: tipo() === "clinica" ? $("na-nasc").value : "", convenio: tipo() === "clinica" ? $("na-conv").value : "", obs: $("na-obs").value });
+    const r = await api("agenda_criar", { nome: $("na-nome").value, telefone: $("na-tel").value, pet: ePet() ? $("na-pet").value : "", frete: ePet() && $("na-fr").value ? { opcao: $("na-fr").value, endereco: $("na-fr-end").value, taxa: $("na-fr-taxa").value } : null, servico_id: $("na-sv").value, servico_ids: naLista().map(s => s.id), profissional_id: $("na-prof").value, data: $("na-data").value, hora: $("na-hora").value, duracao: $("na-dur").value.trim(), valor: $("na-valor").value.trim(), nascimento: tipo() === "clinica" ? $("na-nasc").value : "", convenio: tipo() === "clinica" ? $("na-conv").value : "", obs: $("na-obs").value });
     $("dlg-novo").close(); mostrar($("msg-geral"), r.msg + " " + $("na-lembrete").textContent, "ok"); AG.ref = $("na-data").value; carregarAgenda();
   } catch (x) { mostrar(st, x.message, "erro"); }
   finally { b.disabled = false; }
@@ -1504,7 +1649,7 @@ function preencherNegocio() {
   const n = D.negocio;
   $("ng-nome").value = n.nome || ""; $("ng-endereco").value = n.endereco || ""; $("ng-fuso").value = n.fuso || "America/Campo_Grande"; $("ng-horario").value = n.horario_texto || ""; $("ng-contatos").value = n.contatos || "";
   $("ng-convenios").value = n.convenios || ""; $("ng-pagamento").value = n.regras_cobranca || ""; $("ng-dur").value = String(n.duracao || 30);
-  $("ng-feriados").value = n.atende_feriados ? "true" : ""; $("ng-modo").value = n.modo_cobranca || (n.cobranca_antecipada ? "obrigatorio" : "local"); $("ng-leva").value = n.leva_e_traz || ""; $("ng-lt-on").checked = !!(n.leva_traz && n.leva_traz.ativo); $("ng-lt-faixas").value = ((n.leva_traz || {}).faixas || []).map(f => "até " + f.ate + " km: " + String(f.taxa).replace(".", ",")).join("\n");
+  $("ng-feriados").value = n.atende_feriados ? "true" : ""; $("ng-modo").value = n.modo_cobranca || (n.cobranca_antecipada ? "obrigatorio" : "local");
   const pf = n.porte_faixas || {}; $("ng-pt-p").value = pf.pequeno || 10; $("ng-pt-m").value = pf.medio || 25; $("ng-pt-g").value = pf.grande || 44; textoPorte();
   $("ng-pl-on").checked = !!n.pelo_longo_ativo; $("ng-pl-valor").value = n.pelo_longo_valor != null ? String(n.pelo_longo_valor).replace(".", ",") : "";
   const lb = JSON.stringify(n.lembretes || [24, 1]); $("ng-lembretes").value = [...$("ng-lembretes").options].some(o => o.value === lb) ? lb : "[24,1]";
@@ -1516,10 +1661,6 @@ $("ng-salvar").onclick = async () => {
       duracao: $("ng-dur").value, atende_feriados: $("ng-feriados").value === "true", lembretes: JSON.parse($("ng-lembretes").value) };
     if (tipo() === "clinica") dados.convenios = $("ng-convenios").value; else dados.modo_cobranca = $("ng-modo").value;
     if (ePet()) {
-      dados.leva_e_traz = $("ng-leva").value;
-      const faixas = $("ng-lt-faixas").value.split(/\n+/).map(l => /(\d+(?:[.,]\d+)?)\s*km\D+?(\d+(?:[.,]\d+)?)/i.exec(l)).filter(Boolean).map(m => ({ ate: Number(m[1].replace(",", ".")), taxa: Number(m[2].replace(",", ".")) }));
-      if ($("ng-lt-on").checked && !faixas.length) { mostrar(st, "Preencha os valores do leva e traz, ex.: até 3 km: 10", "erro"); return; }
-      dados.leva_traz = { ativo: $("ng-lt-on").checked, faixas };
       const pt = lerPorte();
       if (!pt) { mostrar(st, "Confira as faixas de porte: só números inteiros, do menor para o maior. Ex.: 10, 25 e 44.", "erro"); return; }
       dados.porte_faixas = pt;
