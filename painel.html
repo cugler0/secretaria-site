@@ -938,6 +938,7 @@ function tituloAgenda() {
 }
 async function carregarAgenda() {
   if (!D) return;
+  AG.mexeu = (AG.mexeu || 0) + 1; AG.dia = hojeISO(); AG.lida = Date.now();
   document.querySelectorAll(".ag-modos button").forEach(b => b.setAttribute("aria-pressed", b.dataset.modo === AG.modo));
   const p = periodoAgenda(); $("ag-de").value = p.de; $("ag-ate").value = p.ate;
   const tt = tituloAgenda(); $("ag-titulo").textContent = tt.charAt(0).toUpperCase() + tt.slice(1);
@@ -949,6 +950,27 @@ async function carregarAgenda() {
     desenharAgenda(); carregarEspera();
   } catch (e) { lista.innerHTML = '<p class="msg erro">' + esc(e.message) + '</p>'; }
 }
+// Atualiza sozinha: a cada 2 minutos e ao voltar para a aba, só com a Agenda aberta e sem janela em uso.
+// Se a pessoa mexer em algo enquanto a leitura não chega, a resposta é descartada.
+async function atualizarAgenda(espera) {
+  const parada = () => !D || document.hidden || $("s-agenda").classList.contains("esconde") || document.querySelector("dialog[open]") || !AG.profs;
+  if (parada() || AG.lendo || Date.now() - (AG.lida || 0) < espera) return;
+  if (AG.dia && AG.dia !== hojeISO()) { const eraHoje = AG.ref === AG.dia; AG.dia = hojeISO(); if (eraHoje) { AG.ref = hojeISO(); return carregarAgenda(); } }
+  const vez = AG.mexeu, dono = D, p = periodoAgenda(), L = $("ag-lista"); AG.lendo = true; AG.lida = Date.now();
+  try {
+    const r = await postar("sec-api", { token: pegarToken(), acao: "agenda_listar", dados: Object.assign({ de: p.de, ate: p.ate, profissional_id: $("ag-prof").value }, CLINICA_ADMIN ? { clinica_id: CLINICA_ADMIN } : {}) });
+    if (r.status !== 200 || !r.d || !Array.isArray(r.d.eventos) || vez !== AG.mexeu || dono !== D || parada() || String(getSelection()).trim()) return;
+    const g = L.querySelector(".grade-wrap"), x = g ? g.scrollLeft : 0, y = g ? g.scrollTop : 0, py = scrollY, foco = document.activeElement, dentro = L.contains(foco);
+    if (dentro && JSON.stringify(AG.evs) === JSON.stringify(r.d.eventos)) return;
+    const idFoco = dentro && foco.dataset.ev && (AG.evs[foco.dataset.ev] || {}).id;
+    AG.evs = r.d.eventos; desenharAgenda();
+    const n = L.querySelector(".grade-wrap"); if (n) { n.scrollLeft = x; n.scrollTop = y; } if (scrollY !== py) scrollTo(0, py);
+    const k = idFoco ? AG.evs.findIndex(e => e.id === idFoco) : -1, alvo = k >= 0 && L.querySelector('[data-ev="' + k + '"]'); if (alvo) alvo.focus({ preventScroll: true });
+  } catch (e) {} finally { AG.lendo = false; }
+}
+setInterval(() => atualizarAgenda(110000), 15000);
+document.addEventListener("visibilitychange", () => atualizarAgenda(20000)); addEventListener("focus", () => atualizarAgenda(20000));
+["pointerdown", "keydown"].forEach(t => document.addEventListener(t, () => { if (AG.lendo) AG.mexeu++; }, true));
 // Etiqueta do leva e traz na Agenda: quem dá o banho vê que o pet vem ou volta com o motorista
 const TAG_FR = { ambos: "Leva e traz", busca: "Só buscar", devolve: "Só devolver" };
 const ICONE_FR = '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true" style="vertical-align:-2px;margin-right:3px"><path d="M2 6h12v10H9.8a2.5 2.5 0 0 0-4.6 0H2zM15 9h4l3 4v3h-1.2a2.5 2.5 0 0 0-4.6 0H15z"/><circle cx="7.5" cy="17.2" r="1.8"/><circle cx="18.5" cy="17.2" r="1.8"/></svg>';
