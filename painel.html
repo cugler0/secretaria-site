@@ -331,7 +331,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
 
   <!-- NEGÓCIO -->
   <section id="s-negocio" class="esconde">
-    <details class="ajuda"><summary>Como funciona a aba Negócio</summary><ul><li>São as informações que a secretária usa para responder: endereço, horário, pagamento e contatos. O que não estiver escrito ela diz que não sabe.</li><li><strong>Lembretes:</strong> saem sozinhos pelo WhatsApp, e o "SIM" do cliente é marcado na agenda. Se a sua equipe preferir confirmar, escolha "Não mandar lembrete" e use os botões da aba Agenda.</li><li><strong>Mandar o Pix pelo WhatsApp:</strong> desligado, o cliente paga no local, no dia. Ligado, a secretária pede o CPF e manda o link. Depois de mudar, clique em Salvar.</li></ul></details>
+    <details class="ajuda"><summary>Como funciona a aba Negócio</summary><ul><li>São as informações que a secretária usa para responder: endereço, horário, pagamento e contatos. O que não estiver escrito ela diz que não sabe.</li><li><strong>Lembretes:</strong> saem sozinhos pelo WhatsApp, e o "SIM" do cliente é marcado na agenda. Se a sua equipe preferir confirmar, escolha "Não mandar lembrete" e use os botões da aba Agenda.</li><li><strong>Mandar o Pix pelo WhatsApp:</strong> desligado, o cliente paga no local, no dia. Ligado, a secretária pede o CPF e manda o link. Para ligar, a Automatikai precisa fazer a implantação. Depois de mudar, clique em Salvar.</li></ul></details>
     <div class="cartao esconde" id="at-cartao">
       <h2>Ativação do negócio</h2>
       <p class="sub" id="at-status"></p>
@@ -363,6 +363,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
       </div>
       <label class="status-robo" style="margin:18px 0 0"><span class="chave"><input type="checkbox" id="ng-pix"><span></span></span><strong id="ng-pix-t">Mandar o Pix pelo WhatsApp</strong></label>
       <p class="miudo" id="ng-pix-txt" style="margin:6px 0 0"></p>
+      <div id="ng-pix-implantar" class="esconde" style="margin:10px 0 0"><p class="miudo" style="margin:0 0 8px">Para receber pelo Pix, a Automatikai liga a conta do seu negócio ao sistema. É um serviço de implantação, feito uma vez só. O dinheiro cai direto na sua conta.</p><a id="ng-pix-falar" target="_blank" rel="noopener" href="#">Falar com a Automatikai</a></div>
       <label id="ng-l-modo" class="esconde">Quando o cliente paga<select id="ng-modo"><option value="obrigatorio">Paga pelo Pix antes do atendimento</option><option value="opcional">O cliente escolhe: Pix antes ou no local</option></select></label>
       <p class="miudo so-pet">O leva e traz agora tem uma aba própria.</p>
       <label class="inline so-pet" style="margin-top:14px"><input type="checkbox" id="ng-pl-on"> Cobrar adicional por pelo longo (no banho e na tosa, a secretária pergunta ao cliente se o pelo está curto ou longo)</label>
@@ -1685,12 +1686,14 @@ function textoPorte() {
 function textoPix() {
   const on = $("ng-pix").checked, cli = tipo() === "clinica", semChave = on && !D.negocio.tem_asaas;
   $("ng-l-modo").classList.toggle("esconde", !on || cli);
-  $("ng-pix-txt").textContent = semChave ? "Falta configurar a chave do Asaas. Até lá, a secretária trabalha como se estivesse desligado. Fale com a Automatikai."
+  $("ng-pix-implantar").classList.toggle("esconde", !!D.negocio.tem_asaas);
+  $("ng-pix-falar").href = "https://wa.me/5512997621359?text=" + encodeURIComponent("Olá! Quero a implantação do Pix pelo WhatsApp no meu negócio: " + (D.negocio.nome || "") + ".");
+  $("ng-pix-txt").textContent = semChave ? "A conta para receber ainda não foi ligada. Até lá, a secretária trabalha como se estivesse desligado: o pagamento é no local, no dia."
     : !on ? "Desligado: o pagamento é no local, no dia. A secretária não manda Pix, não pede CPF e só diz o valor."
     : cli ? "Ligado: ao confirmar a consulta particular, a secretária pede o CPF e manda o link do Pix. Convênio e avaliação gratuita não têm cobrança."
-    : "Ligado: a secretária pede o CPF e manda o link do Pix, pelo Asaas." + (ePet() ? " A taxa do leva e traz entra no mesmo Pix." : "");
+    : "Ligado: a secretária pede o CPF e manda o link do Pix." + (ePet() ? " A taxa do leva e traz entra no mesmo Pix." : "");
 }
-$("ng-pix").addEventListener("change", textoPix);
+$("ng-pix").addEventListener("change", () => { if ($("ng-pix").checked && !D.negocio.tem_asaas) { $("ng-pix").checked = false; textoPix(); $("ng-pix-txt").textContent = "Ainda não dá para ligar: falta a implantação do Pix."; } else textoPix(); });
 function preencherNegocio() {
   const n = D.negocio;
   $("ng-nome").value = n.nome || ""; $("ng-endereco").value = n.endereco || ""; $("ng-fuso").value = n.fuso || "America/Campo_Grande"; $("ng-horario").value = n.horario_texto || ""; $("ng-contatos").value = n.contatos || "";
