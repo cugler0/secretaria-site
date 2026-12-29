@@ -220,7 +220,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
 
   <!-- SERVIÇOS -->
   <section id="s-servicos" class="esconde">
-    <details class="ajuda"><summary>Como funciona a aba Serviços</summary><ul><li class="nao-clinica">É daqui que a secretária tira o que você faz, o preço e o tempo de cada serviço. O que não está aqui ela não oferece.</li><li class="so-clinica">Use para o que não é consulta, como limpeza ou clareamento. O valor da consulta fica na aba Equipe e horários. Quem só faz consulta não precisa cadastrar nada.</li><li><strong>Duração:</strong> é o tempo que o horário fica ocupado na agenda.</li><li><strong>Preço vazio:</strong> a secretária diz que é a combinar.</li><li class="so-clinica"><strong>Precisa de avaliação antes:</strong> ela marca a avaliação, não o serviço. Depois a sua equipe marca em Novo agendamento, com o tempo e o valor combinados.</li><li class="so-clinica">O pagamento dos serviços é na clínica, no dia. A secretária não gera Pix para eles.</li><li><strong>Instruções:</strong> vão junto com a confirmação do agendamento, exatamente como você escrever.</li><li><strong>Retorno sugerido:</strong> depois desse prazo, a pessoa aparece na aba Retorno.</li></ul></details>
+    <details class="ajuda"><summary>Como funciona a aba Serviços</summary><ul><li class="nao-clinica">É daqui que a secretária tira o que você faz, o preço e o tempo de cada serviço. O que não está aqui ela não oferece.</li><li class="so-clinica">Use para o que não é consulta, como limpeza ou clareamento. O valor da consulta fica na aba Equipe e horários. Quem só faz consulta não precisa cadastrar nada.</li><li><strong>Quem faz:</strong> marque as pessoas que fazem o serviço. Se o cliente não escolher ninguém, a secretária reveza entre elas.<span class="nao-clinica"> Sem ninguém marcado, ela entende que todos da equipe fazem.</span></li><li><strong>Duração:</strong> é o tempo que o horário fica ocupado na agenda.</li><li><strong>Preço vazio:</strong> a secretária diz que é a combinar.</li><li class="so-clinica"><strong>Precisa de avaliação antes:</strong> ela marca a avaliação, não o serviço. Depois a sua equipe marca em Novo agendamento, com o tempo e o valor combinados.</li><li class="so-clinica">O pagamento dos serviços é na clínica, no dia. A secretária não gera Pix para eles.</li><li><strong>Instruções:</strong> vão junto com a confirmação do agendamento, exatamente como você escrever.</li><li><strong>Retorno sugerido:</strong> depois desse prazo, a pessoa aparece na aba Retorno.</li></ul></details>
     <div class="cartao">
       <h2 id="sv-titulo">Novo serviço</h2>
       <input type="hidden" id="sv-id">
@@ -292,7 +292,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
 
   <!-- EQUIPE -->
   <section id="s-equipe" class="esconde">
-    <details class="ajuda"><summary>Como funciona a Equipe</summary><ul><li>Cada pessoa aqui tem a própria agenda no Google. A secretária só marca dentro do horário dela.</li><li><strong>Dizer este nome ao cliente:</strong> desligue quando a agenda não é de uma pessoa, como Banho e tosa.</li><li><strong>Atendimentos ao mesmo tempo:</strong> quantos clientes cabem no mesmo horário. Ex.: 3 mesas de banho = 3.</li><li class="so-clinica"><strong>Criança ou adulto:</strong> marcando um só, a secretária não agenda o outro. Criança vai até 12 anos e adulto começa em 18. De 13 a 17 ela marca com qualquer um.</li><li><strong>Desativar:</strong> a secretária para de marcar com essa pessoa. A agenda dela continua no Google.</li></ul></details>
+    <details class="ajuda"><summary>Como funciona a Equipe</summary><ul><li><strong>Quem faz cada serviço:</strong> escolha na aba Serviços, no campo Quem faz.</li><li>Cada pessoa aqui tem a própria agenda no Google. A secretária só marca dentro do horário dela.</li><li><strong>Dizer este nome ao cliente:</strong> desligue quando a agenda não é de uma pessoa, como Banho e tosa.</li><li><strong>Atendimentos ao mesmo tempo:</strong> quantos clientes cabem no mesmo horário. Ex.: 3 mesas de banho = 3.</li><li class="so-clinica"><strong>Criança ou adulto:</strong> marcando um só, a secretária não agenda o outro. Criança vai até 12 anos e adulto começa em 18. De 13 a 17 ela marca com qualquer um.</li><li><strong>Desativar:</strong> a secretária para de marcar com essa pessoa. A agenda dela continua no Google.</li></ul></details>
     <div id="eq-lista"></div>
     <div class="cartao" id="eq-form">
       <h2 id="eq-titulo">Adicionar profissional</h2>
@@ -1486,7 +1486,7 @@ $("bl-btn").onclick = async () => {
 // ---------- Serviços ----------
 function desenharServicos() {
   $("sv-lista").innerHTML = D.servicos.length ? D.servicos.map(s => '<tr><td><strong>' + esc(s.nome) + '</strong>' + (s.especie === "gato" ? ' <span class="etiqueta">gato</span>' : "") + (s.porte ? ' <span class="etiqueta">' + esc(s.porte) + '</span>' : "") + (s.precisa_avaliacao ? ' <span class="etiqueta ambar">avaliação antes</span>' : "") +
-    (s.profissional_ids && s.profissional_ids.length ? '<div class="miudo">' + esc(D.profissionais.filter(p => s.profissional_ids.includes(p.id)).map(p => p.nome).join(", ")) + '</div>' : "") +
+    (s.profissional_ids && s.profissional_ids.length ? '<div class="miudo">' + esc(D.profissionais.filter(p => s.profissional_ids.includes(p.id)).map(p => p.nome).join(", ")) + '</div>' : tipo() !== "clinica" && D.profissionais.filter(p => p.ativo).length > 1 ? '<div class="miudo">Todos da equipe</div>' : "") +
     '</td><td>' + s.duracao + ' min</td><td>' + reais(s.preco) + '</td><td style="white-space:nowrap"><button class="sec peq" data-editar="' + s.id + '">Editar</button> <button class="perigo peq" data-apagar="' + s.id + '">Apagar</button></td></tr>').join("")
     : '<tr><td colspan="4" class="vazio">Nenhum serviço ainda. A secretária precisa dos serviços para marcar horários.</td></tr>';
 }
@@ -1507,6 +1507,12 @@ $("sv-lista").addEventListener("click", async ev => {
 $("sv-salvar").onclick = async () => {
   const st = $("sv-msg");
   if (tipo() === "clinica" && D.profissionais.filter(p => p.ativo).length > 1 && !$("sv-profs").querySelector("input:checked")) return mostrar(st, "Marque quem faz este serviço.", "erro");
+  if (tipo() !== "clinica" && !$("sv-profs").querySelector("input:checked")) {
+    const eq = D.profissionais.filter(p => p.ativo).map(p => p.nome);
+    if (eq.length > 1 && !confirm("Você não marcou quem faz " + ($("sv-nome").value.trim() || "este serviço") + ".\n\nTodos da equipe fazem: " + eq.join(", ") + "?\n\nOK: sim, todos fazem.\nCancelar: voltar e marcar em Quem faz.")) {
+      mostrar(st, "Marque em Quem faz as pessoas que fazem este serviço e salve de novo.", "erro"); $("sv-profs").querySelector("input")?.focus(); return;
+    }
+  }
   $("sv-salvar").disabled = true;
   try {
     await api("servico_salvar", { id: $("sv-id").value, nome: $("sv-nome").value, duracao: $("sv-dur").value.trim(), preco: num($("sv-preco").value), porte: $("sv-porte").value, especie: $("sv-especie").value, retorno_dias: $("sv-ret").value.trim(), precisa_avaliacao: tipo() === "clinica" && $("sv-aval").checked, instrucoes: $("sv-ins").value,
