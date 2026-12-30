@@ -68,6 +68,9 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
 .cl-num dt{color:var(--suave);font-size:.85rem}
 .cl-num dd{margin:0;font-weight:700;font-size:1.15rem;font-variant-numeric:tabular-nums}
 #dlg-x{max-width:560px}
+.eq-partes{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#ebe7db;border-radius:12px;padding:4px;margin-bottom:16px}
+.eq-partes button{background:none;color:var(--suave);border-radius:9px;padding:11px 8px}
+.eq-partes button[aria-pressed=true]{background:#fff;color:var(--tinta);box-shadow:0 1px 2px rgba(0,0,0,.12)}
 .im-item{padding:12px 0;border-top:1px solid var(--linha)}.im-item:first-child{border-top:0}.im-item.fora{opacity:.5}
 .im-item label{margin:6px 0 0}.im-item .im-t{align-items:flex-start;margin:0}.im-c{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 10px}.im-cx{color:var(--tinta)}.im-cx input{max-width:140px}.im-nota{margin:8px 0 0}.im-conta{margin:8px 0 0;padding:9px 12px;border-radius:9px;background:var(--papel)}
 .cam-q{position:relative;background:#000;border-radius:10px;overflow:hidden;aspect-ratio:4/3}
@@ -329,8 +332,8 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
 
   <!-- ESTOQUE -->
   <section id="s-estoque" class="esconde">
-    <details class="ajuda"><summary>Como funciona o Estoque</summary><ul><li><strong>Cadastrar vários:</strong> pelo arquivo XML da nota do fornecedor, por planilha ou lendo um código atrás do outro.</li><li><strong>Ler código:</strong> com a câmera ou com o leitor. Se o produto já existe, pergunta se chegou ou se você usou. Se é novo, abre o cadastro com o código preenchido.</li><li><strong>Usei:</strong> para o que se gasta no trabalho, como lâmina, luva, tintura ou shampoo do banho. Toda a equipe pode marcar.</li><li class="nao-clinica"><strong>Material de uso:</strong> marque no cadastro o que não é para vender. Fica fora da aba Vendas e não precisa de preço.</li><li class="nao-clinica">Cada venda baixa sozinha. Venda cancelada volta sozinha.</li><li><strong>Chegou mercadoria:</strong> soma ao que já tem. Se quiser, já anota a compra como gasto no Caixa.</li><li><strong>Perda:</strong> vencido ou quebrado.</li><li><strong>Contagem:</strong> conte na prateleira e escreva o número. O sistema acerta a diferença.</li><li>Produto fica em Acabando quando chega no número que você escolheu, e em Vencendo quando faltam 30 dias.</li><li>Só o dono vê o custo e mexe no cadastro.</li></ul></details>
-    <div id="eq-principal"><div class="cm-topo" style="margin-bottom:12px"><h2>Produtos</h2><div class="acoes" style="margin:0"><button class="sec peq" id="eq-cam">Ler código</button><button class="sec peq" id="eq-varios">Cadastrar vários</button><button class="peq" id="eq-novo">Novo produto</button></div></div>
+    <details class="ajuda"><summary>Como funciona o Estoque</summary><ul><li><strong>Cadastrar vários:</strong> pelo arquivo XML da nota do fornecedor, por planilha ou lendo um código atrás do outro.</li><li><strong>Ler código:</strong> com a câmera ou com o leitor. Se já existe, abre para somar o que chegou. No material de uso, pergunta se chegou ou se você usou. Se é novo, abre o cadastro com o código preenchido.</li><li class="nao-clinica"><strong>São dois estoques separados:</strong> Para vender e Material de uso. O material de uso não aparece na aba Vendas e não precisa de preço.</li><li><strong>Usei:</strong> no Material de uso, para o que se gasta no trabalho, como lâmina, luva, tintura ou shampoo do banho. Toda a equipe pode marcar.</li><li class="nao-clinica">Cadastrou no lugar errado? Em Editar, marque ou desmarque É material de uso.</li><li class="nao-clinica">Cada venda baixa sozinha. Venda cancelada volta sozinha.</li><li><strong>Chegou mercadoria:</strong> soma ao que já tem. Se quiser, já anota a compra como gasto no Caixa.</li><li><strong>Perda:</strong> vencido ou quebrado.</li><li><strong>Contagem:</strong> conte na prateleira e escreva o número. O sistema acerta a diferença.</li><li>Produto fica em Acabando quando chega no número que você escolheu, e em Vencendo quando faltam 30 dias.</li><li>Só o dono vê o custo e mexe no cadastro.</li></ul></details>
+    <div id="eq-principal"><div class="eq-partes" id="eq-partes"><button type="button" data-uso="0" aria-pressed="true">Para vender</button><button type="button" data-uso="1" aria-pressed="false">Material de uso</button></div><div class="cm-topo" style="margin-bottom:12px"><h2 id="eq-t">Produtos</h2><div class="acoes" style="margin:0"><button class="sec peq" id="eq-cam">Ler código</button><button class="sec peq" id="eq-varios">Cadastrar vários</button><button class="peq" id="eq-novo">Novo produto</button></div></div>
     <label>Procurar<input id="eq-busca" autocomplete="off" placeholder="Nome, categoria ou código"></label>
     <p class="msg" id="eq-msg" role="status"></p><div id="eq-resumo"></div><div id="eq-lista"></div></div><div id="eq-imp" class="esconde"></div>
   </section>
@@ -2357,9 +2360,9 @@ $("dm9-pet").addEventListener("click", () => trocarDemo9803("petshop"));
 // ---------- Início ----------
 $("bl-data").value = hojeISO();
 </script>
-<script src="extra.js?v=5"></script>
+<script src="extra.js?v=6"></script>
 <script src="camera.js?v=3"></script>
-<script src="importar.js?v=5"></script>
+<script src="importar.js?v=6"></script>
 <script>
 carregar().then(() => { if (D) abrirAba((() => { try { return sessionStorage.getItem("sec_aba"); } catch (e) { return null; } })() || "agenda"); });
 </script>
