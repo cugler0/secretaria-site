@@ -69,7 +69,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
 .cl-num dd{margin:0;font-weight:700;font-size:1.15rem;font-variant-numeric:tabular-nums}
 #dlg-x{max-width:560px}
 .im-item{padding:12px 0;border-top:1px solid var(--linha)}.im-item:first-child{border-top:0}.im-item.fora{opacity:.5}
-.im-item label{margin:6px 0 0}.im-item .im-t{align-items:flex-start;margin:0}.im-c{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 10px}.im-c .im-cx{grid-column:1/-1}.im-cx{color:var(--ambar)}
+.im-item label{margin:6px 0 0}.im-item .im-t{align-items:flex-start;margin:0}.im-c{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 10px}.im-cx{color:var(--tinta)}.im-cx input{max-width:140px}.im-nota{margin:8px 0 0}.im-conta{margin:8px 0 0;padding:9px 12px;border-radius:9px;background:var(--papel)}
 .cam-q{position:relative;background:#000;border-radius:10px;overflow:hidden;aspect-ratio:4/3}
 .cam-q video{width:100%;height:100%;object-fit:cover;display:block}
 .cam-q i{position:absolute;left:8%;right:8%;top:30%;bottom:30%;border:3px solid #fff;border-radius:10px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
@@ -2359,7 +2359,7 @@ $("bl-data").value = hojeISO();
 </script>
 <script src="extra.js?v=4"></script>
 <script src="camera.js?v=1"></script>
-<script src="importar.js?v=2"></script>
+<script src="importar.js?v=3"></script>
 <script>
 carregar().then(() => { if (D) abrirAba((() => { try { return sessionStorage.getItem("sec_aba"); } catch (e) { return null; } })() || "agenda"); });
 </script>
