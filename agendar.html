@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta property="og:title" content="Agende o seu horário">
+<meta property="og:description" content="Escolha o serviço, o dia e a hora.">
+<title>Agendar horário</title>
+<link rel="stylesheet" href="estilo.css">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+main{max-width:560px;margin:0 auto;padding:24px 16px 48px}
+.topo{margin-bottom:20px}
+.topo h1{font-size:1.5rem;text-wrap:balance}
+section{margin-bottom:26px;scroll-margin-top:12px}
+h2{font-size:1.1rem}
+.op{display:grid;grid-template-columns:auto 1fr auto;gap:2px 12px;align-items:center;background:#fff;border:1px solid var(--linha);border-radius:10px;padding:12px 14px;margin:0 0 8px;color:var(--tinta);font-size:1rem;cursor:pointer}
+.op input{width:20px;height:20px;accent-color:var(--azul);grid-row:1/3}
+.op .n{font-weight:600}
+.op .p{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
+.op .d{grid-column:2/4;color:var(--suave);font-size:.88rem}
+.op:has(input:checked){border-color:var(--azul);background:var(--azul-claro)}
+.op:has(input:focus-visible){outline:2px solid var(--azul);outline-offset:2px}
+.quem{display:flex;flex-wrap:wrap;gap:8px}
+.bt{background:#fff;color:var(--tinta);border:1px solid var(--linha);min-height:44px;padding:8px 14px}
+.bt[aria-pressed=true]{background:var(--azul);border-color:var(--azul);color:#fff}
+.dias{display:flex;gap:8px;overflow-x:auto;padding:3px 3px 10px;margin:0 -3px;scroll-snap-type:x proximity}
+.dias .bt{flex:none;min-width:66px;line-height:1.25;scroll-snap-align:start;font-weight:400;font-size:.88rem}
+.dias .bt strong{display:block;font-size:1.05rem}
+.turno{color:var(--suave);font-size:.9rem;margin:14px 0 6px}
+.horas{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px}
+.horas .bt{padding:8px 4px;font-variant-numeric:tabular-nums}
+.resumo{font-size:1.05rem;margin:0 0 4px}
+#f button{width:100%;margin-top:16px;min-height:50px}
+.quando{font-size:1.3rem;font-weight:700;line-height:1.35;margin:4px 0 10px}
+.pe{color:var(--suave);font-size:.85rem;margin-top:32px}
+#mel{position:absolute;left:-9999px}
+</style>
+</head>
+<body>
+<main>
+  <div class="topo"><h1 id="nome">Carregando…</h1><p class="sub" id="end"></p></div>
+  <p class="msg" id="geral" role="alert"></p>
+  <div id="ja" class="cartao esconde"></div>
+
+  <div id="marcar" class="esconde">
+    <section id="p1"><h2>O que você quer fazer?</h2><div id="svs"></div></section>
+    <section id="p2" class="esconde"><h2>Com quem?</h2><div class="quem" id="profs"></div></section>
+    <section id="p3" class="esconde"><h2>Que dia e hora?</h2><p class="sub" id="tot"></p><div id="agenda" aria-live="polite"></div></section>
+    <section id="p4" class="esconde"><h2>Seus dados</h2>
+      <div class="cartao">
+        <p class="resumo" id="res"></p>
+        <form id="f">
+          <label>Seu nome<input id="nm" autocomplete="name" maxlength="60" required></label>
+          <label>Seu WhatsApp, com DDD<input id="tl" type="tel" inputmode="tel" autocomplete="tel-national" maxlength="20" placeholder="67 99999-1234" required></label>
+          <label id="mel" aria-hidden="true">Não preencha<input id="site" tabindex="-1" autocomplete="off"></label>
+          <button id="ok">Confirmar horário</button>
+          <p class="msg" id="fm" role="alert"></p>
+        </form>
+        <p class="miudo" style="margin:0">O pagamento é no local. Seus dados são usados só para este atendimento.</p>
+      </div>
+    </section>
+  </div>
+
+  <div id="feito" class="esconde"></div>
+  <p class="pe">Agenda por Automatik.ai</p>
+</main>
+<script src="api.js"></script>
+<script>
+const Q = new URLSearchParams(location.search), ls = { get(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+let N = (Q.get("n") || "").toLowerCase(), I = null, S = { sv: [], prof: "", dia: "", hora: "", r: null, vez: 0 };
+const ver = (id, sim) => $(id).classList.toggle("esconde", !sim);
+async function pedir(acao, dados) {
+  const { status, d } = await postar("sec-agendar", { acao, dados });
+  if (d.ok !== true) { const e = new Error(d.msg || "Não deu certo agora. Tente de novo em instantes."); e.ocupado = !!d.ocupado; throw e; }
+  return d;
+}
+const dt = iso => { const [a, m, d] = iso.slice(0, 10).split("-").map(Number); return new Date(a, m - 1, d, 12); };
+const horaBR = h => Number(h.slice(0, 2)) + "h" + (h.slice(3, 5) === "00" ? "" : h.slice(3, 5));
+const diaBR = iso => dt(iso).toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit" });
+const quando = (dia, h) => { const t = diaBR(dia) + (Number(h.slice(0, 2)) === 1 ? ", à " : ", às ") + horaBR(h); return t[0].toUpperCase() + t.slice(1); };
+const tempo = m => m < 60 ? m + " min" : Math.floor(m / 60) + "h" + (m % 60 ? String(m % 60).padStart(2, "0") : "");
+const nrm = s => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+
+async function iniciar() {
+  if (Q.get("c")) return abrirAgendado(Q.get("c"));
+  if (!N) { $("nome").textContent = "Agendamento"; return mostrar($("geral"), "Este endereço está incompleto. Peça o link de novo ao estabelecimento.", "erro"); }
+  try { I = await pedir("abrir", { n: N }); } catch (e) { $("nome").textContent = "Agendamento"; return mostrar($("geral"), e.message, "erro"); }
+  $("nome").textContent = I.nome; $("end").textContent = I.endereco || ""; document.title = "Agendar - " + I.nome;
+  if (!I.servicos.length) return mostrar($("geral"), "Ainda não há serviços para agendar por aqui. Fale direto com o estabelecimento.", "erro");
+  $("svs").innerHTML = I.servicos.map(s => '<label class="op"><input type="checkbox" value="' + s.id + '"><span class="n">' + esc(s.nome) + '</span><span class="p">' + (s.preco == null ? "a combinar" : reais(s.preco)) + '</span><span class="d">' + tempo(s.duracao) + (s.descricao && nrm(s.descricao) !== nrm(s.nome) ? ", " + esc(s.descricao) : "") + '</span></label>').join("");
+  const g = ls.get("ag_" + N) || {}; $("nm").value = g.nome || ""; $("tl").value = g.tel || "";
+  ver("marcar", true);
+  if (g.c) pedir("ver", { c: g.c }).then(a => { if (a.situacao !== "marcado") return; $("ja").innerHTML = '<p style="margin:0">Você já tem horário: <strong>' + esc(quando(a.inicio, a.inicio.slice(11, 16))) + '</strong>. <a href="?c=' + encodeURIComponent(g.c) + '">Ver ou cancelar</a></p>'; ver("ja", true); }).catch(() => {});
+}
+$("svs").addEventListener("change", () => {
+  S.sv = [...$("svs").querySelectorAll("input:checked")].map(i => i.value); S.hora = ""; ver("p4", false);
+  if (!S.sv.length) { ver("p2", false); ver("p3", false); return; }
+  if (S.sv.length > 6) return mostrar($("geral"), "Escolha até 6 serviços por vez.", "erro");
+  const esc_ = I.servicos.filter(s => S.sv.includes(String(s.id))), pode = I.profs.filter(p => esc_.every(s => !(s.profs || []).length || s.profs.map(String).includes(String(p.id))));
+  if (S.prof && !pode.some(p => String(p.id) === S.prof)) S.prof = "";
+  if (pode.length < 2) S.prof = "";
+  $("profs").innerHTML = '<button type="button" class="bt" data-p="">Tanto faz</button>' + pode.map(p => '<button type="button" class="bt" data-p="' + p.id + '">' + esc(p.nome) + '</button>').join("");
+  ver("p2", pode.length > 1); marcaProf(); buscar();
+});
+const marcaProf = () => $("profs").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.p === S.prof));
+$("profs").addEventListener("click", ev => { const b = ev.target.closest("button"); if (!b) return; S.prof = b.dataset.p; S.hora = ""; ver("p4", false); marcaProf(); buscar(); });
+async function buscar(aviso) {
+  const vez = ++S.vez; ver("p3", true); $("tot").textContent = ""; $("agenda").innerHTML = '<p class="sub">Procurando horários livres…</p>';
+  let r; try { r = await pedir("horarios", { n: N, servicos: S.sv, prof: S.prof }); } catch (e) { if (vez === S.vez) $("agenda").innerHTML = '<p class="msg erro">' + esc(e.message) + '</p><button type="button" class="sec" id="denovo">Tentar de novo</button>'; return; }
+  if (vez !== S.vez) return; S.r = r;
+  $("tot").textContent = r.servico + ": " + (r.preco == null ? "preço a combinar" : reais(r.preco)) + ", " + tempo(r.duracao) + ".";
+  const ds = Object.keys(r.dias); if (!ds.includes(S.dia)) S.dia = ds[0] || "";
+  desenharAgenda(aviso);
+}
+function desenharAgenda(aviso) {
+  const ds = Object.keys(S.r.dias), pos = ($("agenda").querySelector(".dias") || {}).scrollLeft || 0;
+  if (!ds.length) { $("agenda").innerHTML = '<p>Sem horário livre nos próximos ' + I.dias + ' dias' + (S.prof ? " com essa pessoa. Tente Tanto faz." : ".") + '</p>'; return; }
+  const h = S.r.dias[S.dia], turnos = [["Manhã", h.filter(x => x < "12:00")], ["Tarde", h.filter(x => x >= "12:00" && x < "18:00")], ["Noite", h.filter(x => x >= "18:00")]];
+  $("agenda").innerHTML = (aviso ? '<p class="msg erro">' + esc(aviso) + '</p>' : "") + '<div class="dias">' + ds.map(d => '<button type="button" class="bt" data-d="' + d + '" aria-pressed="' + (d === S.dia) + '" aria-label="' + esc(diaBR(d)) + '">' + dt(d).toLocaleDateString("pt-BR", { weekday: "short" }).replace(".", "") + '<strong>' + d.slice(8, 10) + "/" + d.slice(5, 7) + '</strong></button>').join("") + '</div>' +
+    turnos.filter(t => t[1].length).map(t => '<p class="turno">' + t[0] + '</p><div class="horas">' + t[1].map(x => '<button type="button" class="bt" data-h="' + x + '" aria-pressed="' + (x === S.hora) + '">' + x + '</button>').join("") + '</div>').join("");
+  $("agenda").querySelector(".dias").scrollLeft = pos;
+}
+$("agenda").addEventListener("click", ev => {
+  const b = ev.target.closest("button"); if (!b) return;
+  if (b.id === "denovo") return buscar();
+  if (b.dataset.d) { S.dia = b.dataset.d; S.hora = ""; ver("p4", false); return desenharAgenda(); }
+  S.hora = b.dataset.h; desenharAgenda();
+  const p = I.profs.find(x => String(x.id) === S.prof);
+  $("res").innerHTML = '<strong>' + esc(quando(S.dia, S.hora)) + '</strong><br>' + esc(S.r.servico) + (p ? " com " + esc(p.nome) : "") + '<br>' + (S.r.preco == null ? "Preço a combinar" : reais(S.r.preco));
+  mostrar($("fm"), ""); ver("p4", true); $("p4").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" });
+});
+$("f").onsubmit = async ev => {
+  ev.preventDefault(); if ($("site").value) return; const nome = $("nm").value.trim(), tel = $("tl").value;
+  if (nome.replace(/[^\p{L}]/gu, "").length < 2) { $("nm").focus(); return mostrar($("fm"), "Escreva o seu nome.", "erro"); }
+  if (tel.replace(/\D/g, "").length < 10) { $("tl").focus(); return mostrar($("fm"), "Escreva o WhatsApp com DDD. Ex.: 67 99999-1234.", "erro"); }
+  $("ok").disabled = true; $("ok").textContent = "Marcando…"; mostrar($("fm"), "");
+  try {
+    const r = await pedir("marcar", { n: N, servicos: S.sv, prof: S.prof, dia: S.dia, hora: S.hora, nome, telefone: tel });
+    ls.set("ag_" + N, { nome, tel, c: r.c }); ver("marcar", false); ver("ja", false);
+    if (r.c) { history.replaceState(null, "", "?c=" + r.c); await abrirAgendado(r.c, true); }
+    else desenharFeito({ situacao: "marcado", negocio: I.nome, slug: N, endereco: I.endereco, servico: r.servico, profissional: r.profissional, valor: r.valor, inicio: r.inicio, nome }, "", true);
+    scrollTo(0, 0);
+  } catch (e) {
+    if (e.ocupado) { S.hora = ""; ver("p4", false); buscar(e.message); $("p3").scrollIntoView(); } else mostrar($("fm"), e.message, "erro");
+  } finally { $("ok").disabled = false; $("ok").textContent = "Confirmar horário"; }
+};
+
+// ---------- Horário já marcado ----------
+async function abrirAgendado(c, novo) {
+  let a; try { a = await pedir("ver", { c }); } catch (e) {
+    if (novo) { $("feito").innerHTML = '<div class="cartao"><h2>Horário marcado</h2><p>' + esc(quando(S.dia, S.hora)) + '</p></div>'; return ver("feito", true); }
+    $("nome").textContent = "Seu horário"; return mostrar($("geral"), e.message, "erro");
+  }
+  desenharFeito(a, c, novo);
+}
+function desenharFeito(a, c, novo) {
+  $("nome").textContent = a.negocio; $("end").textContent = a.endereco || ""; document.title = "Seu horário - " + a.negocio;
+  const m = a.situacao === "marcado", tit = m ? (novo ? "Horário marcado" : "Seu horário") : a.situacao === "cancelado" ? "Horário cancelado" : a.situacao === "passou" ? "Este horário já passou" : "Este horário foi mudado ou cancelado";
+  $("feito").innerHTML = '<div class="cartao"><h2>' + tit + '</h2><p class="quando"' + (a.situacao === "cancelado" ? ' style="text-decoration:line-through;color:var(--suave)"' : "") + '>' + esc(quando(a.inicio, a.inicio.slice(11, 16))) + '</p><p>' + esc(a.servico) + (a.profissional ? " com " + esc(a.profissional) : "") + '<br>' + (a.valor == null ? "Preço a combinar" : reais(a.valor) + ", pagamento no local") + '<br>Em nome de ' + esc(a.nome) + '</p>' +
+    (m && c ? '<p class="miudo">Guarde esta página: é por ela que você cancela, se não puder ir.</p>' : a.situacao === "mudou" ? '<p class="miudo">Para saber o horário certo, fale direto com o estabelecimento.</p>' : "") +
+    '<div class="acoes">' + (m && a.endereco ? '<a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(a.negocio + ", " + a.endereco) + '" target="_blank" rel="noopener"><button type="button" class="sec" tabindex="-1">Como chegar</button></a>' : "") + (m && c ? '<button type="button" class="perigo" id="canc">Cancelar horário</button>' : "") + '<button type="button" class="' + (m ? "sec" : "") + '" id="outro">Marcar outro horário</button></div><p class="msg" id="cm" role="alert"></p></div>';
+  ver("feito", true);
+  $("outro").onclick = () => { location.href = "?n=" + encodeURIComponent(a.slug); };
+  if ($("canc")) $("canc").onclick = async () => {
+    const b = $("canc"); if (!b.dataset.certeza) { b.dataset.certeza = "1"; b.textContent = "Sim, cancelar"; return mostrar($("cm"), "Toque de novo para confirmar o cancelamento."); }
+    b.disabled = true; mostrar($("cm"), "Cancelando…");
+    try { desenharFeito(await pedir("cancelar", { c }), c); } catch (e) { b.disabled = false; mostrar($("cm"), e.message, "erro"); }
+  };
+}
+iniciar();
+</script>
+</body>
+</html>

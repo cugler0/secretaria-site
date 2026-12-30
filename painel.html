@@ -383,6 +383,19 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
         <div class="acoes"><button class="sec" id="at-salvar-inbox">Salvar código</button></div>
       </details>
     </div>
+    <div class="cartao esconde" id="lk-cartao">
+      <h2>Link para o cliente agendar sozinho</h2>
+      <p class="sub">O cliente abre o link, escolhe o serviço, o profissional, o dia e a hora. Cai na mesma Agenda da secretária, então dois clientes não pegam o mesmo horário. Funciona mesmo com a secretária desligada.</p>
+      <label class="status-robo" style="margin:0"><span class="chave"><input type="checkbox" id="lk-on"><span></span></span><strong id="lk-t">Link desligado</strong></label>
+      <div id="lk-box" class="esconde">
+        <label>Endereço do link<input id="lk-url" readonly></label>
+        <div class="acoes"><button type="button" class="peq" id="lk-copiar">Copiar link</button><a id="lk-abrir" target="_blank" rel="noopener"><button type="button" class="sec peq" tabindex="-1">Abrir</button></a></div>
+        <div class="linha"><label>O cliente marca com pelo menos<select id="lk-ant"><option value="0">Sem antecedência</option><option value="30">30 minutos antes</option><option value="60">1 hora antes</option><option value="120">2 horas antes</option><option value="240">4 horas antes</option><option value="720">12 horas antes</option><option value="1440">1 dia antes</option></select></label>
+        <label>Agenda aberta para<select id="lk-dias"><option value="7">Próximos 7 dias</option><option value="15">Próximos 15 dias</option><option value="30">Próximos 30 dias</option><option value="60">Próximos 60 dias</option></select></label></div>
+        <p class="miudo" style="margin:10px 0 0">Pelo link, o pagamento é sempre no local. Serviço que precisa de avaliação não aparece. Cada WhatsApp pode ter até 3 horários marcados.</p>
+      </div>
+      <p class="msg" id="lk-msg" role="status"></p>
+    </div>
     <div class="cartao">
       <h2>Dados do negócio</h2>
       <label>Nome<input id="ng-nome" maxlength="120"></label>
@@ -666,6 +679,7 @@ function abrirAba(nome) {
   if (nome === "frete") carregarFrete();
   if (nome === "agenda") carregarAgenda();
   if (nome === "retorno") carregarRetorno();
+  if (nome === "negocio") carregarLink();
   if (nome === "convites") carregarConvites();
   if (nome === "demo") carregarDemo9803();
 }
@@ -1282,7 +1296,7 @@ async function carregarResumo() {
   $("rm-copiar").disabled = false;
   $("rm-corpo").innerHTML = '<div class="cartao"><p class="rm-frase">' + esc(frase) + '</p></div>' +
     '<div class="cartao"><h2>Quem marcou</h2><table><thead><tr><th>Origem</th><th class="n">Horários</th><th class="n">Valor</th></tr></thead><tbody>' +
-    [["Secretária digital", ia], ["Sua equipe, pelo painel", g("equipe")], ["Direto na Agenda do Google", g("google")], ["Total", evs]].map(([t, x], i) => '<tr><td>' + (i === 3 ? "<strong>Total</strong>" : t) + '</td><td class="n">' + x.length + '</td><td class="n">' + reais(soma(x)) + '</td></tr>').join("") + '</tbody></table>' +
+    [["Secretária digital", ia], ["Sua equipe, pelo painel", g("equipe")], ...(g("link").length ? [["O próprio cliente, pelo link", g("link")]] : []), ["Direto na Agenda do Google", g("google")], ["Total", evs]].map(([t, x], i) => '<tr><td>' + (x === evs ? "<strong>Total</strong>" : t) + '</td><td class="n">' + x.length + '</td><td class="n">' + reais(soma(x)) + '</td></tr>').join("") + '</tbody></table>' +
     '<p class="miudo">Horários com data neste mês. Cancelados não entram. Os valores usam o preço cadastrado hoje' + (semValor ? "; " + pl(semValor, "horário ficou", "horários ficaram") + " sem valor (convênio ou preço a combinar)" : "") + '.</p></div>' +
     (nFr ? '<div class="cartao"><h2>Leva e traz</h2><p>' + pl(nFr, "atendimento", "atendimentos") + ' com leva e traz. As taxas somam <strong>' + reais(vFr) + '</strong> e já estão nos valores acima.</p></div>' : "") +
     '<div class="cartao"><h2>Quem veio e quem faltou</h2>' + (veio.length + faltas.length ? '<p>Vieram: <strong>' + veio.length + '</strong>. Faltaram: <strong>' + faltas.length + '</strong> (' + Math.round(faltas.length / (veio.length + faltas.length) * 100) + '% de faltas).' + (soma(faltas) ? " O valor das faltas é " + reais(soma(faltas)) + "." : "") + '</p>' : '<p class="sub">Na aba Agenda, abra um horário que já passou e marque Veio ou Faltou.</p>') +
@@ -1329,7 +1343,7 @@ async function carregarComissao(quieto) {
   $("cm-de").value = CM.de; $("cm-ate").value = CM.ate; const vez = ++CM.n;
   document.querySelectorAll("[data-cmp]").forEach(b => b.setAttribute("aria-pressed", cmPeriodo(b.dataset.cmp).join() === CM.de + "," + CM.ate));
   if (CM.ate < CM.de) return mostrar($("cm-msg"), "A data final vem antes da inicial.", "erro");
-  if ((new Date(CM.ate) - new Date(CM.de)) / 864e5 > 62) return mostrar($("cm-msg"), "Escolha até 2 meses por vez.", "erro");
+  if ((new Date(CM.ate) - new Date(CM.de)) / 864e5 > 44) return mostrar($("cm-msg"), "Escolha até 45 dias por vez.", "erro");
   mostrar($("cm-msg"), ""); if (quieto !== true) $("cm-corpo").innerHTML = '<p class="vazio">Carregando…</p>';
   try { const [r, l] = await Promise.all([api("comissao_ler", { de: CM.de, ate: CM.ate }), api("agenda_listar", { de: CM.de, ate: CM.ate })]); if (vez !== CM.n) return; CM.r = r; CM.evs = l.eventos; }
   catch (e) { if (vez === CM.n) { $("cm-corpo").innerHTML = ""; mostrar($("cm-msg"), e.message, "erro"); } return; }
@@ -1405,6 +1419,21 @@ $("cn-form").onsubmit = async ev => {
 };
 $("cm-config").addEventListener("input", () => { CM.sujo = true; mostrar($("cm-cmsg"), ""); });
 $("aba-comissao").addEventListener("click", carregarComissao);
+
+// ---------- Link de agendamento ----------
+async function carregarLink() {
+  const pode = DONO && ["barbearia", "salao"].includes(tipo()); $("lk-cartao").classList.toggle("esconde", !pode); if (!pode) return;
+  try { desenharLink(await api("link_ler")); } catch (e) { mostrar($("lk-msg"), e.message, "erro"); }
+}
+function desenharLink(r) {
+  $("lk-on").checked = r.ativo; $("lk-t").textContent = r.ativo ? "Link ligado" : "Link desligado"; $("lk-box").classList.toggle("esconde", !r.ativo);
+  $("lk-url").value = $("lk-abrir").href = location.origin + "/agendar.html?n=" + encodeURIComponent(r.slug); $("lk-ant").value = String(r.antecedencia); $("lk-dias").value = String(r.dias);
+}
+for (const k of ["lk-on", "lk-ant", "lk-dias"]) $(k).onchange = async () => {
+  try { desenharLink(await api("link_salvar", { ativo: $("lk-on").checked, antecedencia: Number($("lk-ant").value) || 0, dias: Number($("lk-dias").value) || 30 })); mostrar($("lk-msg"), k === "lk-on" ? ($("lk-on").checked ? "Link ligado. Copie e mande para os clientes." : "Link desligado. Os horários já marcados continuam na Agenda.") : "Salvo.", "ok"); }
+  catch (e) { mostrar($("lk-msg"), e.message, "erro"); carregarLink(); }
+};
+$("lk-copiar").onclick = async () => { try { await navigator.clipboard.writeText($("lk-url").value); mostrar($("lk-msg"), "Link copiado.", "ok"); } catch (e) { $("lk-url").select(); mostrar($("lk-msg"), "Copie o endereço que ficou marcado.", "erro"); } };
 
 // ---------- Leva e traz ----------
 const FR = { dia: "", n: 0, itens: [] };
