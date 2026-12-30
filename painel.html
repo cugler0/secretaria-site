@@ -51,6 +51,27 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
 .rm-falta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--linha)}
 .le-item{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--linha)}
 .le-item .acoes{margin:0}
+.cm-barra{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-bottom:12px}
+.cm-barra label{margin:0}
+.cm-barra button[aria-pressed=true]{background:var(--tinta);color:#fff}
+.cm-barra input{width:auto}
+.cm-barra .cm-novo{margin-left:auto}
+#s-comissao td,#s-comissao th{font-variant-numeric:tabular-nums}
+#s-comissao td.n,#s-comissao th.n{text-align:right;white-space:nowrap}
+.cm-rola{overflow-x:auto}
+@media (max-width:560px){.cm-rola th:nth-child(2),.cm-rola td:nth-child(2),.cm-rola th:nth-child(4),.cm-rola td:nth-child(4){display:none}.cm-barra .cm-novo{margin-left:0}}
+.cm-topo{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.cm-topo h2{margin:0}
+.cm-pagar{font-size:1.25rem;font-weight:700;margin:6px 0 0}
+.cm-item{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--linha)}
+.cm-item .acoes{grid-column:1/-1;margin:0}
+.cm-item .cm-val{text-align:right;font-variant-numeric:tabular-nums}
+.cm-item.cm-fora .cm-nome,.cm-item.cm-fora .cm-val{text-decoration:line-through;color:var(--suave)}
+.cm-cfg{border-top:1px solid var(--linha);padding:12px 0}
+.cm-cfg input{width:90px}
+.cm-cfg .cm-svs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:4px 16px;margin-top:8px}
+.cm-cfg .cm-svs label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0}
+.cm-cfg summary{cursor:pointer;color:var(--azul);font-size:.9rem;margin-top:8px;width:fit-content}
 .so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .ajuda{margin:0 0 14px}
 .ajuda summary{cursor:pointer;color:var(--azul);font-size:.92rem;font-weight:600;width:fit-content;padding:6px 0}
@@ -115,6 +136,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
     <button role="tab" data-aba="frete" id="aba-frete" class="esconde">Leva e traz</button>
     <button role="tab" data-aba="retorno">Retorno</button>
     <button role="tab" data-aba="resumo" id="aba-resumo" class="so-dono">Resumo</button>
+    <button role="tab" data-aba="comissao" id="aba-comissao" class="so-dono">Comissões</button>
     <button role="tab" data-aba="servicos" id="aba-servicos" class="esconde">Serviços</button>
     <button role="tab" data-aba="pacotes" id="aba-pacotes" class="esconde">Pacotes</button>
     <button role="tab" data-aba="equipe" id="aba-equipe" class="esconde">Equipe e horários</button>
@@ -216,6 +238,19 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
     </div>
     <p class="msg" id="rm-msg" role="status"></p>
     <div id="rm-corpo"></div>
+  </section>
+
+  <!-- COMISSÕES -->
+  <section id="s-comissao" class="esconde">
+    <details class="ajuda"><summary>Como funciona a aba Comissões</summary><ul><li>Soma os horários da Agenda que <strong>já terminaram</strong> e aplica a porcentagem de cada pessoa.</li><li><strong>Quem faltou não entra.</strong> Toque em Faltou no atendimento, aqui ou na aba Agenda. Sem marcação, conta como feito.</li><li><strong>Cobrou outro valor?</strong> Toque em Mudar valor. Muda só a comissão, não o preço da tabela.</li><li><strong>Atendeu alguém sem horário marcado?</strong> Use Adicionar atendimento.</li><li><strong>Marcar como pago</strong> guarda o que já foi acertado, para não pagar duas vezes. Dá para desfazer.</li><li class="so-pet">A taxa do leva e traz não entra na conta.</li><li>Só o dono vê esta aba.</li></ul></details>
+    <div class="cm-barra">
+      <button class="sec peq" data-cmp="semana">Esta semana</button><button class="sec peq" data-cmp="passada">Semana passada</button><button class="sec peq" data-cmp="mes">Este mês</button><button class="sec peq" data-cmp="mespassado">Mês passado</button>
+      <label>De<input type="date" id="cm-de"></label><label>Até<input type="date" id="cm-ate"></label>
+      <button class="peq cm-novo" id="cm-novo">Adicionar atendimento</button>
+    </div>
+    <p class="msg" id="cm-msg" role="status"></p>
+    <div id="cm-corpo"></div>
+    <div class="cartao"><h2>Porcentagem de cada um</h2><p class="sub">Quanto a pessoa recebe do valor do serviço.</p><div id="cm-config"></div><div class="acoes"><button id="cm-salvar" data-cmsalvar="1">Salvar porcentagens</button></div><p class="msg" id="cm-cmsg" role="status"></p></div>
   </section>
 
   <!-- SERVIÇOS -->
@@ -606,6 +641,8 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
   <p class="msg" id="dm-msg-st"></p>
 </dialog>
 
+<dialog id="dlg-cmval" aria-labelledby="cv-titulo"><form id="cv-form"><h2 id="cv-titulo">Valor cobrado</h2><p class="sub" id="cv-quem"></p><label>Valor (R$)<input id="cv-valor" inputmode="decimal"></label><p class="miudo">Deixe vazio para voltar ao preço da tabela.</p><p class="msg" id="cv-msg" role="status"></p><div class="acoes"><button type="submit" id="cv-salvar">Salvar</button><button type="button" class="sec" id="cv-fechar">Fechar</button></div></form></dialog>
+<dialog id="dlg-cmnovo" aria-labelledby="cn-titulo"><form id="cn-form"><h2 id="cn-titulo">Atendimento sem horário marcado</h2><label>Quem atendeu<select id="cn-prof"></select></label><label>Dia<input type="date" id="cn-dia"></label><label>Serviço<select id="cn-sv"></select></label><label id="cn-l-desc" class="esconde">O que foi feito<input id="cn-desc" maxlength="80"></label><label>Valor cobrado (R$)<input id="cn-valor" inputmode="decimal"></label><p class="msg" id="cn-msg" role="status"></p><div class="acoes"><button type="submit" id="cn-salvar">Adicionar</button><button type="button" class="sec" id="cn-fechar">Fechar</button></div></form></dialog>
 <script src="api.js"></script>
 <script>
 if (!pegarToken()) location.replace("entrar.html");
@@ -1257,6 +1294,117 @@ $("rm-ant").onclick = () => passoMes(-1); $("rm-prox").onclick = () => passoMes(
 $("rm-corpo").addEventListener("click", ev => { const b = ev.target.closest("[data-pedir]"); if (b) window.open(b.dataset.pedir, "_blank", "noopener"); });
 $("rm-copiar").onclick = async () => { try { await navigator.clipboard.writeText(RM.txt); mostrar($("rm-msg"), "Resumo copiado.", "ok"); } catch (e) { mostrar($("rm-msg"), "Não deu para copiar neste navegador.", "erro"); } };
 $("aba-resumo").addEventListener("click", carregarResumo);
+
+// ---------- Comissões ----------
+const CM = { de: "", ate: "", n: 0, r: null, evs: [], val: "" };
+const cent = v => Math.round((Number(v) + Number.EPSILON) * 100) / 100;
+const soData = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+const cmPct = (pid, sv) => { const c = ((CM.r || {}).config || {})[pid] || {}, e = sv ? (c.servicos || {})[sv.id] : null; return e != null ? Number(e) : c.pct != null ? Number(c.pct) : null; };
+// comissão de um atendimento; vários serviços juntos dividem o valor na proporção do preço de cada um
+function cmComissao(pid, valor, svs) {
+  if (valor == null) return null;
+  const soma = svs.reduce((t, s) => t + (Number(s.preco) || 0), 0);
+  const partes = svs.length > 1 && soma > 0 && svs.every(s => s.preco != null) ? svs.map(s => [Number(s.preco) / soma, cmPct(pid, s)]) : [[1, cmPct(pid, svs.length === 1 ? svs[0] : null)]];
+  return partes.some(p => p[1] == null) ? null : cent(partes.reduce((t, [f, p]) => t + valor * f * p / 100, 0));
+}
+function cmItens() {
+  const r = CM.r, l = [];
+  for (const e of CM.evs) {
+    if (e.bloqueio || e.dia_todo || !(new Date(e.fim || e.inicio) <= new Date())) continue;
+    const svs = servicosDoEvento(e), tab = valorServicos(e, r.pacotes), aj = r.ajustes[e.id], valor = aj != null ? Number(aj) : tab;
+    l.push({ tipo: "ag", id: e.id, pid: String(e.profissional_id), dia: e.inicio.slice(0, 10), hora: hm(e.inicio), quando: e.fim || e.inicio, nome: e.titulo.replace("[CONFIRMADO]", "").trim(), svs, valor, mudou: aj != null, pacote: r.pacotes.includes(e.id), faltou: e.presenca === "faltou" });
+  }
+  for (const a of r.avulsos) { const s = D.servicos.find(x => String(x.id) === String(a.servico_id)); l.push({ tipo: "av", id: String(a.id), pid: String(a.profissional_id), dia: a.dia, hora: "", quando: a.criado, nome: a.descricao, svs: s ? [s] : [], valor: Number(a.valor), faltou: false }); }
+  for (const i of l) { i.com = i.faltou ? 0 : cmComissao(i.pid, i.valor, i.svs); i.pago = r.pagos.some(p => String(p.profissional_id) === i.pid && i.dia >= p.de && i.dia <= p.ate && new Date(i.quando) <= new Date(p.em)); }
+  return l.sort((a, b) => (a.dia + a.hora).localeCompare(b.dia + b.hora));
+}
+function cmPeriodo(q) {
+  const h = new Date(), seg = new Date(h.getFullYear(), h.getMonth(), h.getDate() - (h.getDay() + 6) % 7);
+  if (q === "semana") return [soData(seg), soData(new Date(seg.getFullYear(), seg.getMonth(), seg.getDate() + 6))];
+  if (q === "passada") return [soData(new Date(seg.getFullYear(), seg.getMonth(), seg.getDate() - 7)), soData(new Date(seg.getFullYear(), seg.getMonth(), seg.getDate() - 1))];
+  const m = h.getMonth() - (q === "mespassado" ? 1 : 0); return [soData(new Date(h.getFullYear(), m, 1)), soData(new Date(h.getFullYear(), m + 1, 0))];
+}
+async function carregarComissao(quieto) {
+  if (!D || !DONO) return; if (!CM.de) [CM.de, CM.ate] = cmPeriodo("semana");
+  $("cm-de").value = CM.de; $("cm-ate").value = CM.ate; const vez = ++CM.n;
+  document.querySelectorAll("[data-cmp]").forEach(b => b.setAttribute("aria-pressed", cmPeriodo(b.dataset.cmp).join() === CM.de + "," + CM.ate));
+  if (CM.ate < CM.de) return mostrar($("cm-msg"), "A data final vem antes da inicial.", "erro");
+  if ((new Date(CM.ate) - new Date(CM.de)) / 864e5 > 62) return mostrar($("cm-msg"), "Escolha até 2 meses por vez.", "erro");
+  mostrar($("cm-msg"), ""); if (quieto !== true) $("cm-corpo").innerHTML = '<p class="vazio">Carregando…</p>';
+  try { const [r, l] = await Promise.all([api("comissao_ler", { de: CM.de, ate: CM.ate }), api("agenda_listar", { de: CM.de, ate: CM.ate })]); if (vez !== CM.n) return; CM.r = r; CM.evs = l.eventos; }
+  catch (e) { if (vez === CM.n) { $("cm-corpo").innerHTML = ""; mostrar($("cm-msg"), e.message, "erro"); } return; }
+  desenharComissao(); if (!CM.sujo) desenharCmConfig();
+}
+const cmProfs = () => D.profissionais.filter(p => p.ativo);
+function cmResumoDe(pid, itens) {
+  const m = itens.filter(i => i.pid === String(pid)), f = m.filter(i => !i.faltou), s = (l, k) => cent(l.reduce((t, i) => t + (i[k] || 0), 0));
+  return { m, feitos: f.length, faltas: m.length - f.length, bruto: s(f, "valor"), com: s(f, "com"), pagar: s(f.filter(i => !i.pago), "com"), brutoPagar: s(f.filter(i => !i.pago), "valor"), semValor: f.filter(i => i.valor == null).length, semPct: f.some(i => i.valor != null && i.com == null) };
+}
+function desenharComissao() {
+  const itens = cmItens(), ps = D.profissionais.filter(p => p.ativo || itens.some(i => i.pid === String(p.id))).map(p => ({ p, ...cmResumoDe(p.id, itens) })), pl = (n, u, v) => n + " " + (n === 1 ? u : v), curto = d => brData(d).slice(0, 5);
+  const abertos = new Set([...document.querySelectorAll("#cm-corpo details[open]")].map(d => d.dataset.p)), tot = k => cent(ps.reduce((t, x) => t + x[k], 0));
+  $("cm-corpo").innerHTML = '<div class="cartao"><h2>' + curto(CM.de) + ' a ' + curto(CM.ate) + '</h2><div class="cm-rola"><table><thead><tr><th>Nome</th><th class="n">Atendimentos</th><th class="n">Total feito</th><th class="n">Comissão</th><th class="n">Falta pagar</th></tr></thead><tbody>' +
+    ps.map(x => '<tr><td>' + esc(x.p.nome) + '</td><td class="n">' + x.feitos + '</td><td class="n">' + reais(x.bruto) + '</td><td class="n">' + (x.semPct ? "defina a %" : reais(x.com)) + '</td><td class="n">' + (x.semPct ? "-" : reais(x.pagar)) + '</td></tr>').join("") +
+    '<tr><td><strong>Total</strong></td><td class="n">' + ps.reduce((t, x) => t + x.feitos, 0) + '</td><td class="n">' + reais(tot("bruto")) + '</td><td class="n">' + reais(tot("com")) + '</td><td class="n"><strong>' + reais(tot("pagar")) + '</strong></td></tr></tbody></table></div><p class="miudo">Só entram horários que já terminaram. Sem marcação de falta, conta como feito.</p></div>' +
+    ps.filter(x => x.m.length || CM.r.pagos.some(g => String(g.profissional_id) === String(x.p.id))).map(x => {
+      const pgs = CM.r.pagos.filter(g => String(g.profissional_id) === String(x.p.id));
+      return '<div class="cartao"><div class="cm-topo"><h2>' + esc(x.p.nome) + '</h2><div class="acoes" style="margin:0"><button class="sec peq" data-cmcopiar="' + x.p.id + '">Copiar</button>' + (!x.semPct && x.pagar > 0 ? '<button class="peq" data-cmpagar="' + x.p.id + '">Marcar como pago</button>' : "") + '</div></div>' +
+        '<p class="cm-pagar">' + (x.semPct ? "Defina a porcentagem lá embaixo" : x.pagar > 0 ? "Falta pagar " + reais(x.pagar) : x.com > 0 ? "Tudo pago" : "Nada a pagar") + '</p>' +
+        '<p class="miudo">' + pl(x.feitos, "atendimento", "atendimentos") + ', ' + reais(x.bruto) + ' no total' + (x.faltas ? ', ' + pl(x.faltas, "falta", "faltas") : "") + '</p>' +
+        (x.semValor ? '<p class="msg erro">' + pl(x.semValor, "atendimento está sem valor e não entrou", "atendimentos estão sem valor e não entraram") + ' na conta. Toque em Mudar valor.</p>' : "") +
+        pgs.map(g => '<p class="miudo">Pago ' + reais(g.total) + ' em ' + brData(g.em).slice(0, 5) + ', referente a ' + curto(g.de) + ' a ' + curto(g.ate) + ' <button class="sec peq" data-cmdesfazer="' + g.id + '">Desfazer</button></p>').join("") +
+        (x.m.length ? '<details data-p="' + x.p.id + '"' + (abertos.has(String(x.p.id)) ? " open" : "") + '><summary>Ver atendimentos</summary>' + x.m.map(i => '<div class="cm-item' + (i.faltou ? " cm-fora" : "") + '"><div><strong class="cm-nome">' + esc(i.nome) + '</strong><div class="miudo">' + curto(i.dia) + (i.hora ? " às " + i.hora : ", sem horário marcado") + (i.mudou ? ", valor alterado" : "") + (i.pacote && !i.mudou ? ", usou pacote" : "") + '</div></div><div class="cm-val">' + (i.valor == null ? "sem valor" : reais(i.valor)) + '<div class="miudo">' + (i.faltou ? "faltou" : i.com == null ? "" : "comissão " + reais(i.com)) + '</div></div>' +
+          (i.pago ? '<div class="acoes"><span class="etiqueta verde">Pago</span></div>' : '<div class="acoes">' + (i.tipo === "av" ? '<button class="perigo peq" data-cmtirar="' + i.id + '">Remover</button>' : (i.faltou ? '<button class="sec peq" data-cmpres="" data-id="' + esc(i.id) + '" data-dia="' + i.dia + '">Desfazer falta</button>' : '<button class="sec peq" data-cmvalor="' + esc(i.id) + '">Mudar valor</button><button class="sec peq" data-cmpres="faltou" data-id="' + esc(i.id) + '" data-dia="' + i.dia + '">Faltou</button>')) + '</div>') + '</div>').join("") + '</details>' : "") + '</div>';
+    }).join("");
+}
+function desenharCmConfig() {
+  const v = x => x == null ? "" : String(x).replace(".", ",");
+  $("cm-config").innerHTML = cmProfs().map(p => {
+    const c = CM.r.config[p.id] || {}, sv = D.servicos.filter(s => !(s.profissional_ids || []).length || s.profissional_ids.map(String).includes(String(p.id))), dif = Object.keys(c.servicos || {}).length;
+    return '<div class="cm-cfg" data-prof="' + p.id + '"><div class="cm-topo"><strong>' + esc(p.nome) + '</strong><label class="inline" style="margin:0"><input class="cm-pct" inputmode="decimal" value="' + v(c.pct) + '" aria-label="Porcentagem de ' + esc(p.nome) + '"> %</label></div>' +
+      (sv.length ? '<details' + (dif ? " open" : "") + '><summary>Porcentagem diferente em algum serviço</summary><div class="cm-svs">' + sv.map(s => '<label><span>' + esc(nomeSv(s)) + '</span><input data-sv="' + s.id + '" inputmode="decimal" value="' + v((c.servicos || {})[s.id]) + '" placeholder="igual"></label>').join("") + '</div></details>' : "") + '</div>';
+  }).join("") || '<p class="vazio">Cadastre a equipe primeiro.</p>';
+}
+async function cmFaz(fn, el) { try { await fn(); await carregarComissao(true); return true; } catch (e) { mostrar(el || $("cm-msg"), e.message, "erro"); return false; } }
+document.querySelectorAll("[data-cmp]").forEach(b => b.onclick = () => { [CM.de, CM.ate] = cmPeriodo(b.dataset.cmp); carregarComissao(); });
+for (const k of ["de", "ate"]) $("cm-" + k).onchange = () => { if ($("cm-" + k).value) { CM[k] = $("cm-" + k).value; carregarComissao(); } };
+$("s-comissao").addEventListener("click", async ev => {
+  const b = ev.target.closest("button"); if (!b) return; const x = b.dataset, prof = id => D.profissionais.find(p => String(p.id) === String(id));
+  if (x.cmsalvar) {
+    const le = i => { const t = i.value.trim(); if (!t) return null; const n = num(t); if (n === "" || !(n >= 0 && n <= 100)) { i.focus(); throw new Error("A porcentagem vai de 0 a 100."); } return n; };
+    let itens; try { itens = [...document.querySelectorAll("#cm-config .cm-cfg")].map(box => { const servicos = {}, pct = le(box.querySelector(".cm-pct")); box.querySelectorAll("[data-sv]").forEach(i => { const n = le(i); if (n != null) servicos[i.dataset.sv] = n; }); return { profissional_id: box.dataset.prof, pct, servicos }; }); } catch (e) { return mostrar($("cm-cmsg"), e.message, "erro"); }
+    if (!itens.length) return; b.disabled = true;
+    if (await cmFaz(async () => { await api("comissao_config", { itens }); CM.sujo = false; }, $("cm-cmsg"))) mostrar($("cm-cmsg"), "Porcentagens salvas.", "ok"); b.disabled = false; return;
+  }
+  if (x.cmpres !== undefined) { b.disabled = true; return cmFaz(() => api("presenca", { id_evento: x.id, status: x.cmpres, dia: x.dia })); }
+  if (x.cmtirar) { if (confirm("Remover este atendimento da comissão?")) cmFaz(() => api("comissao_avulso_tirar", { id: x.cmtirar })); return; }
+  if (x.cmdesfazer) { if (confirm("Desfazer este pagamento? Os atendimentos voltam para Falta pagar.")) cmFaz(() => api("comissao_pagar_desfazer", { id: x.cmdesfazer })); return; }
+  if (x.cmpagar) {
+    const r = cmResumoDe(x.cmpagar, cmItens()), p = prof(x.cmpagar); if (!confirm("Marcar " + reais(r.pagar) + " como pago para " + p.nome + "?\n\nPeríodo: " + brData(CM.de) + " a " + brData(CM.ate) + (r.semValor ? "\n\nAtenção: há atendimento sem valor que não entrou nesta conta." : ""))) return;
+    b.disabled = true; return cmFaz(() => api("comissao_pagar", { profissional_id: x.cmpagar, de: CM.de, ate: CM.ate, total: r.pagar, base: r.brutoPagar }));
+  }
+  if (x.cmcopiar) {
+    const r = cmResumoDe(x.cmcopiar, cmItens()), p = prof(x.cmcopiar), txt = "Comissão de " + p.nome + "\n" + brData(CM.de) + " a " + brData(CM.ate) + "\n\n" + r.m.filter(i => !i.faltou && i.valor != null).map(i => brData(i.dia).slice(0, 5) + (i.hora ? " " + i.hora : "") + " " + i.nome + ": " + reais(i.valor) + (i.com == null ? "" : " (comissão " + reais(i.com) + ")")).join("\n") + "\n\nTotal feito: " + reais(r.bruto) + "\nComissão: " + reais(r.com) + (r.pagar !== r.com ? "\nFalta pagar: " + reais(r.pagar) : "");
+    try { await navigator.clipboard.writeText(txt); mostrar($("cm-msg"), "Copiado. É só colar no WhatsApp de " + p.nome + ".", "ok"); } catch (e) { mostrar($("cm-msg"), "Não deu para copiar neste navegador.", "erro"); } return;
+  }
+  if (x.cmvalor) { const i = cmItens().find(y => y.id === x.cmvalor); CM.val = x.cmvalor; $("cv-quem").textContent = i.nome + ", " + brData(i.dia).slice(0, 5) + " às " + i.hora; $("cv-valor").value = i.valor == null ? "" : i.valor.toFixed(2).replace(".", ","); mostrar($("cv-msg"), ""); $("dlg-cmval").showModal(); $("cv-valor").select(); }
+});
+$("cv-fechar").onclick = () => $("dlg-cmval").close();
+$("cv-form").onsubmit = async ev => { ev.preventDefault(); const t = $("cv-valor").value.trim(), v = t ? num(t) : null; if (t && (v === "" || !(v >= 0 && v <= 99999))) return mostrar($("cv-msg"), "Escreva o valor, ex.: 45,00.", "erro"); $("cv-salvar").disabled = true; try { await api("comissao_valor", { id_evento: CM.val, valor: v }); $("dlg-cmval").close(); carregarComissao(true); } catch (e) { mostrar($("cv-msg"), e.message, "erro"); } finally { $("cv-salvar").disabled = false; } };
+$("cm-novo").onclick = () => {
+  $("cn-form").reset(); mostrar($("cn-msg"), ""); $("cn-prof").innerHTML = cmProfs().map(p => '<option value="' + p.id + '">' + esc(p.nome) + '</option>').join("");
+  $("cn-sv").innerHTML = D.servicos.map(s => '<option value="' + s.id + '">' + esc(nomeSv(s)) + '</option>').join("") + '<option value="">Outro</option>'; $("cn-dia").max = hojeISO(); $("cn-dia").value = CM.ate && CM.ate < hojeISO() ? CM.ate : hojeISO(); $("cn-sv").onchange(); $("dlg-cmnovo").showModal();
+};
+$("cn-sv").onchange = () => { const s = D.servicos.find(x => String(x.id) === $("cn-sv").value); $("cn-l-desc").classList.toggle("esconde", !!s); $("cn-valor").value = s && s.preco != null ? Number(s.preco).toFixed(2).replace(".", ",") : ""; };
+$("cn-fechar").onclick = () => $("dlg-cmnovo").close();
+$("cn-form").onsubmit = async ev => {
+  ev.preventDefault(); const v = num($("cn-valor").value), s = D.servicos.find(x => String(x.id) === $("cn-sv").value), desc = s ? nomeSv(s) : $("cn-desc").value.trim(), er = m => mostrar($("cn-msg"), m, "erro");
+  if (!$("cn-prof").value) return er("Escolha quem atendeu."); if (!$("cn-dia").value || $("cn-dia").value > hojeISO()) return er("Escolha um dia até hoje."); if (desc.length < 2) return er("Escreva o que foi feito."); if (v === "" || !(v > 0 && v <= 99999)) return er("Escreva o valor cobrado.");
+  $("cn-salvar").disabled = true; const dia = $("cn-dia").value;
+  try { await api("comissao_avulso", { profissional_id: $("cn-prof").value, dia, servico_id: s ? s.id : "", descricao: desc, valor: v }); $("dlg-cmnovo").close(); await carregarComissao(true); if (dia < CM.de || dia > CM.ate) mostrar($("cm-msg"), "Adicionado em " + brData(dia) + ", fora do período que está na tela.", "ok"); } catch (e) { er(e.message); } finally { $("cn-salvar").disabled = false; }
+};
+$("cm-config").addEventListener("input", () => { CM.sujo = true; mostrar($("cm-cmsg"), ""); });
+$("aba-comissao").addEventListener("click", carregarComissao);
 
 // ---------- Leva e traz ----------
 const FR = { dia: "", n: 0, itens: [] };
