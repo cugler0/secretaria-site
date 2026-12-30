@@ -60,6 +60,13 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
 #s-comissao td.n,#s-comissao th.n{text-align:right;white-space:nowrap}
 .cm-rola{overflow-x:auto}
 @media (max-width:560px){.cm-rola th:nth-child(2),.cm-rola td:nth-child(2),.cm-rola th:nth-child(4),.cm-rola td:nth-child(4){display:none}.cm-barra .cm-novo{margin-left:0}}
+.cl-linha{display:grid;grid-template-columns:1fr auto;gap:2px 12px;width:100%;text-align:left;background:none;color:var(--tinta);border-radius:0;border-top:1px solid var(--linha);padding:12px 4px;font-weight:400}
+.cl-linha:hover{background:#fbfaf6}
+.cl-linha .dir{text-align:right;color:var(--suave);font-size:.88rem}
+.cl-num{display:flex;flex-wrap:wrap;gap:6px 28px;margin:12px 0 0}
+.cl-num div{display:flex;flex-direction:column-reverse}
+.cl-num dt{color:var(--suave);font-size:.85rem}
+.cl-num dd{margin:0;font-weight:700;font-size:1.15rem;font-variant-numeric:tabular-nums}
 .cx-linhas{margin:0}
 .cx-linhas div{display:flex;justify-content:space-between;gap:16px;padding:7px 0;border-top:1px solid var(--linha);font-variant-numeric:tabular-nums}
 .cx-linhas div.tot{font-weight:700}
@@ -142,6 +149,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
   <nav class="abas" role="tablist">
     <button role="tab" data-aba="agenda" aria-selected="true">Agenda</button>
     <button role="tab" data-aba="frete" id="aba-frete" class="esconde">Leva e traz</button>
+    <button role="tab" data-aba="clientes" id="aba-clientes">Clientes</button>
     <button role="tab" data-aba="retorno">Retorno</button>
     <button role="tab" data-aba="resumo" id="aba-resumo" class="so-dono">Resumo</button>
     <button role="tab" data-aba="caixa" id="aba-caixa" class="so-dono">Caixa</button>
@@ -247,6 +255,17 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
     </div>
     <p class="msg" id="rm-msg" role="status"></p>
     <div id="rm-corpo"></div>
+  </section>
+
+  <!-- CLIENTES -->
+  <section id="s-clientes" class="esconde">
+    <details class="ajuda"><summary>Como funciona a aba Clientes</summary><ul><li>A lista se monta sozinha com os horários da Agenda do último ano. Não precisa cadastrar ninguém.</li><li>Cada ficha é um WhatsApp. Se a família marca pelo mesmo número, os nomes aparecem juntos.</li><li><strong>Observação:</strong> anote o que ajuda a atender melhor. Toda a equipe vê. O cliente não vê, e a secretária não usa.</li><li class="so-clinica"><strong>Não anote doença, diagnóstico ou tratamento aqui.</strong> Isso é dado de saúde e fica no prontuário.</li><li>Quem faltou só conta como falta se foi marcado Faltou na Agenda.</li><li class="so-dono">O valor gasto só o dono vê.</li></ul></details>
+    <div id="cl-tela-lista">
+      <label>Procurar por nome ou WhatsApp<input id="cl-busca" type="search" autocomplete="off" placeholder="Ex.: Carlos ou 99999-1234"></label>
+      <p class="msg" id="cl-msg" role="status"></p>
+      <div id="cl-lista"></div>
+    </div>
+    <div id="cl-ficha" class="esconde"></div>
   </section>
 
   <!-- CAIXA -->
@@ -704,6 +723,7 @@ function abrirAba(nome) {
   if (nome === "frete") carregarFrete();
   if (nome === "agenda") carregarAgenda();
   if (nome === "retorno") carregarRetorno();
+  if (nome === "clientes") carregarClientes();
   if (nome === "negocio") carregarLink();
   if (nome === "convites") carregarConvites();
   if (nome === "demo") carregarDemo9803();
@@ -1444,6 +1464,54 @@ $("cn-form").onsubmit = async ev => {
 };
 $("cm-config").addEventListener("input", () => { CM.sujo = true; mostrar($("cm-cmsg"), ""); });
 $("aba-comissao").addEventListener("click", carregarComissao);
+
+// ---------- Clientes ----------
+const CC = { n: 0, l: [], de: "", ver: 60, f: null };
+const ccDia = i => { const d = i.slice(0, 10), h = hojeISO(); return d === h ? "hoje" : d === hojeISO(-1) ? "ontem" : brData(d); };
+const ccQuem = () => tipo() === "clinica" ? "paciente" : "cliente";
+async function carregarClientes() {
+  if (!D) return; const vez = ++CC.n; $("cl-ficha").classList.add("esconde"); $("cl-tela-lista").classList.remove("esconde");
+  if (CC.de !== String(D.negocio.id)) { CC.l = []; CC.de = String(D.negocio.id); $("cl-busca").value = ""; } CC.ver = 60;
+  if (CC.l.length) desenharClientes(); else $("cl-lista").innerHTML = '<p class="vazio">Carregando…</p>';
+  try { const r = await api("clientes_listar"); if (vez !== CC.n) return; CC.l = r.clientes; mostrar($("cl-msg"), r.falhou ? "Uma das agendas não respondeu. A lista pode estar incompleta." : "", "erro"); desenharClientes(); }
+  catch (e) { if (vez === CC.n) { if (!CC.l.length) $("cl-lista").innerHTML = ""; mostrar($("cl-msg"), e.message, "erro"); } }
+}
+function desenharClientes() {
+  const q = normRm($("cl-busca").value).trim(), qd = q.replace(/\D/g, "");
+  const l = CC.l.filter(c => !q || c.nomes.some(n => normRm(n).includes(q)) || (qd.length >= 3 && c.tel.includes(qd)) || normRm(c.nota).includes(q));
+  $("cl-lista").innerHTML = l.length ? '<div class="cartao"><p class="miudo" style="margin:0 0 8px">' + l.length + " " + (l.length === 1 ? ccQuem() : ccQuem() + "s") + (q ? "" : ", do mais recente para o mais antigo") + '</p>' + l.slice(0, CC.ver).map(c => '<button type="button" class="cl-linha" data-cl="' + esc(c.tel) + '"><span><strong>' + esc(c.nomes[0] || "Sem nome") + '</strong>' + (c.nomes.length > 1 ? ' <span class="miudo">e ' + esc(c.nomes.slice(1, 3).join(", ")) + (c.nomes.length > 3 ? " e outros" : "") + '</span>' : "") + '<br><span class="miudo">' + esc(telBonito(c.tel)) + '</span></span><span class="dir">' + (c.proxima ? "Marcado: " + ccDia(c.proxima) : c.ultima ? "Veio " + (/^\d/.test(ccDia(c.ultima)) ? "em " : "") + ccDia(c.ultima) : "Ainda não veio") + '<br>' + c.vezes + (c.vezes === 1 ? " visita" : " visitas") + (c.faltas ? ", " + c.faltas + (c.faltas === 1 ? " falta" : " faltas") : "") + '</span></button>').join("") + (l.length > CC.ver ? '<div class="acoes"><button type="button" class="sec" id="cl-mais">Mostrar mais</button></div>' : "") + '</div>'
+    : '<p class="vazio">' + (q ? "Ninguém encontrado." : "Ninguém ainda. Quem marcar horário aparece aqui sozinho.") + '</p>';
+}
+let ccT = 0; $("cl-busca").addEventListener("input", () => { clearTimeout(ccT); ccT = setTimeout(() => { CC.ver = 60; desenharClientes(); }, 150); });
+$("cl-lista").addEventListener("click", ev => { const b = ev.target.closest("button"); if (!b) return; if (b.id === "cl-mais") { CC.ver += 100; return desenharClientes(); } abrirFicha(b.dataset.cl); });
+async function abrirFicha(tel) {
+  const c = CC.l.find(x => x.tel === tel); if (!c) return; const vez = ++CC.n; $("cl-tela-lista").classList.add("esconde"); const f = $("cl-ficha"); f.classList.remove("esconde");
+  f.innerHTML = '<div class="acoes" style="margin:0 0 12px"><button type="button" class="sec peq" id="cl-volta">‹ Voltar</button></div><div class="cartao"><h2 style="font-size:1.35rem;margin:0">' + esc(c.nomes[0] || "Sem nome") + '</h2><p class="sub" style="margin:2px 0 0">' + esc(telBonito(tel)) + (c.nomes.length > 1 ? "<br>Também marcam por este número: " + esc(c.nomes.slice(1).join(", ")) : "") + '</p><p class="vazio">Carregando…</p></div>'; scrollTo(0, 0);
+  let r; try { r = await api("clientes_ver", { telefone: tel }); } catch (e) { if (vez === CC.n) f.querySelector(".vazio").textContent = e.message; return; }
+  if (vez !== CC.n) return; CC.f = { c, r };
+  const evs = r.eventos, prox = evs.filter(e => !e.feito).reverse(), feitos = evs.filter(e => e.feito), vieram = feitos.filter(e => e.presenca !== "faltou"), faltas = feitos.length - vieram.length, conta = {}, contaP = {};
+  for (const e of vieram) { for (const s of servicosDoEvento(e)) conta[nomeSv(s)] = (conta[nomeSv(s)] || 0) + 1; contaP[e.profissional] = (contaP[e.profissional] || 0) + 1; }
+  const mais = o => (Object.entries(o).sort((a, b) => b[1] - a[1])[0] || [])[0] || "", val = e => { const v = r.usos.includes(e.id) ? valorServicos(e, r.usos) : r.ajustes[e.id] != null ? Number(r.ajustes[e.id]) : valorServicos(e, r.usos); return v; };
+  let gasto = 0, sem = 0; if (DONO) { for (const e of vieram) { const v = val(e); if (v == null) sem++; else gasto += v; } gasto += r.pacotes.filter(p => p.recente).reduce((t, p) => t + (Number(p.preco) || 0), 0); }
+  const n = (v, t) => '<div><dt>' + t + '</dt><dd>' + v + '</dd></div>', linha = e => '<div class="cm-item' + (e.presenca === "faltou" ? " cm-fora" : "") + '"><div><strong class="cm-nome">' + esc(e.titulo.replace("[CONFIRMADO]", "").trim()) + '</strong><div class="miudo">' + ccDia(e.inicio) + " às " + hm(e.inicio) + (e.profissional ? ", " + esc(e.profissional) : "") + '</div></div><div class="cm-val">' + (e.presenca === "faltou" ? '<span class="etiqueta vermelha">Faltou</span>' : DONO && e.feito ? (r.usos.includes(e.id) && !val(e) ? "pacote" : val(e) == null ? "" : reais(val(e))) : "") + '</div></div>';
+  const sv = mais(conta), pf = Object.keys(contaP).length > 1 ? mais(contaP) : "", pcs = r.pacotes.filter(p => p.restantes > 0 && (!p.valido_ate || p.valido_ate >= hojeISO()));
+  f.querySelector(".cartao").innerHTML = f.querySelector(".cartao").innerHTML.replace(/<p class="vazio">.*<\/p>$/, "") + '<dl class="cl-num">' + n(vieram.length, vieram.length === 1 ? "visita" : "visitas") + n(faltas, faltas === 1 ? "falta" : "faltas") + (DONO ? n(reais(cent(gasto)), "gastou no último ano") : "") + n(vieram[0] ? ccDia(vieram[0].inicio) : "ainda não veio", "última visita") + '</dl>' +
+    (sv || pf ? '<p style="margin:12px 0 0">' + (sv ? "Costuma fazer <strong>" + esc(sv) + "</strong>" : "") + (pf ? (sv ? ", mais com " : "Vem mais com ") + "<strong>" + esc(pf) + "</strong>" : "") + '.</p>' : "") + (sem ? '<p class="miudo" style="margin:6px 0 0">' + sem + (sem === 1 ? " visita sem valor não entrou" : " visitas sem valor não entraram") + ' na conta.</p>' : "") + (r.falhou ? '<p class="msg erro">Uma das agendas não respondeu. Pode faltar alguma visita.</p>' : "") +
+    '<div class="acoes"><button type="button" id="cl-marcar">Marcar horário</button><button type="button" class="sec" id="cl-zap">Abrir WhatsApp</button></div>';
+  f.insertAdjacentHTML("beforeend", '<div class="cartao"><h2>Observação</h2><label class="so-leitor" for="cl-nota">Observação</label><textarea id="cl-nota" maxlength="1000" placeholder="' + (tipo() === "clinica" ? "Ex.: prefere de manhã, vem com a filha. Não anote dado de saúde." : ePet() ? "Ex.: o Thor tem medo do secador" : "Ex.: máquina 2 do lado, não gosta de navalha") + '"></textarea><div class="acoes"><button type="button" class="sec" id="cl-nota-salvar">Salvar observação</button></div><p class="msg" id="cl-nota-msg" role="status"></p></div>' +
+    (ePet() && r.pets.length ? '<div class="cartao"><h2>Pets</h2>' + r.pets.map(p => '<div class="cm-item"><div><strong>' + esc(p.nome) + '</strong><div class="miudo">' + esc([p.especie, p.raca, p.porte ? "porte " + (PORTES[p.porte] || p.porte) : "", p.obs].filter(Boolean).join(", ")) + '</div></div></div>').join("") + '</div>' : "") +
+    (pcs.length ? '<div class="cartao"><h2>Pacotes</h2>' + pcs.map(p => '<div class="cm-item"><div><strong>' + esc(p.nome) + '</strong><div class="miudo">' + esc(p.quem || "") + (p.valido_ate ? ", vale até " + brData(p.valido_ate) : ", sem validade") + '</div></div><div class="cm-val">restam ' + p.restantes + " de " + p.total + '</div></div>').join("") + '</div>' : "") +
+    (prox.length ? '<div class="cartao"><h2>Próximos horários</h2>' + prox.map(linha).join("") + '</div>' : "") +
+    '<div class="cartao"><h2>Histórico</h2>' + (feitos.length ? feitos.slice(0, 40).map(linha).join("") + (feitos.length > 40 ? '<p class="miudo">Mostrando as 40 últimas de ' + feitos.length + '.</p>' : "") : '<p class="vazio">Nenhuma visita ainda.</p>') + '</div>');
+  $("cl-nota").value = r.nota;
+}
+$("cl-ficha").addEventListener("click", async ev => {
+  const b = ev.target.closest("button"); if (!b) return; const { c, r } = CC.f || {};
+  if (b.id === "cl-volta") { CC.n++; $("cl-ficha").classList.add("esconde"); $("cl-tela-lista").classList.remove("esconde"); return desenharClientes(); }
+  if (b.id === "cl-zap") return window.open("https://wa.me/55" + c.tel, "_blank", "noopener");
+  if (b.id === "cl-marcar") { $("ag-novo").click(); $("na-nome").value = c.nomes[0] || ""; $("na-tel").value = telBonito(c.tel); if (ePet() && r.pets.length === 1) $("na-pet").value = r.pets[0].nome; return; }
+  if (b.id === "cl-nota-salvar") { b.disabled = true; try { await api("cliente_nota", { telefone: c.tel, nota: $("cl-nota").value }); c.nota = r.nota = $("cl-nota").value.trim(); mostrar($("cl-nota-msg"), "Observação salva.", "ok"); } catch (e) { mostrar($("cl-nota-msg"), e.message, "erro"); } b.disabled = false; }
+});
 
 // ---------- Caixa ----------
 const CX = { mes: "", n: 0, r: null, evs: [], id: "", tipo: "gasto" };
