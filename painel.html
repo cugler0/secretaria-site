@@ -428,7 +428,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
     </div>
     <div class="cartao esconde" id="lk-cartao">
       <h2>Link para o cliente agendar sozinho</h2>
-      <p class="sub so-pet">No link, o cliente diz o nome do pet, se é cão ou gato, o peso e se morde. O preço sai certo pelo porte. Pet que morde não marca banho nem tosa: o link manda falar com vocês. O leva e traz fica para combinar com a equipe.</p>
+      <p class="sub so-pet">No link, o cliente diz o nome do pet, se é cão ou gato, o peso e se morde. O preço sai certo pelo porte. Pet que morde não marca banho nem tosa: o link manda falar com vocês. Se o leva e traz estiver ligado, o cliente escolhe buscar, devolver ou os dois, põe o endereço e já vê a taxa pela distância.</p>
       <p class="sub so-clinica">No link, o paciente põe nome, data de nascimento e particular ou convênio, escolhe o profissional e marca consulta, avaliação ou serviço simples. O link não pergunta sintoma nem motivo.</p>
       <p class="sub">O cliente abre o link, escolhe o serviço, o profissional, o dia e a hora. Cai na mesma Agenda da secretária, então dois clientes não pegam o mesmo horário. Funciona mesmo com a secretária desligada.</p>
       <label class="status-robo" style="margin:0"><span class="chave"><input type="checkbox" id="lk-on"><span></span></span><strong id="lk-t">Link desligado</strong></label>
@@ -438,6 +438,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
         <div class="linha"><label>O cliente marca com pelo menos<select id="lk-ant"><option value="0">Sem antecedência</option><option value="30">30 minutos antes</option><option value="60">1 hora antes</option><option value="120">2 horas antes</option><option value="240">4 horas antes</option><option value="720">12 horas antes</option><option value="1440">1 dia antes</option></select></label>
         <label>Agenda aberta para<select id="lk-dias"><option value="7">Próximos 7 dias</option><option value="15">Próximos 15 dias</option><option value="30">Próximos 30 dias</option><option value="60">Próximos 60 dias</option></select></label></div>
         <div class="so-clinica" id="lk-profs" style="margin-top:12px"></div>
+        <div class="so-pet"><label class="inline"><input type="checkbox" id="lk-frete"> Oferecer leva e traz no link</label><p class="miudo" id="lk-frete-t" style="margin:4px 0 0"></p></div>
         <p class="miudo" style="margin:10px 0 0">Pelo link, o pagamento é sempre no local. Serviço que precisa de avaliação não aparece. Cada WhatsApp pode ter até <span class="so-pet">5</span><span class="nao-pet">3</span> horários marcados.</p>
       </div>
       <p class="msg" id="lk-msg" role="status"></p>
@@ -1637,12 +1638,13 @@ async function carregarLink() {
 function desenharLink(r) {
   $("lk-on").checked = r.ativo; $("lk-t").textContent = r.ativo ? "Link ligado" : "Link desligado"; $("lk-box").classList.toggle("esconde", !r.ativo);
   $("lk-url").value = $("lk-abrir").href = location.origin + "/agendar.html?n=" + encodeURIComponent(r.slug); $("lk-ant").value = String(r.antecedencia); $("lk-dias").value = String(r.dias);
+  if (ePet()) { const l = D.negocio.leva_traz || {}; $("lk-frete").checked = r.frete !== false; $("lk-frete-t").textContent = !l.ativo ? "O leva e traz está desligado na aba Leva e traz, então não aparece no link." : "Vale o horário e os valores da aba Leva e traz. As observações para a secretária não valem no link. Para buscar, o cliente marca com pelo menos 2 horas de antecedência. Pet que morde não pede leva e traz pelo link."; }
   const oc = (r.ocultos || []).map(String); $("lk-profs").innerHTML = '<p style="margin:0 0 4px"><strong>Quem aparece no link</strong></p>' + D.profissionais.filter(p => p.ativo && p.tem_agenda).map(p => '<label class="inline"><input type="checkbox" data-lkprof="' + p.id + '"' + (oc.includes(String(p.id)) ? "" : " checked") + '> ' + esc(p.nome) + '</label>').join("");
 }
 const lkOcultos = () => [...document.querySelectorAll("[data-lkprof]")].filter(i => !i.checked).map(i => i.dataset.lkprof);
-for (const k of ["lk-on", "lk-ant", "lk-dias", "lk-profs"]) $(k).onchange = async () => {
+for (const k of ["lk-on", "lk-ant", "lk-dias", "lk-profs", "lk-frete"]) $(k).onchange = async () => {
   if (k === "lk-profs" && !document.querySelector("[data-lkprof]:checked")) { mostrar($("lk-msg"), "Deixe pelo menos um profissional, ou desligue o link.", "erro"); return carregarLink(); }
-  try { desenharLink(await api("link_salvar", { ativo: $("lk-on").checked, antecedencia: Number($("lk-ant").value) || 0, dias: Number($("lk-dias").value) || 30, ...(tipo() === "clinica" && document.querySelector("[data-lkprof]") ? { ocultos: lkOcultos() } : {}) })); mostrar($("lk-msg"), k === "lk-on" ? ($("lk-on").checked ? "Link ligado. Copie e mande para os clientes." : "Link desligado. Os horários já marcados continuam na Agenda.") : "Salvo.", "ok"); }
+  try { desenharLink(await api("link_salvar", { ativo: $("lk-on").checked, antecedencia: Number($("lk-ant").value) || 0, dias: Number($("lk-dias").value) || 30, ...(ePet() ? { frete: $("lk-frete").checked } : {}), ...(tipo() === "clinica" && document.querySelector("[data-lkprof]") ? { ocultos: lkOcultos() } : {}) })); mostrar($("lk-msg"), k === "lk-on" ? ($("lk-on").checked ? "Link ligado. Copie e mande para os clientes." : "Link desligado. Os horários já marcados continuam na Agenda.") : "Salvo.", "ok"); }
   catch (e) { mostrar($("lk-msg"), e.message, "erro"); carregarLink(); }
 };
 $("lk-copiar").onclick = async () => { try { await navigator.clipboard.writeText($("lk-url").value); mostrar($("lk-msg"), "Link copiado.", "ok"); } catch (e) { $("lk-url").select(); mostrar($("lk-msg"), "Copie o endereço que ficou marcado.", "erro"); } };
