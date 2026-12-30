@@ -67,6 +67,18 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
 .cl-num div{display:flex;flex-direction:column-reverse}
 .cl-num dt{color:var(--suave);font-size:.85rem}
 .cl-num dd{margin:0;font-weight:700;font-size:1.15rem;font-variant-numeric:tabular-nums}
+#dlg-x{max-width:560px}
+.vd-item{display:grid;grid-template-columns:90px 120px 1fr auto;gap:4px 10px;align-items:end;padding:10px 0;border-top:1px solid var(--linha)}
+.vd-item .vd-n{grid-column:1/-1}.vd-item label{margin:0}.vd-s{text-align:right;font-weight:600;font-variant-numeric:tabular-nums;padding-bottom:10px}.vd-item button{margin-bottom:5px}
+@media (max-width:480px){.vd-item{grid-template-columns:1fr 1fr}.vd-s{text-align:left}.vd-item button{justify-self:end}}
+.it-dose{display:grid;grid-template-columns:62px 1fr auto;gap:4px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--linha)}
+.it-dose .it-h{font-weight:700;font-size:1.1rem;font-variant-numeric:tabular-nums}.it-dose .it-h .miudo{display:block;font-weight:400}.it-dose .acoes{margin:0}
+.it-dose.atraso{background:var(--vermelho-claro);margin:0 -16px;padding:12px 16px}.it-at{color:var(--vermelho);font-weight:600}
+@media (max-width:560px){.it-dose .acoes{grid-column:2/-1}}
+.it-reg{background:var(--papel);border-radius:9px;padding:10px 12px}
+.rc-item{border:1px solid var(--linha);border-radius:10px;padding:4px 12px 12px;margin:10px 0}.rc-item button{margin-top:10px}
+.it-dose.atraso .etiqueta{background:#fff}
+#s-inter summary{cursor:pointer}
 .cx-linhas{margin:0}
 .cx-linhas div{display:flex;justify-content:space-between;gap:16px;padding:7px 0;border-top:1px solid var(--linha);font-variant-numeric:tabular-nums}
 .cx-linhas div.tot{font-weight:700}
@@ -153,6 +165,10 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
     <button role="tab" data-aba="agenda" aria-selected="true">Agenda</button>
     <button role="tab" data-aba="frete" id="aba-frete" class="esconde">Leva e traz</button>
     <button role="tab" data-aba="clientes" id="aba-clientes">Clientes</button>
+    <button role="tab" data-aba="inter" id="aba-inter" class="esconde">Internação</button>
+    <button role="tab" data-aba="receitas" id="aba-receitas" class="esconde">Receitas</button>
+    <button role="tab" data-aba="vendas" id="aba-vendas" class="esconde">Vendas</button>
+    <button role="tab" data-aba="estoque" id="aba-estoque" class="esconde">Estoque</button>
     <button role="tab" data-aba="retorno">Retorno</button>
     <button role="tab" data-aba="resumo" id="aba-resumo" class="so-dono">Resumo</button>
     <button role="tab" data-aba="caixa" id="aba-caixa" class="so-dono">Caixa</button>
@@ -271,9 +287,52 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
     <div id="cl-ficha" class="esconde"></div>
   </section>
 
+  <!-- INTERNAÇÃO -->
+  <section id="s-inter" class="esconde">
+    <details class="ajuda"><summary>Como funciona a Internação</summary><ul><li><strong>Para fazer agora:</strong> junta as doses e cuidados de todos os internados, por hora. O que passou 15 minutos fica em vermelho.</li><li><strong>Feito:</strong> guarda a hora e quem estava usando o painel. Se duas pessoas marcarem a mesma dose, só a primeira vale e a segunda é avisada.</li><li><strong>Mudou a dose?</strong> Pare a prescrição e faça outra. Assim o histórico fica certo.</li><li><strong>O painel não toca alarme.</strong> Deixe esta aba aberta à vista da equipe; ela se atualiza a cada minuto.</li><li>O sistema não calcula nem confere dose. Quem decide é o veterinário.</li><li><strong>Dar alta</strong> já monta a cobrança das diárias na aba Vendas.</li></ul></details>
+    <div class="cm-topo" style="margin-bottom:12px"><h2>Internados</h2><button class="peq" id="it-novo">Internar</button></div>
+    <p class="msg" id="it-msg" role="status"></p><p class="msg" id="it-rede" role="alert"></p>
+    <div id="it-corpo"></div>
+  </section>
+
+  <!-- RECEITAS -->
+  <section id="s-receitas" class="esconde">
+    <details class="ajuda"><summary>Como funcionam as Receitas</summary><ul><li>Preencha, imprima e <strong>assine à mão</strong>. Sem a assinatura do veterinário, a receita não vale.</li><li><strong>Remédio controlado não sai por aqui.</strong> Ele precisa do receituário próprio. O painel barra os nomes mais comuns, mas a conferência é do veterinário.</li><li><strong>Antibiótico:</strong> use Imprimir 2 vias, porque a farmácia pode ficar com uma.</li><li>Receita salva não muda. Errou? Anule e use Usar como modelo para fazer outra.</li></ul></details>
+    <div class="cm-topo" style="margin-bottom:12px"><h2>Receitas</h2><button class="peq" id="rc-nova">Nova receita</button></div>
+    <label>Procurar por pet, tutor ou remédio<input id="rc-busca" autocomplete="off"></label>
+    <p class="msg" id="rc-msg" role="status"></p><div id="rc-lista"></div>
+  </section>
+
+  <!-- VENDAS -->
+  <section id="s-vendas" class="esconde">
+    <details class="ajuda"><summary>Como funcionam as Vendas</summary><ul><li>Procure o produto ou passe o leitor de código de barras. Cada venda baixa o estoque e entra no Caixa sozinha.</li><li><strong>Item sem cadastro:</strong> para o que não está no estoque, como um exame ou um laço.</li><li><strong>Atendimento da Agenda já conta no Caixa.</strong> Não venda aqui o banho ou o corte que tem horário marcado, senão conta duas vezes.</li><li>Só o dono muda o preço de produto cadastrado e cancela venda.</li><li>O recibo não tem valor fiscal.</li></ul></details>
+    <div class="cartao"><h2>Nova venda</h2>
+      <form id="vd-bf"><label>Produto<input id="vd-busca" autocomplete="off" placeholder="Nome ou código de barras"></label></form><div id="vd-res"></div>
+      <div class="acoes"><button type="button" class="sec peq" id="vd-avulso">Item sem cadastro</button></div>
+      <div id="vd-itens" style="margin-top:12px"></div>
+      <div id="vd-fim" class="esconde">
+        <div class="linha"><label>Cliente (opcional)<input id="vd-cli" maxlength="60" autocomplete="off"></label><label>WhatsApp (opcional)<input id="vd-tel" type="tel" maxlength="20" autocomplete="off"></label><label>Desconto (R$)<input id="vd-desc" inputmode="decimal" maxlength="12" autocomplete="off"></label></div>
+        <p class="sub" style="margin:14px 0 6px">Como pagou</p><div class="cm-barra" id="vd-forma"><button type="button" class="sec" data-f="dinheiro">Dinheiro</button><button type="button" class="sec" data-f="pix">Pix</button><button type="button" class="sec" data-f="debito">Débito</button><button type="button" class="sec" data-f="credito">Crédito</button><button type="button" class="sec" data-f="outro">Outro</button></div>
+        <label id="vd-l-rec" class="esconde">Dinheiro recebido (R$)<input id="vd-rec" inputmode="decimal" maxlength="12" autocomplete="off" style="max-width:180px"></label><p id="vd-troco" style="margin:6px 0 0;font-weight:600"></p>
+        <p class="sub" style="margin:12px 0 0">Total</p><p class="cx-saldo" id="vd-tot"></p>
+        <div class="acoes"><button type="button" id="vd-ok">Finalizar venda</button><button type="button" class="sec" id="vd-limpar">Limpar</button></div>
+      </div>
+      <p class="msg" id="vd-msg" role="status"></p>
+    </div>
+    <div class="cartao"><div class="cm-topo"><h2 id="vd-dia-t">Vendas de hoje</h2><div class="ag-nav" id="vd-nav"><button class="sec peq" id="vd-ant" aria-label="Dia anterior">‹</button><button class="sec peq" id="vd-prox" aria-label="Próximo dia">›</button></div></div><div id="vd-lista" style="margin-top:10px"></div></div>
+  </section>
+
+  <!-- ESTOQUE -->
+  <section id="s-estoque" class="esconde">
+    <details class="ajuda"><summary>Como funciona o Estoque</summary><ul><li>Cada venda baixa sozinha. Venda cancelada volta sozinha.</li><li><strong>Chegou mercadoria:</strong> soma ao que já tem. Se quiser, já anota a compra como gasto no Caixa.</li><li><strong>Perda:</strong> vencido, quebrado ou usado no próprio estabelecimento.</li><li><strong>Contagem:</strong> conte na prateleira e escreva o número. O sistema acerta a diferença.</li><li>Produto fica em Acabando quando chega no número que você escolheu, e em Vencendo quando faltam 30 dias.</li><li>Só o dono vê o custo e mexe no cadastro.</li></ul></details>
+    <div class="cm-topo" style="margin-bottom:12px"><h2>Produtos</h2><button class="peq" id="eq-novo">Novo produto</button></div>
+    <label>Procurar<input id="eq-busca" autocomplete="off" placeholder="Nome, categoria ou código"></label>
+    <p class="msg" id="eq-msg" role="status"></p><div id="eq-resumo"></div><div id="eq-lista"></div>
+  </section>
+
   <!-- CAIXA -->
   <section id="s-caixa" class="esconde">
-    <details class="ajuda"><summary>Como funciona o Caixa</summary><ul><li><strong>Entrou:</strong> todo horário da Agenda conta sozinho quando termina, pelo preço do serviço.</li><li><strong>Falta e cancelamento não entram.</strong> Quem faltou, marque Faltou aqui ou na Agenda. Cancelado sai sozinho.</li><li><strong>Ainda vai acontecer:</strong> os horários marcados até o fim do mês aparecem separados, porque esse dinheiro ainda não entrou.</li><li><strong>Cobrou outro valor?</strong> Toque em Mudar valor. Muda também na comissão.</li><li class="nao-clinica"><strong>Pacote</strong> conta inteiro no dia da venda. Os atendimentos dele depois não contam de novo.</li><li><strong>Gastos:</strong> anote aqui produtos, aluguel, luz, gás e o que mais pagar.</li><li>Comissão marcada como paga entra nos gastos sozinha.</li><li><strong>Como pagou:</strong> marque dinheiro, Pix, débito ou crédito em cada atendimento. É opcional. O Pix pago pela secretária já vem marcado.</li><li><strong>Fechar o dia:</strong> mostra quanto deve ter na gaveta, para você comparar com o que contou.</li><li><strong>Taxa da maquininha:</strong> coloque a porcentagem no fim desta aba e ela sai da conta sozinha.</li><li class="so-clinica">Convênio fica sem valor até você colocar quanto recebeu.</li><li>É um controle do dia a dia. Não substitui o contador.</li><li>Só o dono vê esta aba.</li></ul></details>
+    <details class="ajuda"><summary>Como funciona o Caixa</summary><ul><li><strong>Entrou:</strong> todo horário da Agenda conta sozinho quando termina, pelo preço do serviço.</li><li><strong>Falta e cancelamento não entram.</strong> Quem faltou, marque Faltou aqui ou na Agenda. Cancelado sai sozinho.</li><li><strong>Ainda vai acontecer:</strong> os horários marcados até o fim do mês aparecem separados, porque esse dinheiro ainda não entrou.</li><li><strong>Cobrou outro valor?</strong> Toque em Mudar valor. Muda também na comissão.</li><li class="nao-clinica"><strong>Pacote</strong> conta inteiro no dia da venda. Os atendimentos dele depois não contam de novo.</li><li class="nao-clinica">Produto vendido na aba <strong>Vendas</strong> entra sozinho.</li><li><strong>Gastos:</strong> anote aqui produtos, aluguel, luz, gás e o que mais pagar.</li><li>Comissão marcada como paga entra nos gastos sozinha.</li><li><strong>Como pagou:</strong> marque dinheiro, Pix, débito ou crédito em cada atendimento. É opcional. O Pix pago pela secretária já vem marcado.</li><li><strong>Fechar o dia:</strong> mostra quanto deve ter na gaveta, para você comparar com o que contou.</li><li><strong>Taxa da maquininha:</strong> coloque a porcentagem no fim desta aba e ela sai da conta sozinha.</li><li class="so-clinica">Convênio fica sem valor até você colocar quanto recebeu.</li><li>É um controle do dia a dia. Não substitui o contador.</li><li>Só o dono vê esta aba.</li></ul></details>
     <div class="ag-barra">
       <div class="ag-nav"><button class="sec peq" id="cx-ant" aria-label="Mês anterior">‹</button><button class="sec peq" id="cx-prox" aria-label="Próximo mês">›</button></div>
       <h2 id="cx-titulo"></h2>
@@ -701,6 +760,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
   <p class="msg" id="dm-msg-st"></p>
 </dialog>
 
+<dialog id="dlg-x" aria-labelledby="xj-t"><form id="xj-f"><h2 id="xj-t"></h2><p class="sub" id="xj-s"></p><div id="xj-c"></div><p class="msg" id="xj-m" role="status"></p><div class="acoes"><button type="submit" id="xj-ok">Salvar</button><button type="button" class="sec" id="xj-x">Fechar</button></div></form></dialog>
 <dialog id="dlg-caixa" aria-labelledby="cx-dt"><form id="cx-form"><h2 id="cx-dt">Gasto</h2><p class="sub" id="cx-ds"></p><label>O que foi<input id="cx-desc" maxlength="120" required></label><label>Tipo<select id="cx-cat"></select></label><label>Valor (R$)<input id="cx-valor" inputmode="decimal" required></label><label>Dia<input type="date" id="cx-dia" required></label><label id="cx-l-forma"><span id="cx-t-forma"></span><select id="cx-forma"></select></label><p class="msg" id="cx-fmsg" role="status"></p><div class="acoes"><button type="submit" id="cx-salvar">Salvar</button><button type="button" class="sec" id="cx-fechar">Fechar</button></div></form></dialog>
 <dialog id="dlg-cmval" aria-labelledby="cv-titulo"><form id="cv-form"><h2 id="cv-titulo">Valor cobrado</h2><p class="sub" id="cv-quem"></p><label>Valor (R$)<input id="cv-valor" inputmode="decimal"></label><p class="miudo">Deixe vazio para voltar ao preço da tabela.</p><p class="msg" id="cv-msg" role="status"></p><div class="acoes"><button type="submit" id="cv-salvar">Salvar</button><button type="button" class="sec" id="cv-fechar">Fechar</button></div></form></dialog>
 <dialog id="dlg-cmnovo" aria-labelledby="cn-titulo"><form id="cn-form"><h2 id="cn-titulo">Atendimento sem horário marcado</h2><label>Quem atendeu<select id="cn-prof"></select></label><label>Dia<input type="date" id="cn-dia"></label><label>Serviço<select id="cn-sv"></select></label><label id="cn-l-desc" class="esconde">O que foi feito<input id="cn-desc" maxlength="80"></label><label>Valor cobrado (R$)<input id="cn-valor" inputmode="decimal"></label><p class="msg" id="cn-msg" role="status"></p><div class="acoes"><button type="submit" id="cn-salvar">Adicionar</button><button type="button" class="sec" id="cn-fechar">Fechar</button></div></form></dialog>
@@ -723,8 +783,9 @@ function abrirAba(nome) {
   document.querySelectorAll("nav.abas button").forEach(b => b.setAttribute("aria-selected", b.dataset.aba === nome));
   document.querySelectorAll("main > section").forEach(s => s.classList.toggle("esconde", s.id !== "s-" + nome));
   try { sessionStorage.setItem("sec_aba", nome); } catch (e) {}
-  if ((nome === "pacotes" && !temPacotes()) || (nome === "frete" && !ePet())) return abrirAba("agenda");
+  if ((nome === "pacotes" && !temPacotes()) || (nome === "frete" && !ePet()) || (["vendas", "estoque"].includes(nome) && !vendeProduto()) || (["inter", "receitas"].includes(nome) && !eVet())) return abrirAba("agenda");
   if (nome === "frete") carregarFrete();
+  if (nome === "vendas") carregarVendas(); if (nome === "estoque") carregarEstoque(); if (nome === "inter") carregarInter(); if (nome === "receitas") carregarReceitas();
   if (nome === "agenda") carregarAgenda();
   if (nome === "retorno") carregarRetorno();
   if (nome === "clientes") carregarClientes();
@@ -756,6 +817,7 @@ async function carregar() {
   $("aba-equipe").classList.toggle("esconde", !DONO);
   $("aba-pacotes").classList.toggle("esconde", !temPacotes()); $("aba-frete").classList.toggle("esconde", !ePet()); if (ePet()) preencherFrete();
   $("ng-l-dur").firstChild.textContent = tipo() === "clinica" ? "Duração da consulta (min)" : "Grade dos horários (min)";
+  ajustarExtras();
   LE.lista = []; $("le-on").checked = !!D.negocio.lista_espera; desenharEspera();
   desenharRobo(); desenharHorariosRobo(); desenharProfsSelects(); desenharServicos(); desenharPacotes(); desenharEquipe(); desenharFeriados(); preencherNegocio(); preencherSecretaria(); desenharUsuarios(); desenharConversas();
 }
@@ -1524,7 +1586,7 @@ const cxOps = (f, vazio) => '<option value="">' + vazio + '</option>' + Object.e
 // Tudo o que entrou, com a forma de pagamento. Pix pago pela secretária já conta como Pix; a forma marcada vale para o resto.
 function cxReceb(o) {
   const r = CX.r, l = [], nada = {}, por = (chave, x, pix) => { const v = Number(x.valor) || 0; if (!(v > 0)) return; const g = (chave ? (r.formas || nada)[chave] : { f: x.forma, t: x.taxa }) || nada, px = Math.min(Number(pix) || 0, v), resto = cent(v - px), f = resto > 0 ? g.f || "" : "pix"; l.push({ ...x, chave, valor: v, pix: px, resto, forma: f, tx: resto > 0 && (f === "debito" || f === "credito") ? cent(resto * (Number(g.t) || 0) / 100) : 0 }); };
-  o.feitos.forEach(i => por(i.id, i, r.pix[i.id])); r.avulsos.forEach(x => por("av:" + x.id, { ...x, nome: x.descricao })); r.vendidos.forEach(x => x.id && por("pk:" + x.id, { ...x, nome: x.nome + (x.quem ? ", " + x.quem : "") })); o.outras.forEach(x => por("", { ...x, nome: x.descricao, lanc: x.id }));
+  o.feitos.forEach(i => por(i.id, i, r.pix[i.id])); r.avulsos.forEach(x => por("av:" + x.id, { ...x, nome: x.descricao })); r.vendidos.forEach(x => x.id && por("pk:" + x.id, { ...x, nome: x.nome + (x.quem ? ", " + x.quem : "") })); o.outras.forEach(x => por("", { ...x, nome: x.descricao, lanc: x.id })); (r.vendas || []).forEach(x => por("", { ...x, nome: "Venda: " + x.desc + (x.quem ? ", " + x.quem : "") }));
   return l;
 }
 const cxPorForma = l => l.reduce((o, x) => { if (x.pix) o.pix = cent((o.pix || 0) + x.pix); if (x.resto > 0) o[x.forma] = cent((o[x.forma] || 0) + x.resto); return o; }, {});
@@ -1543,8 +1605,8 @@ function cxConta() {
   }
   const s = l => cent(l.reduce((t, x) => t + (Number(x.valor) || 0), 0)), hoje = hojeISO();
   o.gastos = r.lancamentos.filter(x => x.tipo === "gasto"); o.outras = r.lancamentos.filter(x => x.tipo === "entrada");
-  o.vAg = s(o.feitos); o.vAv = s(r.avulsos); o.vPac = s(r.vendidos); o.vOut = s(o.outras); o.vGas = s(o.gastos); o.vCom = s(r.comissoes); o.vFut = s(o.futuros); o.receb = cxReceb(o); o.vTax = cent(o.receb.reduce((t, x) => t + x.tx, 0));
-  o.entrou = cent(o.vAg + o.vAv + o.vPac + o.vOut); o.saiu = cent(o.vGas + o.vCom + o.vTax); o.saldo = cent(o.entrou - o.saiu);
+  o.vAg = s(o.feitos); o.vAv = s(r.avulsos); o.vPac = s(r.vendidos); o.vOut = s(o.outras); o.vVen = s(r.vendas || []); o.vGas = s(o.gastos); o.vCom = s(r.comissoes); o.vFut = s(o.futuros); o.receb = cxReceb(o); o.vTax = cent(o.receb.reduce((t, x) => t + x.tx, 0));
+  o.entrou = cent(o.vAg + o.vAv + o.vPac + o.vVen + o.vOut); o.saiu = cent(o.vGas + o.vCom + o.vTax); o.saldo = cent(o.entrou - o.saiu);
   o.pixFalta = o.faltas.filter(i => r.pix[i.id] != null).map(i => ({ ...i, valor: Number(r.pix[i.id]) })); return o;
 }
 async function carregarCaixa(quieto) {
@@ -1562,7 +1624,7 @@ function cxDiaHtml(c, li) {
   const [ini, fim] = cxLimites(); if (ini > fim) return ""; if (!(CX.dia >= ini && CX.dia <= fim)) { CX.dia = fim; CX.cont = ""; }
   const l = c.receb.filter(x => x.dia === CX.dia).sort((a, b) => (a.hora || "99").localeCompare(b.hora || "99")), falta = l.filter(x => x.resto > 0 && !x.forma).length;
   return '<div class="cartao"><div class="cm-topo"><h2>Fechar o dia</h2><label style="margin:0"><span class="so-leitor">Dia</span><input type="date" id="cx-fdia" style="width:auto;margin:0" min="' + ini + '" max="' + fim + '" value="' + CX.dia + '"></label></div>' +
-    (l.length ? l.map(x => '<div class="cm-item"><div><strong class="cm-nome">' + esc(x.nome) + '</strong><div class="miudo">' + [x.hora, x.pix ? (x.resto > 0 ? reais(x.pix) + " já pago no Pix, faltam " + reais(x.resto) : x.chave ? "pago no Pix pela secretária" : "") : "", x.lanc ? (x.forma ? CX_FORMAS()[x.forma] : "forma não marcada") : ""].filter(Boolean).join(", ") + '</div></div><div class="cm-val">' + reais(x.valor) + '</div>' + (x.lanc ? '<button class="sec peq" data-cxeditar="' + x.lanc + '">Editar</button>' : cxSel(x)) + '</div>').join("") +
+    (l.length ? l.map(x => '<div class="cm-item"><div><strong class="cm-nome">' + esc(x.nome) + '</strong><div class="miudo">' + [x.hora, x.pix ? (x.resto > 0 ? reais(x.pix) + " já pago no Pix, faltam " + reais(x.resto) : x.chave ? "pago no Pix pela secretária" : "") : "", !x.chave ? (x.forma ? CX_FORMAS()[x.forma] : "forma não marcada") : ""].filter(Boolean).join(", ") + '</div></div><div class="cm-val">' + reais(x.valor) + '</div>' + (x.lanc ? '<button class="sec peq" data-cxeditar="' + x.lanc + '">Editar</button>' : cxSel(x)) + '</div>').join("") +
       '<dl class="cx-linhas" style="margin-top:12px">' + cxLinhas(l, li) + li("Total do dia", cent(l.reduce((t, x) => t + x.valor, 0)), "tot") + '</dl>' + (falta ? '<p class="miudo" style="margin:8px 0 0">' + (falta === 1 ? "Falta marcar como 1 pagou." : "Falta marcar como " + falta + " pagaram.") + '</p>' : "") : '<p class="vazio">Nada entrou neste dia.</p>') +
     '<div class="cx-gav"><label>Troco que já estava<input id="cx-troco" inputmode="decimal" placeholder="0,00" value="' + esc(cxTroco()) + '"></label><label>Contei na gaveta<input id="cx-cont" inputmode="decimal" placeholder="0,00" value="' + esc(CX.cont) + '"></label></div><p id="cx-gaveta" role="status" style="margin:10px 0 0"></p></div>';
 }
@@ -1586,12 +1648,12 @@ function desenharCaixa() {
     (c.futuros.length ? '<p style="margin:12px 0 0">Ainda vai acontecer neste mês: <strong>' + pl(c.futuros.length, "horário marcado", "horários marcados") + ', ' + reais(c.vFut) + '</strong>. Se todos vierem, o mês fecha com ' + reais(cent(c.saldo + c.vFut)) + '.</p>' : "") + '</div>' +
     (c.semValor.length ? '<div class="cartao"><p class="msg erro" style="margin:0 0 4px">' + pl(c.semValor.length, "atendimento está sem valor e não entrou", "atendimentos estão sem valor e não entraram") + ' na conta.</p>' + c.semValor.map(i => item(i)).join("") + '</div>' : "") +
     (c.pixFalta.length ? '<div class="cartao"><p style="margin:0">' + c.pixFalta.map(i => esc(i.nome) + " faltou, mas já tinha pago " + reais(i.valor) + " pelo Pix").join(". ") + '. Esse valor não entrou na conta. Se você ficou com o dinheiro, use Adicionar entrada.</p></div>' : "") +
-    '<div class="cx-duas"><div class="cartao"><h2>Entrou</h2><dl class="cx-linhas">' + li(pl(c.feitos.length, "atendimento feito", "atendimentos feitos"), c.vAg) + (r.avulsos.length ? li("Sem horário marcado", c.vAv) : "") + (r.vendidos.length ? li("Pacotes vendidos", c.vPac) : "") + (c.outras.length ? li("Outras entradas", c.vOut) : "") + li("Total", c.entrou, "tot") + '</dl></div>' +
+    '<div class="cx-duas"><div class="cartao"><h2>Entrou</h2><dl class="cx-linhas">' + li(pl(c.feitos.length, "atendimento feito", "atendimentos feitos"), c.vAg) + (r.avulsos.length ? li("Sem horário marcado", c.vAv) : "") + (r.vendidos.length ? li("Pacotes vendidos", c.vPac) : "") + ((r.vendas || []).length ? li("Produtos vendidos", c.vVen) : "") + (c.outras.length ? li("Outras entradas", c.vOut) : "") + li("Total", c.entrou, "tot") + '</dl></div>' +
     '<div class="cartao"><h2>Saiu</h2><dl class="cx-linhas">' + cats.map(([k, v]) => li(esc(k), v)).join("") + (r.comissoes.length ? li("Comissões pagas", c.vCom) : "") + (c.vTax ? li("Taxa da maquininha", c.vTax) : "") + li("Total", c.saiu, "tot") + '</dl>' + (!cats.length ? '<p class="miudo" style="margin:8px 0 0">Nenhum gasto anotado neste mês.</p>' : "") + '</div></div>' +
     cxDiaHtml(c, li) + (c.receb.length ? '<div class="cartao"><h2>Como pagaram no mês</h2><dl class="cx-linhas">' + cxLinhas(c.receb, li) + '</dl></div>' : "") +
     '<div class="cartao"><h2>Detalhes</h2>' + (c.feitos.length ? det("ag", "Atendimentos feitos (" + c.feitos.length + ")", c.feitos.map(i => item(i)).join("")) : "") + (r.avulsos.length ? det("av", "Sem horário marcado (" + r.avulsos.length + ")", r.avulsos.map(x => simples(x.descricao, curto(x.dia) + ", " + esc(prof(x.profissional_id)), x.valor, "av:" + x.id)).join("")) : "") + (r.vendidos.length ? det("pk", "Pacotes vendidos (" + r.vendidos.length + ")", r.vendidos.map(x => simples(x.nome, curto(x.dia) + ", " + esc(x.quem || ""), x.valor, "pk:" + x.id)).join("")) : "") +
-    (c.outras.length ? det("ou", "Outras entradas (" + c.outras.length + ")", c.outras.map(lanc).join("")) : "") + (c.gastos.length ? det("ga", "Gastos (" + c.gastos.length + ")", c.gastos.map(lanc).join("")) : "") + (r.comissoes.length ? det("co", "Comissões pagas (" + r.comissoes.length + ")", r.comissoes.map(x => simples(prof(x.profissional_id), curto(x.dia), x.valor)).join("")) : "") +
-    (c.futuros.length ? det("fu", "Ainda vai acontecer (" + c.futuros.length + ")", c.futuros.map(i => item(i)).join("")) : "") + (c.faltas.length ? det("fa", "Faltaram, não contam (" + c.faltas.length + ")", c.faltas.map(i => item(i, true)).join("")) : "") + (c.feitos.length + c.futuros.length + c.faltas.length + r.lancamentos.length + r.avulsos.length + r.vendidos.length + r.comissoes.length ? "" : '<p class="vazio">Nada neste mês ainda.</p>') + '</div>' +
+    ((r.vendas || []).length ? det("ve", "Vendas (" + r.vendas.length + ")", r.vendas.map(x => simples(x.desc, curto(x.dia) + (x.quem ? ", " + esc(x.quem) : "") + (x.forma ? ", " + CX_FORMAS()[x.forma] : ""), x.valor)).join("")) : "") + (c.outras.length ? det("ou", "Outras entradas (" + c.outras.length + ")", c.outras.map(lanc).join("")) : "") + (c.gastos.length ? det("ga", "Gastos (" + c.gastos.length + ")", c.gastos.map(lanc).join("")) : "") + (r.comissoes.length ? det("co", "Comissões pagas (" + r.comissoes.length + ")", r.comissoes.map(x => simples(prof(x.profissional_id), curto(x.dia), x.valor)).join("")) : "") +
+    (c.futuros.length ? det("fu", "Ainda vai acontecer (" + c.futuros.length + ")", c.futuros.map(i => item(i)).join("")) : "") + (c.faltas.length ? det("fa", "Faltaram, não contam (" + c.faltas.length + ")", c.faltas.map(i => item(i, true)).join("")) : "") + (c.feitos.length + c.futuros.length + c.faltas.length + r.lancamentos.length + r.avulsos.length + r.vendidos.length + (r.vendas || []).length + r.comissoes.length ? "" : '<p class="vazio">Nada neste mês ainda.</p>') + '</div>' +
     '<div class="cartao"><h2>Taxa da maquininha</h2><p class="sub">Quanto a maquininha desconta de cada venda. Vale para os pagamentos que você marcar daqui para frente.</p><div class="cx-gav"><label>Débito (%)<input id="cx-tdeb" inputmode="decimal" placeholder="Ex.: 1,99" value="' + pct(tx.debito) + '"></label><label>Crédito (%)<input id="cx-tcre" inputmode="decimal" placeholder="Ex.: 4,99" value="' + pct(tx.credito) + '"></label><button class="sec" id="cx-tsalvar">Salvar taxas</button></div><p class="msg" id="cx-tmsg" role="status"></p></div>';
   cxGaveta();
 }
@@ -2288,6 +2350,9 @@ $("dm9-pet").addEventListener("click", () => trocarDemo9803("petshop"));
 
 // ---------- Início ----------
 $("bl-data").value = hojeISO();
+</script>
+<script src="extra.js?v=1"></script>
+<script>
 carregar().then(() => { if (D) abrirAba((() => { try { return sessionStorage.getItem("sec_aba"); } catch (e) { return null; } })() || "agenda"); });
 </script>
 </body>
