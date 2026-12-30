@@ -385,6 +385,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
     </div>
     <div class="cartao esconde" id="lk-cartao">
       <h2>Link para o cliente agendar sozinho</h2>
+      <p class="sub so-pet">No link, o cliente diz o nome do pet, se é cão ou gato, o peso e se morde. O preço sai certo pelo porte. Pet que morde não marca banho nem tosa: o link manda falar com vocês. O leva e traz fica para combinar com a equipe.</p>
       <p class="sub">O cliente abre o link, escolhe o serviço, o profissional, o dia e a hora. Cai na mesma Agenda da secretária, então dois clientes não pegam o mesmo horário. Funciona mesmo com a secretária desligada.</p>
       <label class="status-robo" style="margin:0"><span class="chave"><input type="checkbox" id="lk-on"><span></span></span><strong id="lk-t">Link desligado</strong></label>
       <div id="lk-box" class="esconde">
@@ -392,7 +393,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
         <div class="acoes"><button type="button" class="peq" id="lk-copiar">Copiar link</button><a id="lk-abrir" target="_blank" rel="noopener"><button type="button" class="sec peq" tabindex="-1">Abrir</button></a></div>
         <div class="linha"><label>O cliente marca com pelo menos<select id="lk-ant"><option value="0">Sem antecedência</option><option value="30">30 minutos antes</option><option value="60">1 hora antes</option><option value="120">2 horas antes</option><option value="240">4 horas antes</option><option value="720">12 horas antes</option><option value="1440">1 dia antes</option></select></label>
         <label>Agenda aberta para<select id="lk-dias"><option value="7">Próximos 7 dias</option><option value="15">Próximos 15 dias</option><option value="30">Próximos 30 dias</option><option value="60">Próximos 60 dias</option></select></label></div>
-        <p class="miudo" style="margin:10px 0 0">Pelo link, o pagamento é sempre no local. Serviço que precisa de avaliação não aparece. Cada WhatsApp pode ter até 3 horários marcados.</p>
+        <p class="miudo" style="margin:10px 0 0">Pelo link, o pagamento é sempre no local. Serviço que precisa de avaliação não aparece. Cada WhatsApp pode ter até <span class="so-pet">5</span><span class="nao-pet">3</span> horários marcados.</p>
       </div>
       <p class="msg" id="lk-msg" role="status"></p>
     </div>
@@ -700,7 +701,7 @@ async function carregar() {
   document.querySelectorAll(".so-dono").forEach(e => e.classList.toggle("esconde", !DONO));
   document.querySelectorAll(".so-clinica").forEach(e => e.classList.toggle("esconde", tipo() !== "clinica"));
   document.querySelectorAll(".nao-clinica").forEach(e => e.classList.toggle("esconde", tipo() === "clinica"));
-  document.querySelectorAll(".so-pet").forEach(e => e.classList.toggle("esconde", !ePet()));
+  document.querySelectorAll(".so-pet").forEach(e => e.classList.toggle("esconde", !ePet())); document.querySelectorAll(".nao-pet").forEach(e => e.classList.toggle("esconde", ePet()));
   $("aba-servicos").classList.toggle("esconde", !DONO);
   $("sv-nome").placeholder = tipo() === "clinica" ? "Ex.: Limpeza" : ePet() ? "Ex.: Banho" : "Ex.: Corte de cabelo"; $("sv-ins").placeholder = tipo() === "clinica" ? "Ex.: não coma 2 horas antes" : ePet() ? "Ex.: traga a carteira de vacinação" : "Ex.: venha com o cabelo lavado"; $("sv-ret").placeholder = tipo() === "clinica" ? "Ex.: 180 para limpeza" : "Ex.: 20 para corte";
   $("sv-l-quem").textContent = tipo() === "clinica" ? "Quem faz" : "Quem faz (nenhum marcado = todos)";
@@ -1422,7 +1423,7 @@ $("aba-comissao").addEventListener("click", carregarComissao);
 
 // ---------- Link de agendamento ----------
 async function carregarLink() {
-  const pode = DONO && ["barbearia", "salao"].includes(tipo()); $("lk-cartao").classList.toggle("esconde", !pode); if (!pode) return;
+  const pode = DONO && tipo() !== "clinica"; $("lk-cartao").classList.toggle("esconde", !pode); if (!pode) return;
   try { desenharLink(await api("link_ler")); } catch (e) { mostrar($("lk-msg"), e.message, "erro"); }
 }
 function desenharLink(r) {
