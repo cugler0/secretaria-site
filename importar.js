@@ -4,6 +4,10 @@ const tit = s => { s = String(s || "").replace(/\s+/g, " ").trim(); return s ===
 const nXml = t => { const v = Number(String(t || "").trim()); return isFinite(v) ? v : 0; }, codLimpo = c => { c = String(c || "").replace(/\s/g, ""); return /^\d+$/.test(c) && /[1-9]/.test(c) && c.length >= 6 && codigoValido(c) ? c : ""; };
 const ehUn = u => /^(UN|UND|UNID|UNIDADE|UNI|PC|PCA|PECA|PEÇA|EA|FR|TB|BG|SC|SACO|LT|LATA)\d*$/i.test(u), UNI = u => /^KG|QUILO/i.test(u) ? "kg" : "un";
 
+// A nota abrevia a embalagem: na tela vai o nome por extenso
+const EMB = { FD: "fardo", FDO: "fardo", FARDO: "fardo", CX: "caixa", CXA: "caixa", CAIXA: "caixa", PCT: "pacote", PT: "pacote", PCTE: "pacote", PACOTE: "pacote", DP: "display", DISP: "display", DISPLAY: "display", DZ: "dúzia", DUZIA: "dúzia", KIT: "kit", CT: "cartela", CJ: "conjunto", PAR: "par" };
+const nomeEmb = u => EMB[String(u).replace(/[^A-Z]/g, "")] || "";
+
 // ---------- Nota do fornecedor ----------
 function lerNota(txt) {
   const x = new DOMParser().parseFromString(txt, "application/xml"), g = (e, n) => e.getElementsByTagNameNS("*", n), t = (e, n) => { const z = e && g(e, n)[0]; return z ? z.textContent.trim() : ""; };
@@ -100,7 +104,7 @@ function telaConferir() {
 const dinTxt = v => v === "" || v == null ? "" : Number(v).toFixed(2).replace(".", ",");
 function desenharItens() {
   $("im-l").innerHTML = IM.itens.map((i, k) => '<div class="im-item' + (i.on ? "" : " fora") + '" data-k="' + k + '"><label class="inline im-t"><input type="checkbox" data-c="on"' + (i.on ? " checked" : "") + '><span>' + (i.p ? '<strong>' + esc(i.p.nome) + '</strong> <span class="etiqueta verde">já tem, soma</span>' + (semAc(i.p.nome) !== semAc(i.nome) ? '<br><span class="miudo">no arquivo: ' + esc(i.nome) + '</span>' : "") : '<span class="etiqueta">novo</span>') + (i.codigo ? ' <span class="miudo">' + esc(i.codigo) + '</span>' : ' <span class="miudo">sem código</span>') + '</span></label>' + (i.p ? "" : '<label class="im-n">Nome<input data-c="nome" maxlength="100" value="' + escA(i.nome) + '"></label>') +
-    '<div class="im-c">' + (i.caixa ? '<label class="im-cx">Vem em ' + esc(i.uni) + '. Quantos em cada?<input data-c="por" inputmode="numeric" value="' + i.por + '"></label>' : "") + '<label>Qtd<input data-c="qtd" inputmode="decimal" value="' + brNum(cent3(i.qtd * i.por)) + '"' + (i.caixa ? " disabled" : "") + '></label><label>Custo<input data-c="custo" inputmode="decimal" value="' + dinTxt(i.custo === "" ? "" : i.custo / i.por) + '"' + (i.caixa ? " disabled" : "") + '></label><label>Venda<input data-c="preco" inputmode="decimal" value="' + dinTxt(i.preco) + '" placeholder="' + (i.p ? "mantém " + dinTxt(i.p.preco) : "obrigatório") + '"></label></div></div>').join("");
+    '<div class="im-c">' + (i.caixa ? '<label class="im-cx">' + (nomeEmb(i.uni) ? 'Na nota está por ' + nomeEmb(i.uni) + '. Quantas unidades vêm em cada ' + nomeEmb(i.uni) + '?' : 'Na nota está em "' + esc(i.uni) + '". Quantas unidades vêm em cada?') + '<input data-c="por" inputmode="numeric" value="' + i.por + '"></label>' : "") + '<label>Qtd<input data-c="qtd" inputmode="decimal" value="' + brNum(cent3(i.qtd * i.por)) + '"' + (i.caixa ? " disabled" : "") + '></label><label>Custo<input data-c="custo" inputmode="decimal" value="' + dinTxt(i.custo === "" ? "" : i.custo / i.por) + '"' + (i.caixa ? " disabled" : "") + '></label><label>Venda<input data-c="preco" inputmode="decimal" value="' + dinTxt(i.preco) + '" placeholder="' + (i.p ? "mantém " + dinTxt(i.p.preco) : "obrigatório") + '"></label></div></div>').join("");
 }
 const cent3 = v => Math.round(Number(v) * 1000) / 1000;
 async function salvarImportacao() {
