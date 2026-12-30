@@ -13,17 +13,19 @@ async function criarLeitor() {
 }
 function bipe(bom) { try { const a = CAM.som, o = a.createOscillator(), g = a.createGain(); o.frequency.value = bom ? 1180 : 300; g.gain.value = .12; o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + (bom ? .1 : .3)); } catch (e) {} try { if (navigator.vibrate) navigator.vibrate(bom ? 60 : [80, 60, 80]); } catch (e) {} }
 const avisoCam = (t, tipo) => mostrar($("cam-m"), t, tipo);
+// Sem câmera, a janela continua servindo para o leitor
+const semCamera = t => { $("cam-q").classList.add("esconde"); avisoCam(t + " Se tiver leitor de código de barras, pode passar o produto agora.", "erro"); };
 function fecharCamera() { CAM.vez++; CAM.fn = null; if (CAM.fluxo) CAM.fluxo.getTracks().forEach(t => t.stop()); CAM.fluxo = null; $("cam-v").srcObject = null; try { if (CAM.som) CAM.som.close(); } catch (e) {} CAM.som = null; if ($("dlg-cam").open) $("dlg-cam").close(); }
 async function abrirCamera(titulo, fn) {
-  const vez = ++CAM.vez; CAM.fn = fn; CAM.vistos = {}; CAM.ult = ""; CAM.iguais = 0; $("cam-t").textContent = titulo; $("cam-extra").innerHTML = ""; $("cam-luz").classList.add("esconde"); avisoCam("Abrindo a câmera…"); $("dlg-cam").showModal();
+  const vez = ++CAM.vez; CAM.fn = fn; CAM.vistos = {}; CAM.ult = ""; CAM.iguais = 0; $("cam-t").textContent = titulo; $("cam-extra").innerHTML = ""; $("cam-luz").classList.add("esconde"); $("cam-q").classList.remove("esconde"); avisoCam("Abrindo a câmera…"); $("dlg-cam").showModal();
   try { CAM.som = new (self.AudioContext || self.webkitAudioContext)(); CAM.som.resume(); } catch (e) {}
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return avisoCam("Este navegador não abre a câmera. Use o Chrome ou o Safari, fora do Instagram ou do WhatsApp.", "erro");
-  let f; try { f = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } } }); } catch (e) { if (vez === CAM.vez) avisoCam(e.name === "NotAllowedError" ? "A câmera está bloqueada para este site. Toque no cadeado ao lado do endereço, libere a Câmera e tente de novo." : e.name === "NotFoundError" ? "Este aparelho não tem câmera." : e.name === "NotReadableError" ? "Outro aplicativo está usando a câmera. Feche ele e tente de novo." : "Não deu para abrir a câmera.", "erro"); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return semCamera("Este navegador não abre a câmera. Use o Chrome ou o Safari, fora do Instagram ou do WhatsApp.", "erro");
+  let f; try { f = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } } }); } catch (e) { if (vez === CAM.vez) semCamera(e.name === "NotAllowedError" ? "A câmera está bloqueada para este site. Toque no cadeado ao lado do endereço, libere a Câmera e tente de novo." : e.name === "NotFoundError" ? "Este aparelho não tem câmera." : e.name === "NotReadableError" ? "Outro aplicativo está usando a câmera. Feche ele e tente de novo." : "Não deu para abrir a câmera.", "erro"); return; }
   if (vez !== CAM.vez) return f.getTracks().forEach(t => t.stop());
   CAM.fluxo = f; const v = $("cam-v"), tr = f.getVideoTracks()[0]; v.srcObject = f; try { await v.play(); } catch (e) {}
   try { const cp = tr.getCapabilities ? tr.getCapabilities() : {}; if (cp.focusMode && cp.focusMode.includes("continuous")) tr.applyConstraints({ advanced: [{ focusMode: "continuous" }] }).catch(() => {}); if (cp.torch) { let on = false; $("cam-luz").classList.remove("esconde"); $("cam-luz").onclick = () => { on = !on; tr.applyConstraints({ advanced: [{ torch: on }] }).catch(() => {}); $("cam-luz").textContent = on ? "Apagar luz" : "Acender luz"; }; $("cam-luz").textContent = "Acender luz"; } } catch (e) {}
-  let ler; try { ler = await criarLeitor(); } catch (e) { if (vez === CAM.vez) avisoCam(e.message, "erro"); return; }
-  if (vez !== CAM.vez) return; avisoCam("Aponte para o código de barras, a um palmo de distância.");
+  let ler; try { ler = await criarLeitor(); } catch (e) { if (vez === CAM.vez) semCamera(e.message); return; }
+  if (vez !== CAM.vez) return; avisoCam("Aponte a câmera para o código, a um palmo de distância, ou use o leitor.");
   while (vez === CAM.vez) { let c = ""; try { c = v.readyState >= 2 ? String(await ler(v) || "").trim() : ""; } catch (e) {} if (vez !== CAM.vez) break; if (c && codigoValido(c)) await leuCodigo(c); await new Promise(r => setTimeout(r, 110)); }
 }
 // Só aceita depois de 2 leituras iguais. O mesmo código só vale de novo depois de sair da frente da câmera.
@@ -44,3 +46,25 @@ async function lerNaVenda() {
 }
 $("eq-cam").onclick = lerNoEstoque; $("vd-cam").onclick = lerNaVenda; $("cam-x").onclick = fecharCamera; $("dlg-cam").addEventListener("cancel", ev => { ev.preventDefault(); fecharCamera(); });
 document.addEventListener("visibilitychange", () => { if (document.hidden && $("dlg-cam").open) fecharCamera(); });
+
+// ---------- Leitor de código de barras (USB ou Bluetooth) ----------
+// O leitor funciona como um teclado muito rápido que aperta Enter no fim. A velocidade separa o leitor de quem digita.
+const LT = { txt: "", t0: 0, t: 0, el: null, antes: "" };
+const abaAtual = () => (document.querySelector('nav.abas [aria-selected="true"]') || {}).dataset?.aba;
+async function leitorLeu(c) {
+  await garanteProdutos();
+  if ($("dlg-cam").open) { if (CAM.fn) await CAM.fn(c); return; }
+  if ($("dlg-x").open) { if (!$("xp-cod")) return; $("xp-cod").value = c; const o = produtoDoCodigo(c); mostrar($("xj-m"), o ? "Atenção: esse código já é do produto " + o.nome + "." : "Código lido.", o ? "erro" : "ok"); return; }
+  const p = produtoDoCodigo(c), a = abaAtual();
+  if (a === "vendas") { if (p) { porNaVenda(p, true); mostrar($("vd-msg"), p.nome + " na venda.", "ok"); } else if (DONO) formProduto(null, c, id => { const n = EQ.l.find(x => x.id === id); if (n) porNaVenda(n, true); }); else mostrar($("vd-msg"), "Código " + c + " não está cadastrado. Peça para o dono cadastrar.", "erro"); }
+  else if (a === "estoque" && $("eq-imp").classList.contains("esconde")) { if (p) acaoEstoque("entrada", p); else if (DONO) formProduto(null, c); else mostrar($("eq-msg"), "Código " + c + " não está cadastrado. Peça para o dono cadastrar.", "erro"); }
+}
+document.addEventListener("keydown", ev => {
+  if (!D || !vendeProduto() || !["vendas", "estoque"].includes(abaAtual()) || ev.ctrlKey || ev.altKey || ev.metaKey) return; const ag = performance.now(), el = ev.target;
+  if (ev.key === "Enter" || ev.key === "Tab") {
+    const s = LT.txt, rapido = s.length >= 6 && ag - LT.t < 120 && (LT.t - LT.t0) / (s.length - 1) < 45; LT.txt = ""; if (!rapido || !/^[0-9A-Za-z.\-]+$/.test(s) || !/\d{4}/.test(s) || !codigoValido(s)) return;
+    ev.preventDefault(); ev.stopPropagation(); if (LT.el && "value" in LT.el && LT.el.tagName !== "BUTTON" && LT.el.tagName !== "SELECT") { LT.el.value = ["vd-busca", "eq-busca", "xp-cod"].includes(LT.el.id) ? "" : LT.antes; LT.el.dispatchEvent(new Event("input", { bubbles: true })); }
+    leitorLeu(s).catch(e => mostrar($("msg-geral"), e.message, "erro")); return;
+  }
+  if (ev.key.length !== 1) return; if (!LT.txt || ag - LT.t > 120) { LT.txt = ""; LT.t0 = ag; LT.el = el; LT.antes = el && "value" in el ? el.value : ""; } LT.txt += ev.key; LT.t = ag;
+}, true);

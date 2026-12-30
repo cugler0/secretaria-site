@@ -310,10 +310,10 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
 
   <!-- VENDAS -->
   <section id="s-vendas" class="esconde">
-    <details class="ajuda"><summary>Como funcionam as Vendas</summary><ul><li>Procure o produto, use a <strong>câmera do celular</strong> para ler o código ou passe um leitor USB com o cursor no campo Produto. Cada venda baixa o estoque e entra no Caixa sozinha.</li><li><strong>Item sem cadastro:</strong> para o que não está no estoque, como um exame ou um laço.</li><li><strong>Atendimento da Agenda já conta no Caixa.</strong> Não venda aqui o banho ou o corte que tem horário marcado, senão conta duas vezes.</li><li>Só o dono muda o preço de produto cadastrado e cancela venda.</li><li>O recibo não tem valor fiscal.</li></ul></details>
+    <details class="ajuda"><summary>Como funcionam as Vendas</summary><ul><li>Procure pelo nome ou leia o código: no celular, toque em <strong>Ler código</strong> para usar a câmera; no computador, é só passar o <strong>leitor de código de barras</strong>, sem clicar em nada. Cada venda baixa o estoque e entra no Caixa sozinha.</li><li><strong>Item sem cadastro:</strong> para o que não está no estoque, como um exame ou um laço.</li><li><strong>Atendimento da Agenda já conta no Caixa.</strong> Não venda aqui o banho ou o corte que tem horário marcado, senão conta duas vezes.</li><li>Só o dono muda o preço de produto cadastrado e cancela venda.</li><li>O recibo não tem valor fiscal.</li></ul></details>
     <div class="cartao"><h2>Nova venda</h2>
       <form id="vd-bf"><label>Produto<input id="vd-busca" autocomplete="off" placeholder="Nome ou código de barras"></label></form><div id="vd-res"></div>
-      <div class="acoes"><button type="button" class="peq" id="vd-cam">Ler código com a câmera</button><button type="button" class="sec peq" id="vd-avulso">Item sem cadastro</button></div>
+      <div class="acoes"><button type="button" class="peq" id="vd-cam">Ler código</button><button type="button" class="sec peq" id="vd-avulso">Item sem cadastro</button></div>
       <div id="vd-itens" style="margin-top:12px"></div>
       <div id="vd-fim" class="esconde">
         <div class="linha"><label>Cliente (opcional)<input id="vd-cli" maxlength="60" autocomplete="off"></label><label>WhatsApp (opcional)<input id="vd-tel" type="tel" maxlength="20" autocomplete="off"></label><label>Desconto (R$)<input id="vd-desc" inputmode="decimal" maxlength="12" autocomplete="off"></label></div>
@@ -329,8 +329,8 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
 
   <!-- ESTOQUE -->
   <section id="s-estoque" class="esconde">
-    <details class="ajuda"><summary>Como funciona o Estoque</summary><ul><li><strong>Cadastrar vários:</strong> pelo arquivo XML da nota do fornecedor, por planilha ou lendo um código atrás do outro.</li><li><strong>Ler código com a câmera:</strong> se o produto já existe, abre para somar o que chegou. Se é novo, abre o cadastro com o código preenchido.</li><li>Cada venda baixa sozinha. Venda cancelada volta sozinha.</li><li><strong>Chegou mercadoria:</strong> soma ao que já tem. Se quiser, já anota a compra como gasto no Caixa.</li><li><strong>Perda:</strong> vencido, quebrado ou usado no próprio estabelecimento.</li><li><strong>Contagem:</strong> conte na prateleira e escreva o número. O sistema acerta a diferença.</li><li>Produto fica em Acabando quando chega no número que você escolheu, e em Vencendo quando faltam 30 dias.</li><li>Só o dono vê o custo e mexe no cadastro.</li></ul></details>
-    <div id="eq-principal"><div class="cm-topo" style="margin-bottom:12px"><h2>Produtos</h2><div class="acoes" style="margin:0"><button class="sec peq" id="eq-cam">Ler código com a câmera</button><button class="sec peq" id="eq-varios">Cadastrar vários</button><button class="peq" id="eq-novo">Novo produto</button></div></div>
+    <details class="ajuda"><summary>Como funciona o Estoque</summary><ul><li><strong>Cadastrar vários:</strong> pelo arquivo XML da nota do fornecedor, por planilha ou lendo um código atrás do outro.</li><li><strong>Ler código:</strong> com a câmera ou com o leitor. Se o produto já existe, abre para somar o que chegou. Se é novo, abre o cadastro com o código preenchido.</li><li>Cada venda baixa sozinha. Venda cancelada volta sozinha.</li><li><strong>Chegou mercadoria:</strong> soma ao que já tem. Se quiser, já anota a compra como gasto no Caixa.</li><li><strong>Perda:</strong> vencido, quebrado ou usado no próprio estabelecimento.</li><li><strong>Contagem:</strong> conte na prateleira e escreva o número. O sistema acerta a diferença.</li><li>Produto fica em Acabando quando chega no número que você escolheu, e em Vencendo quando faltam 30 dias.</li><li>Só o dono vê o custo e mexe no cadastro.</li></ul></details>
+    <div id="eq-principal"><div class="cm-topo" style="margin-bottom:12px"><h2>Produtos</h2><div class="acoes" style="margin:0"><button class="sec peq" id="eq-cam">Ler código</button><button class="sec peq" id="eq-varios">Cadastrar vários</button><button class="peq" id="eq-novo">Novo produto</button></div></div>
     <label>Procurar<input id="eq-busca" autocomplete="off" placeholder="Nome, categoria ou código"></label>
     <p class="msg" id="eq-msg" role="status"></p><div id="eq-resumo"></div><div id="eq-lista"></div></div><div id="eq-imp" class="esconde"></div>
   </section>
@@ -765,7 +765,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
   <p class="msg" id="dm-msg-st"></p>
 </dialog>
 
-<dialog id="dlg-cam" aria-labelledby="cam-t"><h2 id="cam-t"></h2><div class="cam-q"><video id="cam-v" playsinline muted></video><i></i></div><p class="msg" id="cam-m" role="status"></p><div id="cam-extra"></div><div class="acoes"><button type="button" id="cam-x">Pronto</button><button type="button" class="sec esconde" id="cam-luz">Acender luz</button></div></dialog>
+<dialog id="dlg-cam" aria-labelledby="cam-t"><h2 id="cam-t"></h2><div class="cam-q" id="cam-q"><video id="cam-v" playsinline muted></video><i></i></div><p class="msg" id="cam-m" role="status"></p><div id="cam-extra"></div><div class="acoes"><button type="button" id="cam-x">Pronto</button><button type="button" class="sec esconde" id="cam-luz">Acender luz</button></div></dialog>
 <dialog id="dlg-x" aria-labelledby="xj-t"><form id="xj-f"><h2 id="xj-t"></h2><p class="sub" id="xj-s"></p><div id="xj-c"></div><p class="msg" id="xj-m" role="status"></p><div class="acoes"><button type="submit" id="xj-ok">Salvar</button><button type="button" class="sec" id="xj-x">Fechar</button></div></form></dialog>
 <dialog id="dlg-caixa" aria-labelledby="cx-dt"><form id="cx-form"><h2 id="cx-dt">Gasto</h2><p class="sub" id="cx-ds"></p><label>O que foi<input id="cx-desc" maxlength="120" required></label><label>Tipo<select id="cx-cat"></select></label><label>Valor (R$)<input id="cx-valor" inputmode="decimal" required></label><label>Dia<input type="date" id="cx-dia" required></label><label id="cx-l-forma"><span id="cx-t-forma"></span><select id="cx-forma"></select></label><p class="msg" id="cx-fmsg" role="status"></p><div class="acoes"><button type="submit" id="cx-salvar">Salvar</button><button type="button" class="sec" id="cx-fechar">Fechar</button></div></form></dialog>
 <dialog id="dlg-cmval" aria-labelledby="cv-titulo"><form id="cv-form"><h2 id="cv-titulo">Valor cobrado</h2><p class="sub" id="cv-quem"></p><label>Valor (R$)<input id="cv-valor" inputmode="decimal"></label><p class="miudo">Deixe vazio para voltar ao preço da tabela.</p><p class="msg" id="cv-msg" role="status"></p><div class="acoes"><button type="submit" id="cv-salvar">Salvar</button><button type="button" class="sec" id="cv-fechar">Fechar</button></div></form></dialog>
@@ -2358,8 +2358,8 @@ $("dm9-pet").addEventListener("click", () => trocarDemo9803("petshop"));
 $("bl-data").value = hojeISO();
 </script>
 <script src="extra.js?v=4"></script>
-<script src="camera.js?v=1"></script>
-<script src="importar.js?v=3"></script>
+<script src="camera.js?v=2"></script>
+<script src="importar.js?v=4"></script>
 <script>
 carregar().then(() => { if (D) abrirAba((() => { try { return sessionStorage.getItem("sec_aba"); } catch (e) { return null; } })() || "agenda"); });
 </script>
