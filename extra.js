@@ -27,7 +27,7 @@ async function lerProdutos() { const neg = String(D.negocio.id); const r = await
 const venceEm = p => p.validade ? Math.round((new Date(p.validade + "T12:00") - new Date(hojeISO() + "T12:00")) / 864e5) : null;
 const acabando = p => Number(p.estoque) <= 0 || (p.minimo != null && Number(p.estoque) <= Number(p.minimo));
 async function carregarEstoque(quieto) {
-  if (!D || !vendeProduto()) return; $("eq-novo").classList.toggle("esconde", !DONO); if (quieto !== true && EQ.neg !== String(D.negocio.id)) { EQ.l = []; $("eq-lista").innerHTML = '<p class="vazio">Carregando…</p>'; $("eq-resumo").innerHTML = ""; }
+  if (!D || !vendeProduto()) return; $("eq-novo").classList.toggle("esconde", !DONO); $("eq-varios").classList.toggle("esconde", !DONO); if (EQ.neg !== String(D.negocio.id) && !$("eq-imp").classList.contains("esconde")) sairImportar(); if (quieto !== true && EQ.neg !== String(D.negocio.id)) { EQ.l = []; $("eq-lista").innerHTML = '<p class="vazio">Carregando…</p>'; $("eq-resumo").innerHTML = ""; }
   try { await lerProdutos(); desenharEstoque(); } catch (e) { mostrar($("eq-msg"), e.message, "erro"); }
 }
 function desenharEstoque() {
