@@ -34,13 +34,14 @@ async function leuCodigo(c) {
 }
 const garanteProdutos = async () => { if (EQ.neg !== String(D.negocio.id)) await lerProdutos(); };
 async function lerNoEstoque() {
-  abrirCamera("Ler código", async c => { await garanteProdutos(); const p = produtoDoCodigo(c); if (!p && !DONO) { bipe(false); return avisoCam("Código " + c + " não está cadastrado. Peça para o dono cadastrar.", "erro"); } bipe(true); fecharCamera(); if (p) acaoEstoque("entrada", p); else formProduto(null, c); });
+  abrirCamera("Ler código", async c => { await garanteProdutos(); const p = produtoDoCodigo(c); if (!p && !DONO) { bipe(false); return avisoCam("Código " + c + " não está cadastrado. Peça para o dono cadastrar.", "erro"); } bipe(true); fecharCamera(); if (p) acaoEstoque("escolha", p); else formProduto(null, c); });
 }
 async function lerNaVenda() {
   $("cam-extra").innerHTML = "";
   abrirCamera("Passar produtos", async c => {
     await garanteProdutos(); const p = produtoDoCodigo(c);
     if (!p) { bipe(false); avisoCam("Código " + c + " não está cadastrado.", "erro"); $("cam-extra").innerHTML = DONO ? '<button type="button" class="sec" id="cam-cad">Cadastrar este produto</button>' : ""; if (DONO) $("cam-cad").onclick = () => { fecharCamera(); formProduto(null, c, id => { const n = EQ.l.find(x => x.id === id); if (n) porNaVenda(n, true); }); }; return; }
+    if (p.uso) { bipe(false); $("cam-extra").innerHTML = ""; return avisoCam(p.nome + " é material de uso, não é para vender.", "erro"); }
     porNaVenda(p, true); bipe(true); $("cam-extra").innerHTML = ""; const i = VD.itens.find(x => x.produto_id === p.id); avisoCam(p.nome + ", " + reais(p.preco) + (Number(i.qtd) > 1 ? ". Agora são " + qtdBR(i.qtd) : "") + ". Total: " + reais(totVenda().t), "ok");
   });
 }
@@ -56,11 +57,11 @@ async function leitorLeu(c) {
   if ($("dlg-cam").open) { if (CAM.fn) await CAM.fn(c); return; }
   if ($("dlg-x").open) { if (!$("xp-cod")) return; $("xp-cod").value = c; const o = produtoDoCodigo(c); mostrar($("xj-m"), o ? "Atenção: esse código já é do produto " + o.nome + "." : "Código lido.", o ? "erro" : "ok"); return; }
   const p = produtoDoCodigo(c), a = abaAtual();
-  if (a === "vendas") { if (p) { porNaVenda(p, true); mostrar($("vd-msg"), p.nome + " na venda.", "ok"); } else if (DONO) formProduto(null, c, id => { const n = EQ.l.find(x => x.id === id); if (n) porNaVenda(n, true); }); else mostrar($("vd-msg"), "Código " + c + " não está cadastrado. Peça para o dono cadastrar.", "erro"); }
-  else if (a === "estoque" && $("eq-imp").classList.contains("esconde")) { if (p) acaoEstoque("entrada", p); else if (DONO) formProduto(null, c); else mostrar($("eq-msg"), "Código " + c + " não está cadastrado. Peça para o dono cadastrar.", "erro"); }
+  if (a === "vendas") { if (p) { if (porNaVenda(p, true) !== false) mostrar($("vd-msg"), p.nome + " na venda.", "ok"); } else if (DONO) formProduto(null, c, id => { const n = EQ.l.find(x => x.id === id); if (n) porNaVenda(n, true); }); else mostrar($("vd-msg"), "Código " + c + " não está cadastrado. Peça para o dono cadastrar.", "erro"); }
+  else if (a === "estoque" && $("eq-imp").classList.contains("esconde")) { if (p) acaoEstoque("escolha", p); else if (DONO) formProduto(null, c); else mostrar($("eq-msg"), "Código " + c + " não está cadastrado. Peça para o dono cadastrar.", "erro"); }
 }
 document.addEventListener("keydown", ev => {
-  if (!D || !vendeProduto() || !["vendas", "estoque"].includes(abaAtual()) || ev.ctrlKey || ev.altKey || ev.metaKey) return; const ag = performance.now(), el = ev.target;
+  if (!D || !["vendas", "estoque"].includes(abaAtual()) || ev.ctrlKey || ev.altKey || ev.metaKey) return; const ag = performance.now(), el = ev.target;
   if (ev.key === "Enter" || ev.key === "Tab") {
     const s = LT.txt, rapido = s.length >= 6 && ag - LT.t < 120 && (LT.t - LT.t0) / (s.length - 1) < 45; LT.txt = ""; if (!rapido || !/^[0-9A-Za-z.\-]+$/.test(s) || !/\d{4}/.test(s) || !codigoValido(s)) return;
     ev.preventDefault(); ev.stopPropagation(); if (LT.el && "value" in LT.el && LT.el.tagName !== "BUTTON" && LT.el.tagName !== "SELECT") { LT.el.value = ["vd-busca", "eq-busca", "xp-cod"].includes(LT.el.id) ? "" : LT.antes; LT.el.dispatchEvent(new Event("input", { bubbles: true })); }

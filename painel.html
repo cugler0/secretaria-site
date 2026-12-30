@@ -329,7 +329,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
 
   <!-- ESTOQUE -->
   <section id="s-estoque" class="esconde">
-    <details class="ajuda"><summary>Como funciona o Estoque</summary><ul><li><strong>Cadastrar vários:</strong> pelo arquivo XML da nota do fornecedor, por planilha ou lendo um código atrás do outro.</li><li><strong>Ler código:</strong> com a câmera ou com o leitor. Se o produto já existe, abre para somar o que chegou. Se é novo, abre o cadastro com o código preenchido.</li><li>Cada venda baixa sozinha. Venda cancelada volta sozinha.</li><li><strong>Chegou mercadoria:</strong> soma ao que já tem. Se quiser, já anota a compra como gasto no Caixa.</li><li><strong>Perda:</strong> vencido, quebrado ou usado no próprio estabelecimento.</li><li><strong>Contagem:</strong> conte na prateleira e escreva o número. O sistema acerta a diferença.</li><li>Produto fica em Acabando quando chega no número que você escolheu, e em Vencendo quando faltam 30 dias.</li><li>Só o dono vê o custo e mexe no cadastro.</li></ul></details>
+    <details class="ajuda"><summary>Como funciona o Estoque</summary><ul><li><strong>Cadastrar vários:</strong> pelo arquivo XML da nota do fornecedor, por planilha ou lendo um código atrás do outro.</li><li><strong>Ler código:</strong> com a câmera ou com o leitor. Se o produto já existe, pergunta se chegou ou se você usou. Se é novo, abre o cadastro com o código preenchido.</li><li><strong>Usei:</strong> para o que se gasta no trabalho, como lâmina, luva, tintura ou shampoo do banho. Toda a equipe pode marcar.</li><li class="nao-clinica"><strong>Material de uso:</strong> marque no cadastro o que não é para vender. Fica fora da aba Vendas e não precisa de preço.</li><li class="nao-clinica">Cada venda baixa sozinha. Venda cancelada volta sozinha.</li><li><strong>Chegou mercadoria:</strong> soma ao que já tem. Se quiser, já anota a compra como gasto no Caixa.</li><li><strong>Perda:</strong> vencido ou quebrado.</li><li><strong>Contagem:</strong> conte na prateleira e escreva o número. O sistema acerta a diferença.</li><li>Produto fica em Acabando quando chega no número que você escolheu, e em Vencendo quando faltam 30 dias.</li><li>Só o dono vê o custo e mexe no cadastro.</li></ul></details>
     <div id="eq-principal"><div class="cm-topo" style="margin-bottom:12px"><h2>Produtos</h2><div class="acoes" style="margin:0"><button class="sec peq" id="eq-cam">Ler código</button><button class="sec peq" id="eq-varios">Cadastrar vários</button><button class="peq" id="eq-novo">Novo produto</button></div></div>
     <label>Procurar<input id="eq-busca" autocomplete="off" placeholder="Nome, categoria ou código"></label>
     <p class="msg" id="eq-msg" role="status"></p><div id="eq-resumo"></div><div id="eq-lista"></div></div><div id="eq-imp" class="esconde"></div>
@@ -789,7 +789,7 @@ function abrirAba(nome) {
   document.querySelectorAll("nav.abas button").forEach(b => b.setAttribute("aria-selected", b.dataset.aba === nome));
   document.querySelectorAll("main > section").forEach(s => s.classList.toggle("esconde", s.id !== "s-" + nome));
   try { sessionStorage.setItem("sec_aba", nome); } catch (e) {}
-  if ((nome === "pacotes" && !temPacotes()) || (nome === "frete" && !ePet()) || (["vendas", "estoque"].includes(nome) && !vendeProduto()) || (["inter", "receitas"].includes(nome) && !eVet())) return abrirAba("agenda");
+  if ((nome === "pacotes" && !temPacotes()) || (nome === "frete" && !ePet()) || (nome === "vendas" && !vendeProduto()) || (["inter", "receitas"].includes(nome) && !eVet())) return abrirAba("agenda");
   if (nome === "frete") carregarFrete();
   if (nome === "vendas") carregarVendas(); if (nome === "estoque") carregarEstoque(); if (nome === "inter") carregarInter(); if (nome === "receitas") carregarReceitas();
   if (nome === "agenda") carregarAgenda();
@@ -2357,9 +2357,9 @@ $("dm9-pet").addEventListener("click", () => trocarDemo9803("petshop"));
 // ---------- Início ----------
 $("bl-data").value = hojeISO();
 </script>
-<script src="extra.js?v=4"></script>
-<script src="camera.js?v=2"></script>
-<script src="importar.js?v=4"></script>
+<script src="extra.js?v=5"></script>
+<script src="camera.js?v=3"></script>
+<script src="importar.js?v=5"></script>
 <script>
 carregar().then(() => { if (D) abrirAba((() => { try { return sessionStorage.getItem("sec_aba"); } catch (e) { return null; } })() || "agenda"); });
 </script>
