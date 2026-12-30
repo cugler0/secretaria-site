@@ -242,7 +242,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
 
   <!-- COMISSÕES -->
   <section id="s-comissao" class="esconde">
-    <details class="ajuda"><summary>Como funciona a aba Comissões</summary><ul><li>Soma os horários da Agenda que <strong>já terminaram</strong> e aplica a porcentagem de cada pessoa.</li><li><strong>Quem faltou não entra.</strong> Toque em Faltou no atendimento, aqui ou na aba Agenda. Sem marcação, conta como feito.</li><li><strong>Cobrou outro valor?</strong> Toque em Mudar valor. Muda só a comissão, não o preço da tabela.</li><li><strong>Atendeu alguém sem horário marcado?</strong> Use Adicionar atendimento.</li><li><strong>Marcar como pago</strong> guarda o que já foi acertado, para não pagar duas vezes. Dá para desfazer.</li><li class="so-pet">A taxa do leva e traz não entra na conta.</li><li>Só o dono vê esta aba.</li></ul></details>
+    <details class="ajuda"><summary>Como funciona a aba Comissões</summary><ul><li>Soma os horários da Agenda que <strong>já terminaram</strong> e aplica a porcentagem de cada pessoa.</li><li><strong>Quem faltou não entra.</strong> Toque em Faltou no atendimento, aqui ou na aba Agenda. Sem marcação, conta como feito.</li><li><strong>Cobrou outro valor?</strong> Toque em Mudar valor. Muda só a comissão, não o preço da tabela.</li><li><strong>Atendeu alguém sem horário marcado?</strong> Use Adicionar atendimento.</li><li><strong>Marcar como pago</strong> guarda o que já foi acertado, para não pagar duas vezes. Dá para desfazer.</li><li class="so-pet">A taxa do leva e traz não entra na conta.</li><li class="nao-clinica">Atendimento de pacote conta pelo valor do pacote dividido pela quantidade.</li><li>Só o dono vê esta aba.</li></ul></details>
     <div class="cm-barra">
       <button class="sec peq" data-cmp="semana">Esta semana</button><button class="sec peq" data-cmp="passada">Semana passada</button><button class="sec peq" data-cmp="mes">Este mês</button><button class="sec peq" data-cmp="mespassado">Mês passado</button>
       <label>De<input type="date" id="cm-de"></label><label>Até<input type="date" id="cm-ate"></label>
@@ -283,32 +283,32 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
 
   <!-- PACOTES (pet shop) -->
   <section id="s-pacotes" class="esconde">
-    <details class="ajuda"><summary>Como funciona os Pacotes</summary><ul><li>Primeiro crie o tipo de pacote. Exemplo: 4 banhos de porte médio, válido por 30 dias.</li><li>Quando vender, receba como preferir e registre aqui para o pet.</li><li>No WhatsApp, a secretária usa o pacote sozinha: não cobra e diz quantos restam.</li><li>Se o horário for desmarcado, o atendimento volta para o pacote.</li></ul></details>
+    <details class="ajuda"><summary>Como funcionam os Pacotes</summary><ul id="pc-ajuda"><li>Primeiro crie o tipo de pacote. Exemplo: 4 banhos de porte médio, válido por 30 dias.</li><li>Quando vender, receba como preferir e registre aqui para o pet.</li><li>No WhatsApp, a secretária usa o pacote sozinha: não cobra e diz quantos restam.</li><li>Se o horário for desmarcado, o atendimento volta para o pacote.</li></ul></details>
     <div class="cartao">
       <h2>Pacotes dos clientes</h2>
-      <label>Procurar por pet, tutor ou telefone<input id="pp-busca" placeholder="Ex.: Thor, Carla ou 67 99999"></label>
+      <label><span id="pp-t">Procurar por pet, tutor ou telefone</span><input id="pp-busca" placeholder="Ex.: Thor, Carla ou 67 99999"></label>
       <div id="pp-lista" style="margin-top:12px"></div>
     </div>
     <div class="cartao">
       <h2>Registrar pacote vendido</h2>
-      <p class="sub">Receba o pagamento como preferir (Pix, cartão ou no balcão). Aqui você só registra o pacote para o pet.</p>
+      <p class="sub" id="pv-sub">Receba o pagamento como preferir (Pix, cartão ou no balcão). Aqui você só registra o pacote para o pet.</p>
       <div class="linha">
-        <label>Telefone do tutor<input id="pv-tel" inputmode="tel" placeholder="(67) 99999-9999"></label>
-        <div class="acoes" style="align-self:flex-end"><button class="sec" id="pv-buscar">Buscar pets</button></div>
+        <label><span id="pv-t-tel">Telefone do tutor</span><input id="pv-tel" inputmode="tel" placeholder="(67) 99999-9999"></label>
+        <div class="acoes" id="pv-l-buscar" style="align-self:flex-end"><button class="sec" id="pv-buscar">Buscar pets</button></div>
       </div>
-      <div class="linha">
+      <div class="linha" id="pv-l-pet">
         <label>Pet<select id="pv-pet"><option value="">Busque pelo telefone primeiro</option></select></label>
         <label id="pv-l-nome" class="esconde">Nome do pet<input id="pv-nome" maxlength="40"></label>
         <label id="pv-l-porte" class="esconde">Porte<select id="pv-porte"><option value="">Não sei</option><option value="pequeno">Pequeno</option><option value="medio">Médio</option><option value="grande">Grande</option><option value="gigante">Gigante</option></select></label>
       </div>
-      <label>Nome do tutor<input id="pv-tutor" maxlength="60" placeholder="Quem é o dono do pet"></label>
+      <label><span id="pv-t-tutor">Nome do tutor</span><input id="pv-tutor" maxlength="60" placeholder="Quem é o dono do pet"></label>
       <label>Pacote<select id="pv-pacote"></select></label>
       <div class="acoes"><button id="pv-salvar">Registrar pacote</button></div>
       <p class="msg" id="pv-msg" role="status" aria-live="polite"></p>
     </div>
     <div class="cartao so-dono">
       <h2 id="pk-titulo">Novo tipo de pacote</h2>
-      <p class="sub">Exemplo: “4 banhos – porte médio”, 4 atendimentos, válido por 30 dias. O pacote vale para um serviço da aba Serviços (com o porte certo).</p>
+      <p class="sub" id="pk-sub">Exemplo: “4 banhos – porte médio”, 4 atendimentos, válido por 30 dias. O pacote vale para um serviço da aba Serviços (com o porte certo).</p>
       <input type="hidden" id="pk-id">
       <div class="linha">
         <label style="flex:2 1 220px">Nome do pacote<input id="pk-nome" maxlength="60"></label>
@@ -408,7 +408,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
       <label>Valores e formas de pagamento<textarea id="ng-pagamento"></textarea></label>
       <label id="ng-l-retorno" class="esconde">Regra do retorno<textarea id="ng-retorno" maxlength="300" placeholder="Ex.: retorno grátis em até 30 dias depois da consulta. Depois disso, vale o preço da consulta."></textarea><span class="miudo">A secretária responde com este texto quando pedem retorno. Em branco, ela marca o horário e diz que a equipe confirma o valor.</span></label>
       <div class="linha">
-        <label id="ng-l-dur">Grade dos horários (min)<select id="ng-dur"><option>10</option><option>15</option><option>20</option><option>30</option><option>40</option><option>45</option><option>60</option><option>90</option><option>120</option></select></label>
+        <label id="ng-l-dur">Grade dos horários (min)<select id="ng-dur"><option>10</option><option>15</option><option>20</option><option>30</option><option>45</option><option>60</option><option>90</option><option>120</option></select></label>
         <label>Feriados (regra do negócio)<select id="ng-feriados"><option value="">Fecha nos feriados</option><option value="true">Abre nos feriados</option></select></label>
       </div>
       <label class="status-robo" style="margin:18px 0 0"><span class="chave"><input type="checkbox" id="ng-pix"><span></span></span><strong id="ng-pix-t">Mandar o Pix pelo WhatsApp</strong></label>
@@ -675,7 +675,7 @@ function abrirAba(nome) {
   document.querySelectorAll("nav.abas button").forEach(b => b.setAttribute("aria-selected", b.dataset.aba === nome));
   document.querySelectorAll("main > section").forEach(s => s.classList.toggle("esconde", s.id !== "s-" + nome));
   try { sessionStorage.setItem("sec_aba", nome); } catch (e) {}
-  if ((nome === "pacotes" || nome === "frete") && !ePet()) return abrirAba("agenda");
+  if ((nome === "pacotes" && !temPacotes()) || (nome === "frete" && !ePet())) return abrirAba("agenda");
   if (nome === "frete") carregarFrete();
   if (nome === "agenda") carregarAgenda();
   if (nome === "retorno") carregarRetorno();
@@ -705,7 +705,7 @@ async function carregar() {
   $("sv-nome").placeholder = tipo() === "clinica" ? "Ex.: Limpeza" : ePet() ? "Ex.: Banho" : "Ex.: Corte de cabelo"; $("sv-ins").placeholder = tipo() === "clinica" ? "Ex.: não coma 2 horas antes" : ePet() ? "Ex.: traga a carteira de vacinação" : "Ex.: venha com o cabelo lavado"; $("sv-ret").placeholder = tipo() === "clinica" ? "Ex.: 180 para limpeza" : "Ex.: 20 para corte";
   $("sv-l-quem").textContent = tipo() === "clinica" ? "Quem faz" : "Quem faz (nenhum marcado = todos)";
   $("aba-equipe").classList.toggle("esconde", !DONO);
-  $("aba-pacotes").classList.toggle("esconde", !ePet()); $("aba-frete").classList.toggle("esconde", !ePet()); if (ePet()) preencherFrete();
+  $("aba-pacotes").classList.toggle("esconde", !temPacotes()); $("aba-frete").classList.toggle("esconde", !ePet()); if (ePet()) preencherFrete();
   $("ng-l-dur").firstChild.textContent = tipo() === "clinica" ? "Duração da consulta (min)" : "Grade dos horários (min)";
   LE.lista = []; $("le-on").checked = !!D.negocio.lista_espera; desenharEspera();
   desenharRobo(); desenharHorariosRobo(); desenharProfsSelects(); desenharServicos(); desenharPacotes(); desenharEquipe(); desenharFeriados(); preencherNegocio(); preencherSecretaria(); desenharUsuarios(); desenharConversas();
@@ -1325,7 +1325,7 @@ function cmItens() {
   const r = CM.r, l = [];
   for (const e of CM.evs) {
     if (e.bloqueio || e.dia_todo || !(new Date(e.fim || e.inicio) <= new Date())) continue;
-    const svs = servicosDoEvento(e), tab = valorServicos(e, r.pacotes), aj = r.ajustes[e.id], valor = aj != null ? Number(aj) : tab;
+    const svs = servicosDoEvento(e), noPac = r.pacotes.includes(e.id), un = (r.pacote_valor || {})[e.id], fora = valorServicos(e, r.pacotes), tab = !noPac ? fora : un != null ? (fora || 0) + Number(un) : valorServicos({ ...e, descricao: String(e.descricao || "").replace(/^Valor:.*$/m, "") }, []), aj = r.ajustes[e.id], valor = aj != null ? Number(aj) : tab;
     l.push({ tipo: "ag", id: e.id, pid: String(e.profissional_id), dia: e.inicio.slice(0, 10), hora: hm(e.inicio), quando: e.fim || e.inicio, nome: e.titulo.replace("[CONFIRMADO]", "").trim(), svs, valor, mudou: aj != null, pacote: r.pacotes.includes(e.id), faltou: e.presenca === "faltou" });
   }
   for (const a of r.avulsos) { const s = D.servicos.find(x => String(x.id) === String(a.servico_id)); l.push({ tipo: "av", id: String(a.id), pid: String(a.profissional_id), dia: a.dia, hora: "", quando: a.criado, nome: a.descricao, svs: s ? [s] : [], valor: Number(a.valor), faltou: false }); }
@@ -1709,11 +1709,25 @@ $("sv-salvar").onclick = async () => {
 };
 
 // ---------- Pacotes ----------
+// Pet shop: o pacote é do pet. Barbearia e salão: é da pessoa (WhatsApp + primeiro nome).
+const pacPessoa = () => ["barbearia", "salao"].includes(tipo());
+function temPacotes() { return ePet() || pacPessoa(); }
+function textosPacote() {
+  const p = pacPessoa(), t = (id, a, b) => { $(id).textContent = p ? b : a; };
+  $("pc-ajuda").innerHTML = p
+    ? "<li>Primeiro crie o tipo de pacote. Exemplos: 4 cortes de cabelo, 4 barbas, ou 4 de cabelo e barba.</li><li>Quando vender, receba como preferir e registre aqui no nome do cliente.</li><li>Quando esse cliente marca pelo WhatsApp, pelo link ou pelo painel, o pacote é usado sozinho: não cobra, e o horário na Agenda avisa que já está pago.</li><li><strong>Vale para a pessoa, não para a família:</strong> confere o WhatsApp e o primeiro nome. Se o filho marcar pelo número do pai, o pacote do pai não é usado.</li><li>Se o horário for cancelado, o atendimento volta para o pacote.</li><li>Atendeu sem horário marcado? Use Ajustar saldo.</li><li><strong>Comissão:</strong> cada atendimento conta pelo valor do pacote dividido pela quantidade.</li>"
+    : "<li>Primeiro crie o tipo de pacote. Exemplo: 4 banhos de porte médio, válido por 30 dias.</li><li>Quando vender, receba como preferir e registre aqui para o pet.</li><li>No WhatsApp, a secretária usa o pacote sozinha: não cobra e diz quantos restam.</li><li>Se o horário for desmarcado, o atendimento volta para o pacote.</li>";
+  t("pp-t", "Procurar por pet, tutor ou telefone", "Procurar por nome ou telefone"); $("pp-busca").placeholder = p ? "Ex.: Carlos ou 67 99999" : "Ex.: Thor, Carla ou 67 99999";
+  t("pv-sub", "Receba o pagamento como preferir (Pix, cartão ou no balcão). Aqui você só registra o pacote para o pet.", "Receba o pagamento como preferir (Pix, cartão ou no balcão). Aqui você só registra o pacote no nome do cliente.");
+  t("pv-t-tel", "Telefone do tutor", "WhatsApp do cliente"); t("pv-t-tutor", "Nome do tutor", "Nome do cliente"); $("pv-tutor").placeholder = p ? "Como ele se apresenta no WhatsApp" : "Quem é o dono do pet";
+  $("pv-l-buscar").classList.toggle("esconde", p); $("pv-l-pet").classList.toggle("esconde", p);
+  t("pk-sub", "Exemplo: “4 banhos – porte médio”, 4 atendimentos, válido por 30 dias. O pacote vale para um serviço da aba Serviços (com o porte certo).", "Exemplo: “4 cortes”, serviço Corte de cabelo, 4 atendimentos, válido por 60 dias. Cada pacote vale para um serviço da aba Serviços. Para cabelo e barba juntos, escolha o serviço Cabelo e barba.");
+}
 const PORTES = { pequeno: "pequeno", medio: "médio", grande: "grande", gigante: "gigante" };
 const nomeServ = s => s.nome + (s.especie === "gato" ? " - gato" : "") + (s.porte ? " - porte " + PORTES[s.porte] : "");
 const telBonito = t => { let d = String(t || "").replace(/\D/g, ""); if (d.length >= 12 && d.startsWith("55")) d = d.slice(2); return d.length >= 10 ? "(" + d.slice(0, 2) + ") " + d.slice(2, -4) + "-" + d.slice(-4) : d; };
 function desenharPacotes() {
-  if (!D.pacotes) return;
+  if (!D.pacotes) return; if (temPacotes()) textosPacote();
   $("pk-serv").innerHTML = '<option value="">Escolha</option>' + D.servicos.map(s => '<option value="' + s.id + '">' + esc(nomeServ(s)) + '</option>').join("");
   $("pk-lista").innerHTML = D.pacotes.length ? D.pacotes.map(k => '<tr><td><strong>' + esc(k.nome) + '</strong>' + (k.validade_dias ? '<div class="miudo">válido por ' + k.validade_dias + ' dias</div>' : '') + '</td><td>' + esc(k.servico_nome) + '</td><td>' + k.quantidade + '</td><td>' + reais(k.preco) +
     '</td><td style="white-space:nowrap"><button class="sec peq" data-pk-editar="' + k.id + '">Editar</button> <button class="perigo peq" data-pk-apagar="' + k.id + '">Apagar</button></td></tr>').join("")
@@ -1724,7 +1738,7 @@ function desenharPacotes() {
 function desenharPacotesPet() {
   const q = $("pp-busca").value.trim().toLowerCase(), qd = q.replace(/\D/g, "");
   const l = D.pacotes_pet.filter(x => !q || x.pet.toLowerCase().includes(q) || String(x.tutor || "").toLowerCase().includes(q) || (qd.length >= 4 && String(x.telefone).replace(/\D/g, "").includes(qd)));
-  $("pp-lista").innerHTML = l.length ? '<table><thead><tr><th>Pet e tutor</th><th>Pacote</th><th>Saldo</th><th>Validade</th><th></th></tr></thead><tbody>' + l.map(x => {
+  $("pp-lista").innerHTML = l.length ? '<table><thead><tr><th>' + (pacPessoa() ? "Cliente" : "Pet e tutor") + '</th><th>Pacote</th><th>Saldo</th><th>Validade</th><th></th></tr></thead><tbody>' + l.map(x => {
     const acabou = x.restantes <= 0, venc = x.vencido;
     const tag = acabou ? '<span class="etiqueta vermelha">acabou</span>' : venc ? '<span class="etiqueta vermelha">vencido</span>' : x.restantes === 1 ? '<span class="etiqueta ambar">último</span>' : '<span class="etiqueta verde">ativo</span>';
     return '<tr><td><strong>' + esc(x.pet) + '</strong>' + (x.porte ? ' <span class="miudo">' + esc(PORTES[x.porte] || x.porte) + '</span>' : '') + '<div class="miudo">' + (x.tutor ? esc(x.tutor) + " · " : "") + esc(telBonito(x.telefone)) + '</div></td><td>' + esc(x.nome) + '<div class="miudo">' + esc(x.servico_nome) + '</div></td><td>' + tag + '<div>restam <strong>' + x.restantes + '</strong> de ' + x.total + '</div>' +
@@ -1759,12 +1773,12 @@ $("pv-buscar").onclick = async () => {
 };
 $("pv-pet").onchange = () => { const novo = $("pv-pet").value === "novo"; $("pv-l-nome").classList.toggle("esconde", !novo); $("pv-l-porte").classList.toggle("esconde", !novo); };
 $("pv-salvar").onclick = async () => {
-  const st = $("pv-msg"), pet = $("pv-pet").value;
-  if (!pet) return mostrar(st, "Busque os pets pelo telefone do cliente.", "erro");
+  const st = $("pv-msg"), pet = pacPessoa() ? "" : $("pv-pet").value;
+  if (!pet && !pacPessoa()) return mostrar(st, "Busque os pets pelo telefone do cliente.", "erro");
   $("pv-salvar").disabled = true;
   try {
     await api("pacote_vender", { pacote_id: $("pv-pacote").value, pet_id: pet === "novo" ? "" : pet, telefone: $("pv-tel").value, pet_nome: $("pv-nome").value, porte: $("pv-porte").value, tutor: $("pv-tutor").value });
-    mostrar(st, "Pacote registrado.", "ok"); $("pv-nome").value = ""; $("pv-porte").value = ""; await carregar(); $("pv-buscar").onclick();
+    mostrar(st, "Pacote registrado.", "ok"); $("pv-nome").value = ""; $("pv-porte").value = ""; await carregar(); if (pacPessoa()) { $("pv-tel").value = ""; $("pv-tutor").value = ""; } else $("pv-buscar").onclick();
   } catch (e) { mostrar(st, e.message, "erro"); }
   finally { $("pv-salvar").disabled = false; }
 };
