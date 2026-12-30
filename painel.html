@@ -60,6 +60,14 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
 #s-comissao td.n,#s-comissao th.n{text-align:right;white-space:nowrap}
 .cm-rola{overflow-x:auto}
 @media (max-width:560px){.cm-rola th:nth-child(2),.cm-rola td:nth-child(2),.cm-rola th:nth-child(4),.cm-rola td:nth-child(4){display:none}.cm-barra .cm-novo{margin-left:0}}
+.cx-linhas{margin:0}
+.cx-linhas div{display:flex;justify-content:space-between;gap:16px;padding:7px 0;border-top:1px solid var(--linha);font-variant-numeric:tabular-nums}
+.cx-linhas div.tot{font-weight:700}
+.cx-linhas dd{margin:0;white-space:nowrap}
+.cx-duas{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.cx-saldo{font-size:1.9rem;font-weight:700;margin:0;font-variant-numeric:tabular-nums}
+.cx-saldo.neg{color:var(--vermelho)}
+#s-caixa details>summary{cursor:pointer}
 .cm-topo{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
 .cm-topo h2{margin:0}
 .cm-pagar{font-size:1.25rem;font-weight:700;margin:6px 0 0}
@@ -136,6 +144,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
     <button role="tab" data-aba="frete" id="aba-frete" class="esconde">Leva e traz</button>
     <button role="tab" data-aba="retorno">Retorno</button>
     <button role="tab" data-aba="resumo" id="aba-resumo" class="so-dono">Resumo</button>
+    <button role="tab" data-aba="caixa" id="aba-caixa" class="so-dono">Caixa</button>
     <button role="tab" data-aba="comissao" id="aba-comissao" class="so-dono">Comissões</button>
     <button role="tab" data-aba="servicos" id="aba-servicos" class="esconde">Serviços</button>
     <button role="tab" data-aba="pacotes" id="aba-pacotes" class="esconde">Pacotes</button>
@@ -238,6 +247,18 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
     </div>
     <p class="msg" id="rm-msg" role="status"></p>
     <div id="rm-corpo"></div>
+  </section>
+
+  <!-- CAIXA -->
+  <section id="s-caixa" class="esconde">
+    <details class="ajuda"><summary>Como funciona o Caixa</summary><ul><li><strong>Entrou:</strong> todo horário da Agenda conta sozinho quando termina, pelo preço do serviço.</li><li><strong>Falta e cancelamento não entram.</strong> Quem faltou, marque Faltou aqui ou na Agenda. Cancelado sai sozinho.</li><li><strong>Ainda vai acontecer:</strong> os horários marcados até o fim do mês aparecem separados, porque esse dinheiro ainda não entrou.</li><li><strong>Cobrou outro valor?</strong> Toque em Mudar valor. Muda também na comissão.</li><li class="nao-clinica"><strong>Pacote</strong> conta inteiro no dia da venda. Os atendimentos dele depois não contam de novo.</li><li><strong>Gastos:</strong> anote aqui produtos, aluguel, luz, gás e o que mais pagar.</li><li>Comissão marcada como paga entra nos gastos sozinha.</li><li class="so-clinica">Convênio fica sem valor até você colocar quanto recebeu.</li><li>É um controle do dia a dia. Não substitui o contador.</li><li>Só o dono vê esta aba.</li></ul></details>
+    <div class="ag-barra">
+      <div class="ag-nav"><button class="sec peq" id="cx-ant" aria-label="Mês anterior">‹</button><button class="sec peq" id="cx-prox" aria-label="Próximo mês">›</button></div>
+      <h2 id="cx-titulo"></h2>
+      <button class="peq" id="cx-gasto">Adicionar gasto</button><button class="sec peq" id="cx-entrada">Adicionar entrada</button>
+    </div>
+    <p class="msg" id="cx-msg" role="status"></p>
+    <div id="cx-corpo"></div>
   </section>
 
   <!-- COMISSÕES -->
@@ -657,6 +678,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
   <p class="msg" id="dm-msg-st"></p>
 </dialog>
 
+<dialog id="dlg-caixa" aria-labelledby="cx-dt"><form id="cx-form"><h2 id="cx-dt">Gasto</h2><p class="sub" id="cx-ds"></p><label>O que foi<input id="cx-desc" maxlength="120" required></label><label>Tipo<select id="cx-cat"></select></label><label>Valor (R$)<input id="cx-valor" inputmode="decimal" required></label><label>Dia<input type="date" id="cx-dia" required></label><p class="msg" id="cx-fmsg" role="status"></p><div class="acoes"><button type="submit" id="cx-salvar">Salvar</button><button type="button" class="sec" id="cx-fechar">Fechar</button></div></form></dialog>
 <dialog id="dlg-cmval" aria-labelledby="cv-titulo"><form id="cv-form"><h2 id="cv-titulo">Valor cobrado</h2><p class="sub" id="cv-quem"></p><label>Valor (R$)<input id="cv-valor" inputmode="decimal"></label><p class="miudo">Deixe vazio para voltar ao preço da tabela.</p><p class="msg" id="cv-msg" role="status"></p><div class="acoes"><button type="submit" id="cv-salvar">Salvar</button><button type="button" class="sec" id="cv-fechar">Fechar</button></div></form></dialog>
 <dialog id="dlg-cmnovo" aria-labelledby="cn-titulo"><form id="cn-form"><h2 id="cn-titulo">Atendimento sem horário marcado</h2><label>Quem atendeu<select id="cn-prof"></select></label><label>Dia<input type="date" id="cn-dia"></label><label>Serviço<select id="cn-sv"></select></label><label id="cn-l-desc" class="esconde">O que foi feito<input id="cn-desc" maxlength="80"></label><label>Valor cobrado (R$)<input id="cn-valor" inputmode="decimal"></label><p class="msg" id="cn-msg" role="status"></p><div class="acoes"><button type="submit" id="cn-salvar">Adicionar</button><button type="button" class="sec" id="cn-fechar">Fechar</button></div></form></dialog>
 <script src="api.js"></script>
@@ -1404,10 +1426,10 @@ $("s-comissao").addEventListener("click", async ev => {
     const r = cmResumoDe(x.cmcopiar, cmItens()), p = prof(x.cmcopiar), txt = "Comissão de " + p.nome + "\n" + brData(CM.de) + " a " + brData(CM.ate) + "\n\n" + r.m.filter(i => !i.faltou && i.valor != null).map(i => brData(i.dia).slice(0, 5) + (i.hora ? " " + i.hora : "") + " " + i.nome + ": " + reais(i.valor) + (i.com == null ? "" : " (comissão " + reais(i.com) + ")")).join("\n") + "\n\nTotal feito: " + reais(r.bruto) + "\nComissão: " + reais(r.com) + (r.pagar !== r.com ? "\nFalta pagar: " + reais(r.pagar) : "");
     try { await navigator.clipboard.writeText(txt); mostrar($("cm-msg"), "Copiado. É só colar no WhatsApp de " + p.nome + ".", "ok"); } catch (e) { mostrar($("cm-msg"), "Não deu para copiar neste navegador.", "erro"); } return;
   }
-  if (x.cmvalor) { const i = cmItens().find(y => y.id === x.cmvalor); CM.val = x.cmvalor; $("cv-quem").textContent = i.nome + ", " + brData(i.dia).slice(0, 5) + " às " + i.hora; $("cv-valor").value = i.valor == null ? "" : i.valor.toFixed(2).replace(".", ","); mostrar($("cv-msg"), ""); $("dlg-cmval").showModal(); $("cv-valor").select(); }
+  if (x.cmvalor) { const i = cmItens().find(y => y.id === x.cmvalor); CM.val = x.cmvalor; CM.volta = ""; $("cv-quem").textContent = i.nome + ", " + brData(i.dia).slice(0, 5) + " às " + i.hora; $("cv-valor").value = i.valor == null ? "" : i.valor.toFixed(2).replace(".", ","); mostrar($("cv-msg"), ""); $("dlg-cmval").showModal(); $("cv-valor").select(); }
 });
 $("cv-fechar").onclick = () => $("dlg-cmval").close();
-$("cv-form").onsubmit = async ev => { ev.preventDefault(); const t = $("cv-valor").value.trim(), v = t ? num(t) : null; if (t && (v === "" || !(v >= 0 && v <= 99999))) return mostrar($("cv-msg"), "Escreva o valor, ex.: 45,00.", "erro"); $("cv-salvar").disabled = true; try { await api("comissao_valor", { id_evento: CM.val, valor: v }); $("dlg-cmval").close(); carregarComissao(true); } catch (e) { mostrar($("cv-msg"), e.message, "erro"); } finally { $("cv-salvar").disabled = false; } };
+$("cv-form").onsubmit = async ev => { ev.preventDefault(); const t = $("cv-valor").value.trim(), v = t ? num(t) : null; if (t && (v === "" || !(v >= 0 && v <= 99999))) return mostrar($("cv-msg"), "Escreva o valor, ex.: 45,00.", "erro"); $("cv-salvar").disabled = true; try { await api("comissao_valor", { id_evento: CM.val, valor: v }); $("dlg-cmval").close(); CM.volta === "caixa" ? carregarCaixa(true) : carregarComissao(true); } catch (e) { mostrar($("cv-msg"), e.message, "erro"); } finally { $("cv-salvar").disabled = false; } };
 $("cm-novo").onclick = () => {
   $("cn-form").reset(); mostrar($("cn-msg"), ""); $("cn-prof").innerHTML = cmProfs().map(p => '<option value="' + p.id + '">' + esc(p.nome) + '</option>').join("");
   $("cn-sv").innerHTML = D.servicos.map(s => '<option value="' + s.id + '">' + esc(nomeSv(s)) + '</option>').join("") + '<option value="">Outro</option>'; $("cn-dia").max = hojeISO(); $("cn-dia").value = CM.ate && CM.ate < hojeISO() ? CM.ate : hojeISO(); $("cn-sv").onchange(); $("dlg-cmnovo").showModal();
@@ -1422,6 +1444,76 @@ $("cn-form").onsubmit = async ev => {
 };
 $("cm-config").addEventListener("input", () => { CM.sujo = true; mostrar($("cm-cmsg"), ""); });
 $("aba-comissao").addEventListener("click", carregarComissao);
+
+// ---------- Caixa ----------
+const CX = { mes: "", n: 0, r: null, evs: [], id: "", tipo: "gasto" };
+const CX_GASTOS = () => ({ clinica: ["Material de uso", "Medicamentos"], petshop: ["Produtos (shampoo, perfume)", "Enfeites e acessórios", "Produtos para vender"], veterinaria: ["Produtos (shampoo, perfume)", "Enfeites e acessórios", "Medicamentos e vacinas", "Produtos para vender"] }[tipo()] || ["Produtos e lâminas", "Produtos para vender"]).concat(["Aluguel", "Água, luz e gás", "Internet e telefone", "Equipamentos e manutenção", "Limpeza", "Equipe", "Divulgação", "Impostos e taxas", "Outros"]);
+const CX_ENTRADAS = ["Venda de produto", "Serviço por fora", "Convênio", "Outros"];
+function cxConta() {
+  const r = CX.r, viagens = new Set(), agora = new Date(), o = { feitos: [], futuros: [], faltas: [], semValor: [] };
+  for (const e of CX.evs) {
+    if (e.bloqueio || e.dia_todo) continue;
+    const f = freteDe(e), k = f && chaveFrete(e, f), falta = e.presenca === "faltou", rep = !!f && !falta && viagens.has(k); if (f && !falta) viagens.add(k);
+    const aj = r.pacotes.includes(e.id) ? null : r.ajustes[e.id], tab = valorServicos(e, r.pacotes), frete = f && !rep ? Number(f.taxa) || 0 : 0;
+    const i = { id: e.id, dia: e.inicio.slice(0, 10), hora: hm(e.inicio), nome: e.titulo.replace("[CONFIRMADO]", "").trim(), prof: e.profissional, pacote: r.pacotes.includes(e.id), mudou: aj != null, base: aj != null ? Number(aj) : tab, frete };
+    i.valor = i.base == null ? null : cent(i.base + frete); i.feito = new Date(e.fim || e.inicio) <= agora;
+    if (falta) o.faltas.push(i); else { (i.feito ? o.feitos : o.futuros).push(i); if (i.feito && i.valor == null) o.semValor.push(i); }
+  }
+  const s = l => cent(l.reduce((t, x) => t + (Number(x.valor) || 0), 0)), hoje = hojeISO();
+  o.gastos = r.lancamentos.filter(x => x.tipo === "gasto"); o.outras = r.lancamentos.filter(x => x.tipo === "entrada");
+  o.vAg = s(o.feitos); o.vAv = s(r.avulsos); o.vPac = s(r.vendidos); o.vOut = s(o.outras); o.vGas = s(o.gastos); o.vCom = s(r.comissoes); o.vFut = s(o.futuros);
+  o.entrou = cent(o.vAg + o.vAv + o.vPac + o.vOut); o.saiu = cent(o.vGas + o.vCom); o.saldo = cent(o.entrou - o.saiu);
+  o.pixFalta = o.faltas.filter(i => r.pix[i.id] != null).map(i => ({ ...i, valor: Number(r.pix[i.id]) })); return o;
+}
+async function carregarCaixa(quieto) {
+  if (!D || !DONO) return; if (!CX.mes) CX.mes = hojeISO().slice(0, 7);
+  const [a, m] = CX.mes.split("-").map(Number), nome = new Date(a, m - 1, 15).toLocaleDateString("pt-BR", { month: "long" }), vez = ++CX.n;
+  $("cx-titulo").textContent = nome[0].toUpperCase() + nome.slice(1) + " de " + a; mostrar($("cx-msg"), ""); if (quieto !== true) $("cx-corpo").innerHTML = '<p class="vazio">Carregando…</p>';
+  try { const [r, l] = await Promise.all([api("caixa_ler", { mes: CX.mes }), api("agenda_listar", { de: CX.mes + "-01", ate: CX.mes + "-" + pad(new Date(a, m, 0).getDate()) })]); if (vez !== CX.n) return; CX.r = r; CX.evs = l.eventos; }
+  catch (e) { if (vez === CX.n) { $("cx-corpo").innerHTML = ""; mostrar($("cx-msg"), e.message, "erro"); } return; }
+  desenharCaixa();
+}
+function desenharCaixa() {
+  const c = cxConta(), r = CX.r, pl = (n, u, v) => n + " " + (n === 1 ? u : v), curto = d => brData(d).slice(0, 5), li = (t, v, k) => '<div' + (k ? ' class="' + k + '"' : "") + '><dt>' + t + '</dt><dd>' + reais(v) + '</dd></div>';
+  const abertos = new Set([...document.querySelectorAll("#cx-corpo details[open]")].map(d => d.dataset.p)), det = (k, t, h) => '<details data-p="' + k + '"' + (abertos.has(k) ? " open" : "") + '><summary>' + t + '</summary>' + h + '</details>';
+  const prof = id => (D.profissionais.find(p => String(p.id) === String(id)) || {}).nome || "";
+  const item = (i, faltou) => '<div class="cm-item' + (faltou ? " cm-fora" : "") + '"><div><strong class="cm-nome">' + esc(i.nome) + '</strong><div class="miudo">' + curto(i.dia) + " às " + i.hora + ", " + esc(i.prof) + (i.mudou ? ", valor alterado" : "") + (i.pacote && !i.mudou ? ", usou pacote já pago" : "") + (i.frete ? ", com leva e traz de " + reais(i.frete) : "") + '</div></div><div class="cm-val">' + (i.valor == null ? "sem valor" : reais(i.valor)) + '</div>' +
+    (i.feito || faltou ? '<div class="acoes">' + (faltou ? '<button class="sec peq" data-cxpres="" data-id="' + esc(i.id) + '" data-dia="' + i.dia + '">Desfazer falta</button>' : (i.pacote ? "" : '<button class="sec peq" data-cxvalor="' + esc(i.id) + '">Mudar valor</button>') + '<button class="sec peq" data-cxpres="faltou" data-id="' + esc(i.id) + '" data-dia="' + i.dia + '">Faltou</button>') + '</div>' : "") + '</div>';
+  const simples = (n, d, v) => '<div class="cm-item"><div><strong>' + esc(n) + '</strong><div class="miudo">' + d + '</div></div><div class="cm-val">' + reais(v) + '</div></div>';
+  const lanc = x => '<div class="cm-item"><div><strong>' + esc(x.descricao) + '</strong><div class="miudo">' + curto(x.dia) + ", " + esc(x.categoria) + '</div></div><div class="cm-val">' + reais(x.valor) + '</div><div class="acoes"><button class="sec peq" data-cxeditar="' + x.id + '">Editar</button><button class="perigo peq" data-cxtirar="' + x.id + '">Remover</button></div></div>';
+  const cats = Object.entries(c.gastos.reduce((o, x) => { o[x.categoria] = cent((o[x.categoria] || 0) + Number(x.valor)); return o; }, {})).sort((a, b) => b[1] - a[1]), atual = CX.mes >= hojeISO().slice(0, 7);
+  $("cx-corpo").innerHTML = '<div class="cartao"><p class="sub" style="margin:0">' + (c.saldo < 0 ? "Faltou no mês" : atual ? "Sobrou até agora" : "Sobrou no mês") + '</p><p class="cx-saldo' + (c.saldo < 0 ? " neg" : "") + '">' + reais(Math.abs(c.saldo)) + '</p><p class="miudo" style="margin:4px 0 0">Entrou ' + reais(c.entrou) + ', saiu ' + reais(c.saiu) + '.</p>' +
+    (c.futuros.length ? '<p style="margin:12px 0 0">Ainda vai acontecer neste mês: <strong>' + pl(c.futuros.length, "horário marcado", "horários marcados") + ', ' + reais(c.vFut) + '</strong>. Se todos vierem, o mês fecha com ' + reais(cent(c.saldo + c.vFut)) + '.</p>' : "") + '</div>' +
+    (c.semValor.length ? '<div class="cartao"><p class="msg erro" style="margin:0 0 4px">' + pl(c.semValor.length, "atendimento está sem valor e não entrou", "atendimentos estão sem valor e não entraram") + ' na conta.</p>' + c.semValor.map(i => item(i)).join("") + '</div>' : "") +
+    (c.pixFalta.length ? '<div class="cartao"><p style="margin:0">' + c.pixFalta.map(i => esc(i.nome) + " faltou, mas já tinha pago " + reais(i.valor) + " pelo Pix").join(". ") + '. Esse valor não entrou na conta. Se você ficou com o dinheiro, use Adicionar entrada.</p></div>' : "") +
+    '<div class="cx-duas"><div class="cartao"><h2>Entrou</h2><dl class="cx-linhas">' + li(pl(c.feitos.length, "atendimento feito", "atendimentos feitos"), c.vAg) + (r.avulsos.length ? li("Sem horário marcado", c.vAv) : "") + (r.vendidos.length ? li("Pacotes vendidos", c.vPac) : "") + (c.outras.length ? li("Outras entradas", c.vOut) : "") + li("Total", c.entrou, "tot") + '</dl></div>' +
+    '<div class="cartao"><h2>Saiu</h2><dl class="cx-linhas">' + cats.map(([k, v]) => li(esc(k), v)).join("") + (r.comissoes.length ? li("Comissões pagas", c.vCom) : "") + li("Total", c.saiu, "tot") + '</dl>' + (!cats.length ? '<p class="miudo" style="margin:8px 0 0">Nenhum gasto anotado neste mês.</p>' : "") + '</div></div>' +
+    '<div class="cartao"><h2>Detalhes</h2>' + (c.feitos.length ? det("ag", "Atendimentos feitos (" + c.feitos.length + ")", c.feitos.map(i => item(i)).join("")) : "") + (r.avulsos.length ? det("av", "Sem horário marcado (" + r.avulsos.length + ")", r.avulsos.map(x => simples(x.descricao, curto(x.dia) + ", " + esc(prof(x.profissional_id)), x.valor)).join("")) : "") + (r.vendidos.length ? det("pk", "Pacotes vendidos (" + r.vendidos.length + ")", r.vendidos.map(x => simples(x.nome, curto(x.dia) + ", " + esc(x.quem || ""), x.valor)).join("")) : "") +
+    (c.outras.length ? det("ou", "Outras entradas (" + c.outras.length + ")", c.outras.map(lanc).join("")) : "") + (c.gastos.length ? det("ga", "Gastos (" + c.gastos.length + ")", c.gastos.map(lanc).join("")) : "") + (r.comissoes.length ? det("co", "Comissões pagas (" + r.comissoes.length + ")", r.comissoes.map(x => simples(prof(x.profissional_id), curto(x.dia), x.valor)).join("")) : "") +
+    (c.futuros.length ? det("fu", "Ainda vai acontecer (" + c.futuros.length + ")", c.futuros.map(i => item(i)).join("")) : "") + (c.faltas.length ? det("fa", "Faltaram, não contam (" + c.faltas.length + ")", c.faltas.map(i => item(i, true)).join("")) : "") + (c.feitos.length + c.futuros.length + c.faltas.length + r.lancamentos.length + r.avulsos.length + r.vendidos.length + r.comissoes.length ? "" : '<p class="vazio">Nada neste mês ainda.</p>') + '</div>';
+}
+function abrirLanc(t, x) {
+  CX.tipo = t; CX.id = x ? x.id : ""; const g = t === "gasto", cs = g ? CX_GASTOS() : CX_ENTRADAS, h = hojeISO();
+  $("cx-dt").textContent = (x ? "Editar " : "Adicionar ") + (g ? "gasto" : "entrada"); $("cx-ds").textContent = g ? "O que o negócio pagou." : "Dinheiro que entrou fora da Agenda. Os horários e pacotes já contam sozinhos.";
+  $("cx-cat").innerHTML = (x && !cs.includes(x.categoria) ? [x.categoria, ...cs] : cs).map(k => '<option>' + esc(k) + '</option>').join(""); if (x) $("cx-cat").value = x.categoria;
+  $("cx-desc").value = x ? x.descricao : ""; $("cx-desc").placeholder = g ? (ePet() ? "Ex.: shampoo 5 litros" : tipo() === "clinica" ? "Ex.: luvas e máscaras" : "Ex.: lâminas") : "Ex.: venda de pomada"; if (!g && ePet()) $("cx-desc").placeholder = "Ex.: venda de ração"; if (!g && tipo() === "clinica") $("cx-desc").placeholder = "Ex.: repasse do convênio";
+  $("cx-valor").value = x ? Number(x.valor).toFixed(2).replace(".", ",") : ""; $("cx-dia").value = x ? x.dia : h.slice(0, 7) === CX.mes ? h : CX.mes + "-01"; mostrar($("cx-fmsg"), ""); $("dlg-caixa").showModal(); $("cx-desc").focus();
+}
+$("cx-gasto").onclick = () => abrirLanc("gasto"); $("cx-entrada").onclick = () => abrirLanc("entrada"); $("cx-fechar").onclick = () => $("dlg-caixa").close();
+$("cx-form").onsubmit = async ev => {
+  ev.preventDefault(); const v = num($("cx-valor").value), d = $("cx-desc").value.trim(), dia = $("cx-dia").value, er = m => mostrar($("cx-fmsg"), m, "erro");
+  if (d.length < 2) return er("Escreva o que foi."); if (v === "" || !(v > 0)) return er("Escreva o valor, ex.: 89,90."); if (!dia) return er("Escolha o dia.");
+  $("cx-salvar").disabled = true; try { await api("caixa_salvar", { id: CX.id, tipo: CX.tipo, descricao: d, categoria: $("cx-cat").value, valor: v, dia }); $("dlg-caixa").close(); await carregarCaixa(true); mostrar($("cx-msg"), dia.slice(0, 7) === CX.mes ? "Salvo." : "Salvo em " + brData(dia) + ", que é outro mês.", "ok"); } catch (e) { er(e.message); } finally { $("cx-salvar").disabled = false; }
+};
+$("cx-corpo").addEventListener("click", async ev => {
+  const b = ev.target.closest("button"); if (!b) return; const x = b.dataset, faz = async fn => { b.disabled = true; try { await fn(); await carregarCaixa(true); } catch (e) { b.disabled = false; mostrar($("cx-msg"), e.message, "erro"); } };
+  if (x.cxpres !== undefined) return faz(() => api("presenca", { id_evento: x.id, status: x.cxpres, dia: x.dia }));
+  if (x.cxeditar) { const l = CX.r.lancamentos.find(y => String(y.id) === x.cxeditar); return abrirLanc(l.tipo, l); }
+  if (x.cxtirar) { const l = CX.r.lancamentos.find(y => String(y.id) === x.cxtirar); if (confirm("Remover " + l.descricao + ", " + reais(l.valor) + "?")) faz(() => api("caixa_tirar", { id: l.id })); return; }
+  if (x.cxvalor) { const i = cxConta().feitos.find(y => y.id === x.cxvalor); CM.val = i.id; CM.volta = "caixa"; $("cv-quem").textContent = i.nome + ", " + brData(i.dia).slice(0, 5) + " às " + i.hora + (i.frete ? ". Sem o leva e traz." : ""); $("cv-valor").value = i.base == null ? "" : i.base.toFixed(2).replace(".", ","); mostrar($("cv-msg"), ""); $("dlg-cmval").showModal(); $("cv-valor").select(); }
+});
+const passoCaixa = n => { const [a, m] = CX.mes.split("-").map(Number), d = new Date(a, m - 1 + n, 15); CX.mes = d.getFullYear() + "-" + pad(d.getMonth() + 1); carregarCaixa(); };
+$("cx-ant").onclick = () => passoCaixa(-1); $("cx-prox").onclick = () => passoCaixa(1); $("aba-caixa").addEventListener("click", carregarCaixa);
 
 // ---------- Link de agendamento ----------
 async function carregarLink() {
