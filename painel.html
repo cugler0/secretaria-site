@@ -183,6 +183,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
     <button role="tab" data-aba="comissao" id="aba-comissao" class="so-dono">Comissões</button>
     <button role="tab" data-aba="servicos" id="aba-servicos" class="esconde">Serviços</button>
     <button role="tab" data-aba="pacotes" id="aba-pacotes" class="esconde">Pacotes</button>
+    <button role="tab" data-aba="clube" id="aba-clube" class="esconde">Clube</button>
     <button role="tab" data-aba="equipe" id="aba-equipe" class="esconde">Equipe e horários</button>
     <button role="tab" data-aba="negocio" class="so-dono">Negócio</button>
     <button role="tab" data-aba="secretaria" class="so-dono">Secretária</button>
@@ -392,6 +393,13 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
   </section>
 
   <!-- PACOTES (pet shop) -->
+  <section id="s-clube" class="esconde">
+    <details class="ajuda"><summary>Como funciona o Clube</summary><ul><li>O cliente paga uma mensalidade e já fica com os atendimentos do mês pagos. Exemplo: 4 cortes por mês.</li><li><strong>Todo mês</strong>, quando ele pagar, toque em <strong>Recebi</strong>. O dinheiro entra no Caixa e os atendimentos são liberados.</li><li>Quando ele marca pelo WhatsApp, pelo link ou pelo painel, o clube é usado sozinho e não cobra de novo.</li><li><strong>Não pagou?</strong> Não ganha os atendimentos do mês novo, e aparece em Para receber. Cobrar no WhatsApp abre a mensagem pronta, e quem envia é você.</li><li>A cobrança não é automática: o sistema não debita do cartão do cliente.</li><li><strong>Se o que sobra se perde na renovação</strong>, um horário marcado para depois da próxima mensalidade aparece com preço normal até o pagamento. Ao tocar em Recebi, o painel oferece usar o clube nele.</li><li>Mensalidade e pacote são coisas diferentes: o pacote é comprado uma vez, o clube renova todo mês.</li></ul></details>
+    <div class="cm-topo" style="margin-bottom:12px"><h2>Clube de assinatura</h2><button class="peq" id="cb-assinar">Novo assinante</button></div>
+    <label>Procurar assinante<input id="cb-busca" autocomplete="off" placeholder="Nome ou WhatsApp"></label>
+    <p class="msg" id="cb-msg" role="status"></p><div id="cb-corpo"></div>
+  </section>
+
   <section id="s-pacotes" class="esconde">
     <details class="ajuda"><summary>Como funcionam os Pacotes</summary><ul id="pc-ajuda"><li>Primeiro crie o tipo de pacote. Exemplo: 4 banhos de porte médio, válido por 30 dias.</li><li>Quando vender, receba como preferir e registre aqui para o pet.</li><li>No WhatsApp, a secretária usa o pacote sozinha: não cobra e diz quantos restam.</li><li>Se o horário for desmarcado, o atendimento volta para o pacote.</li></ul></details>
     <div class="cartao">
@@ -792,9 +800,9 @@ function abrirAba(nome) {
   document.querySelectorAll("nav.abas button").forEach(b => b.setAttribute("aria-selected", b.dataset.aba === nome));
   document.querySelectorAll("main > section").forEach(s => s.classList.toggle("esconde", s.id !== "s-" + nome));
   try { sessionStorage.setItem("sec_aba", nome); } catch (e) {}
-  if ((nome === "pacotes" && !temPacotes()) || (nome === "frete" && !ePet()) || (nome === "vendas" && !vendeProduto()) || (["inter", "receitas"].includes(nome) && !eVet())) return abrirAba("agenda");
+  if ((["pacotes", "clube"].includes(nome) && !temPacotes()) || (nome === "frete" && !ePet()) || (nome === "vendas" && !vendeProduto()) || (["inter", "receitas"].includes(nome) && !eVet())) return abrirAba("agenda");
   if (nome === "frete") carregarFrete();
-  if (nome === "vendas") carregarVendas(); if (nome === "estoque") carregarEstoque(); if (nome === "inter") carregarInter(); if (nome === "receitas") carregarReceitas();
+  if (nome === "vendas") carregarVendas(); if (nome === "clube") carregarClube(); if (nome === "estoque") carregarEstoque(); if (nome === "inter") carregarInter(); if (nome === "receitas") carregarReceitas();
   if (nome === "agenda") carregarAgenda();
   if (nome === "retorno") carregarRetorno();
   if (nome === "clientes") carregarClientes();
@@ -1393,7 +1401,7 @@ const instrucoesDe = e => { const l = servicosDoEvento(e), p = tipo() === "clini
 const zapLink = (tel, texto) => { let d = String(tel).replace(/\D/g, ""); if (d.length <= 11) d = "55" + d; return "https://wa.me/" + d + "?text=" + encodeURIComponent(texto); };
 const valorEvento = (e, pacotes, semFrete) => { const v = valorServicos(e, pacotes), f = semFrete ? 0 : (freteDe(e) || {}).taxa || 0; return v == null && !f ? v : (v || 0) + f; };
 function valorServicos(e, pacotes) {
-  if (pacotes.includes(e.id)) { const l = servicosDoEvento(e), k = l.find(s => (D.pacotes || []).some(p => String(p.servico_id) === String(s.id))) || l[0]; return l.length < 2 ? 0 : l.filter(s => s !== k).reduce((t, s) => t + (Number(s.preco) || 0), 0); }
+  if (pacotes.includes(e.id)) { const l = servicosDoEvento(e), k = l.find(s => (D.pacotes || []).some(p => String(p.servico_id) === String(s.id)) || (D.clube_sv || []).includes(s.id)) || l[0]; return l.length < 2 ? 0 : l.filter(s => s !== k).reduce((t, s) => t + (Number(s.preco) || 0), 0); }
   const desc = String(e.descricao || ""), num = x => Number(x.replace(/\./g, "").replace(",", ".")), m = desc.match(/^Valor:\s*R\$\s*([\d.,]+)/m); if (m) return num(m[1]);
   const l = servicosDoEvento(e);
   if (l.length) return l.some(s => s.preco == null) ? null : l.reduce((t, s) => t + Number(s.preco), 0) + (/^Pelo longo:?\s*sim/im.test(desc) && D.negocio.pelo_longo_ativo ? Number(D.negocio.pelo_longo_valor) || 0 : 0);
@@ -1657,10 +1665,10 @@ function desenharCaixa() {
     (c.futuros.length ? '<p style="margin:12px 0 0">Ainda vai acontecer neste mês: <strong>' + pl(c.futuros.length, "horário marcado", "horários marcados") + ', ' + reais(c.vFut) + '</strong>. Se todos vierem, o mês fecha com ' + reais(cent(c.saldo + c.vFut)) + '.</p>' : "") + '</div>' +
     (c.semValor.length ? '<div class="cartao"><p class="msg erro" style="margin:0 0 4px">' + pl(c.semValor.length, "atendimento está sem valor e não entrou", "atendimentos estão sem valor e não entraram") + ' na conta.</p>' + c.semValor.map(i => item(i)).join("") + '</div>' : "") +
     (c.pixFalta.length ? '<div class="cartao"><p style="margin:0">' + c.pixFalta.map(i => esc(i.nome) + " faltou, mas já tinha pago " + reais(i.valor) + " pelo Pix").join(". ") + '. Esse valor não entrou na conta. Se você ficou com o dinheiro, use Adicionar entrada.</p></div>' : "") +
-    '<div class="cx-duas"><div class="cartao"><h2>Entrou</h2><dl class="cx-linhas">' + li(pl(c.feitos.length, "atendimento feito", "atendimentos feitos"), c.vAg) + (r.avulsos.length ? li("Sem horário marcado", c.vAv) : "") + (r.vendidos.length ? li("Pacotes vendidos", c.vPac) : "") + ((r.vendas || []).length ? li("Produtos vendidos", c.vVen) : "") + (c.outras.length ? li("Outras entradas", c.vOut) : "") + li("Total", c.entrou, "tot") + '</dl></div>' +
+    '<div class="cx-duas"><div class="cartao"><h2>Entrou</h2><dl class="cx-linhas">' + li(pl(c.feitos.length, "atendimento feito", "atendimentos feitos"), c.vAg) + (r.avulsos.length ? li("Sem horário marcado", c.vAv) : "") + (r.vendidos.length ? li("Pacotes e clube", c.vPac) : "") + ((r.vendas || []).length ? li("Produtos vendidos", c.vVen) : "") + (c.outras.length ? li("Outras entradas", c.vOut) : "") + li("Total", c.entrou, "tot") + '</dl></div>' +
     '<div class="cartao"><h2>Saiu</h2><dl class="cx-linhas">' + cats.map(([k, v]) => li(esc(k), v)).join("") + (r.comissoes.length ? li("Comissões pagas", c.vCom) : "") + (c.vTax ? li("Taxa da maquininha", c.vTax) : "") + li("Total", c.saiu, "tot") + '</dl>' + (!cats.length ? '<p class="miudo" style="margin:8px 0 0">Nenhum gasto anotado neste mês.</p>' : "") + '</div></div>' +
     cxDiaHtml(c, li) + (c.receb.length ? '<div class="cartao"><h2>Como pagaram no mês</h2><dl class="cx-linhas">' + cxLinhas(c.receb, li) + '</dl></div>' : "") +
-    '<div class="cartao"><h2>Detalhes</h2>' + (c.feitos.length ? det("ag", "Atendimentos feitos (" + c.feitos.length + ")", c.feitos.map(i => item(i)).join("")) : "") + (r.avulsos.length ? det("av", "Sem horário marcado (" + r.avulsos.length + ")", r.avulsos.map(x => simples(x.descricao, curto(x.dia) + ", " + esc(prof(x.profissional_id)), x.valor, "av:" + x.id)).join("")) : "") + (r.vendidos.length ? det("pk", "Pacotes vendidos (" + r.vendidos.length + ")", r.vendidos.map(x => simples(x.nome, curto(x.dia) + ", " + esc(x.quem || ""), x.valor, "pk:" + x.id)).join("")) : "") +
+    '<div class="cartao"><h2>Detalhes</h2>' + (c.feitos.length ? det("ag", "Atendimentos feitos (" + c.feitos.length + ")", c.feitos.map(i => item(i)).join("")) : "") + (r.avulsos.length ? det("av", "Sem horário marcado (" + r.avulsos.length + ")", r.avulsos.map(x => simples(x.descricao, curto(x.dia) + ", " + esc(prof(x.profissional_id)), x.valor, "av:" + x.id)).join("")) : "") + (r.vendidos.length ? det("pk", "Pacotes e clube (" + r.vendidos.length + ")", r.vendidos.map(x => simples(x.nome, curto(x.dia) + ", " + esc(x.quem || ""), x.valor, "pk:" + x.id)).join("")) : "") +
     ((r.vendas || []).length ? det("ve", "Vendas (" + r.vendas.length + ")", r.vendas.map(x => simples(x.desc, curto(x.dia) + (x.quem ? ", " + esc(x.quem) : "") + (x.forma ? ", " + CX_FORMAS()[x.forma] : ""), x.valor)).join("")) : "") + (c.outras.length ? det("ou", "Outras entradas (" + c.outras.length + ")", c.outras.map(lanc).join("")) : "") + (c.gastos.length ? det("ga", "Gastos (" + c.gastos.length + ")", c.gastos.map(lanc).join("")) : "") + (r.comissoes.length ? det("co", "Comissões pagas (" + r.comissoes.length + ")", r.comissoes.map(x => simples(prof(x.profissional_id), curto(x.dia), x.valor)).join("")) : "") +
     (c.futuros.length ? det("fu", "Ainda vai acontecer (" + c.futuros.length + ")", c.futuros.map(i => item(i)).join("")) : "") + (c.faltas.length ? det("fa", "Faltaram, não contam (" + c.faltas.length + ")", c.faltas.map(i => item(i, true)).join("")) : "") + (c.feitos.length + c.futuros.length + c.faltas.length + r.lancamentos.length + r.avulsos.length + r.vendidos.length + (r.vendas || []).length + r.comissoes.length ? "" : '<p class="vazio">Nada neste mês ainda.</p>') + '</div>' +
     '<div class="cartao"><h2>Taxa da maquininha</h2><p class="sub">Quanto a maquininha desconta de cada venda. Vale para os pagamentos que você marcar daqui para frente.</p><div class="cx-gav"><label>Débito (%)<input id="cx-tdeb" inputmode="decimal" placeholder="Ex.: 1,99" value="' + pct(tx.debito) + '"></label><label>Crédito (%)<input id="cx-tcre" inputmode="decimal" placeholder="Ex.: 4,99" value="' + pct(tx.credito) + '"></label><button class="sec" id="cx-tsalvar">Salvar taxas</button></div><p class="msg" id="cx-tmsg" role="status"></p></div>';
@@ -2360,9 +2368,10 @@ $("dm9-pet").addEventListener("click", () => trocarDemo9803("petshop"));
 // ---------- Início ----------
 $("bl-data").value = hojeISO();
 </script>
-<script src="extra.js?v=6"></script>
+<script src="extra.js?v=7"></script>
 <script src="camera.js?v=3"></script>
 <script src="importar.js?v=6"></script>
+<script src="clube.js?v=1"></script>
 <script>
 carregar().then(() => { if (D) abrirAba((() => { try { return sessionStorage.getItem("sec_aba"); } catch (e) { return null; } })() || "agenda"); });
 </script>

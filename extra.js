@@ -189,10 +189,10 @@ function imprimirReceita(r, vias) {
 
 // ---------- Ligações ----------
 function ajustarExtras() {
-  $("aba-vendas").classList.toggle("esconde", !vendeProduto()); $("aba-estoque").classList.toggle("esconde", !D); $("aba-inter").classList.toggle("esconde", !eVet()); $("aba-receitas").classList.toggle("esconde", !eVet());
+  $("aba-vendas").classList.toggle("esconde", !vendeProduto()); $("aba-estoque").classList.toggle("esconde", !D); $("aba-clube").classList.toggle("esconde", !temPacotes()); $("aba-inter").classList.toggle("esconde", !eVet()); $("aba-receitas").classList.toggle("esconde", !eVet());
 }
 const erroX = (id, fn) => async (...a) => { try { await fn(...a); } catch (e) { mostrar($(id), e.message, "erro"); $(id).scrollIntoView({ block: "center" }); } };
-$("xj-f").onsubmit = async ev => { ev.preventDefault(); if (!xFn) return; const b = $("xj-ok"), fn = xFn; b.disabled = true; mostrar($("xj-m"), "Salvando…"); try { const m = await fn(); if (xFn === fn) $("dlg-x").close(); const a = document.querySelector('nav.abas [aria-selected="true"]').dataset.aba, id = { vendas: "", estoque: "eq-msg", inter: "it-msg", receitas: "rc-msg" }[a]; if (id && m) mostrar($(id), m, "ok"); } catch (e) { mostrar($("xj-m"), e.message, "erro"); } finally { b.disabled = false; } };
+$("xj-f").onsubmit = async ev => { ev.preventDefault(); if (!xFn) return; const b = $("xj-ok"), fn = xFn; b.disabled = true; mostrar($("xj-m"), "Salvando…"); try { const m = await fn(); if (xFn === fn) $("dlg-x").close(); const a = document.querySelector('nav.abas [aria-selected="true"]').dataset.aba, id = { vendas: "", estoque: "eq-msg", inter: "it-msg", receitas: "rc-msg", clube: "cb-msg" }[a]; if (id && m) mostrar($(id), m, "ok"); } catch (e) { mostrar($("xj-m"), e.message, "erro"); } finally { b.disabled = false; } };
 $("xj-x").onclick = () => $("dlg-x").close(); $("dlg-x").addEventListener("close", () => { if (!$("dlg-x").open) xFn = null; });
 $("eq-novo").onclick = () => formProduto(); $("eq-partes").onclick = ev => { const b = ev.target.closest("[data-uso]"); if (b) { trocarParte(b.dataset.uso === "1"); mostrar($("eq-msg"), ""); desenharEstoque(); } }; $("eq-busca").oninput = desenharEstoque; $("eq-resumo").onclick = ev => { const b = ev.target.closest("[data-eqf]"); if (b) { EQ.filtro = b.dataset.eqf; desenharEstoque(); } };
 $("eq-lista").onclick = erroX("eq-msg", ev => { const b = ev.target.closest("[data-eq]"); if (b) return acaoEstoque(b.dataset.eq, EQ.l.find(p => String(p.id) === b.dataset.id)); });
