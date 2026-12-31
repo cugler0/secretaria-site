@@ -1442,11 +1442,13 @@ function servicoDoEvento(e, lista = D.servicos) {
 const instrucoesDe = e => { const l = servicosDoEvento(e), p = tipo() === "clinica" && !l.length && D.profissionais.find(x => String(x.id) === String(e.profissional_id)); return [...new Set((l.length ? l : [p || {}]).map(x => (x.instrucoes || "").trim()).filter(Boolean))].join("\n"); };
 const zapLink = (tel, texto) => { let d = String(tel).replace(/\D/g, ""); if (d.length <= 11) d = "55" + d; return "https://wa.me/" + d + "?text=" + encodeURIComponent(texto); };
 const valorEvento = (e, pacotes, semFrete) => { const v = valorServicos(e, pacotes), f = semFrete ? 0 : (freteDe(e) || {}).taxa || 0; return v == null && !f ? v : (v || 0) + f; };
+// O link escreve "Pelo longo: sim" em uma linha; a secretária escreve dentro das observações. Só vale para banho e tosa na tesoura, como na cobrança
+const temPeloLongo = (desc, l) => l.some(s => /^(banho|tosa na tesoura)/.test(normRm(s.nome))) && (/\bpelo longo\s*:?\s*sim\b/i.test(desc) || (/^Observações:.*\bpelo (?:bem |muito )?longo\b/im.test(desc) && !/\bpelo longo\s*:?\s*n[ãa]o\b|\bsem\b[^.;\n]{0,20}pelo longo|\bn[ãa]o\b[^.;\n]{0,20}\blongo/i.test(desc)));
 function valorServicos(e, pacotes) {
   if (pacotes.includes(e.id)) { const l = servicosDoEvento(e), k = l.find(s => (D.pacotes || []).some(p => String(p.servico_id) === String(s.id)) || (D.clube_sv || []).includes(s.id)) || l[0]; return l.length < 2 ? 0 : l.filter(s => s !== k).reduce((t, s) => t + (Number(s.preco) || 0), 0); }
   const desc = String(e.descricao || ""), num = x => Number(x.replace(/\./g, "").replace(",", ".")), m = desc.match(/^Valor:\s*R\$\s*([\d.,]+)/m); if (m) return num(m[1]);
   const l = servicosDoEvento(e);
-  if (l.length) return l.some(s => s.preco == null) ? null : l.reduce((t, s) => t + Number(s.preco), 0) + (/^Pelo longo:?\s*sim/im.test(desc) ? (h => h ? Number(h.preco) || 0 : D.negocio.pelo_longo_ativo ? Number(D.negocio.pelo_longo_valor) || 0 : 0)(precoAntes("pelo", 0, new Date(e.criado || NaN))) : 0);
+  if (l.length) return l.some(s => s.preco == null) ? null : l.reduce((t, s) => t + Number(s.preco), 0) + (temPeloLongo(desc, l) ? (h => h ? Number(h.preco) || 0 : D.negocio.pelo_longo_ativo ? Number(D.negocio.pelo_longo_valor) || 0 : 0)(precoAntes("pelo", 0, new Date(e.criado || NaN))) : 0);
   if (tipo() !== "clinica" || /^Convênio:\s*\S/m.test(desc)) return null;
   const h = precoAntes("prof", e.profissional_id, new Date(e.criado || NaN)); if (h) return h.cobra ? (h.preco == null ? null : Number(h.preco)) : 0;
   const p = D.profissionais.find(x => String(x.id) === String(e.profissional_id)); return !p ? null : p.gera_cobranca ? (p.valor_consulta == null ? null : Number(p.valor_consulta)) : 0;
