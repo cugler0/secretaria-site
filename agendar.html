@@ -32,6 +32,9 @@ h2{font-size:1.1rem}
 .turno{color:var(--suave);font-size:.9rem;margin:14px 0 6px}
 .horas{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px}
 .horas .bt{padding:8px 4px;font-variant-numeric:tabular-nums}
+.fr-g{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:0 12px;margin-bottom:12px}
+.fr-g .fr-t{grid-column:1/3}
+.fr-g input{width:100%}
 .perg{margin:14px 0 6px;color:var(--suave);font-size:.95rem}
 .resumo{font-size:1.05rem;margin:0 0 4px}
 #f button{width:100%;margin-top:16px;min-height:50px}
@@ -68,7 +71,7 @@ h2{font-size:1.1rem}
       <div id="pt-l-pelo" class="esconde"><p class="perg">O pelo está curto ou longo hoje?</p><div class="quem" id="pt-pelo"></div></div></section>
     <section id="pf" class="esconde"><h2>Como o pet vai e volta?</h2>
       <div class="quem" id="fr-op"><button type="button" class="bt" data-v="">Eu levo e busco</button><button type="button" class="bt" data-v="ambos">Buscar e devolver em casa</button><button type="button" class="bt" data-v="busca">Só buscar em casa</button><button type="button" class="bt" data-v="devolve">Só devolver em casa</button></div>
-      <form id="fr-f" class="esconde"><label>Endereço, com número e bairro<input id="fr-end" maxlength="160" autocomplete="street-address" placeholder="Rua das Flores, 120, Centro"></label><button class="sec" id="fr-ver">Ver taxa</button><p class="msg" id="fr-msg" role="status"></p></form>
+      <form id="fr-f" class="esconde"><div class="fr-g"><label class="fr-t">Rua ou avenida<input id="fr-rua" maxlength="70" autocomplete="address-line1" placeholder="Rua das Flores"></label><label>Número<input id="fr-num" maxlength="8" autocomplete="off" placeholder="120"></label><label>Bairro<input id="fr-bai" maxlength="35" autocomplete="address-level3" placeholder="Centro"></label><label class="fr-t">Cidade<input id="fr-cid" maxlength="35" autocomplete="address-level2"></label></div><button class="sec" id="fr-ver">Ver taxa</button><p class="msg" id="fr-msg" role="status"></p></form>
     </section>
     <section id="p2" class="esconde"><h2>Com quem?</h2><div class="quem" id="profs"></div></section>
     <section id="p3" class="esconde"><h2>Que dia e hora?</h2><p class="sub" id="tot"></p><div id="agenda" aria-live="polite"></div></section>
@@ -170,7 +173,7 @@ function iniciarPet() {
   $("pt-porte").innerHTML = [["pequeno", "Até " + f.pequeno + " kg"], ["medio", "De " + (Number(f.pequeno) + 1) + " a " + f.medio + " kg"], ["grande", "De " + (Number(f.medio) + 1) + " a " + f.grande + " kg"], ["gigante", "Mais de " + f.grande + " kg"]].map(([v, x]) => '<button type="button" class="bt" data-v="' + v + '">' + x + '</button>').join("");
   $("pt-pelo").innerHTML = '<button type="button" class="bt" data-v="curto">Curto</button><button type="button" class="bt" data-v="longo">Longo (mais ' + reais(I.pet.pelo) + ')</button>';
   $("pt-nome").value = g.nome || ""; PT.especie = g.especie || ""; PT.porte = g.porte || "";
-  ver("emerg", I.tipo === "veterinaria"); $("fr-end").value = g.end || ""; ver("p0", true); mudouPet();
+  ver("emerg", I.tipo === "veterinaria"); enderecoSalvo(g); ver("p0", true); mudouPet();
 }
 function marcaPet() { for (const k of ["esp", "porte", "morde", "pelo"]) $("pt-" + k).querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === PT[k === "esp" ? "especie" : k])); }
 function mudouPet() {
@@ -190,10 +193,19 @@ function mostraFrete() {
   mostrar($("fr-msg"), FT.op && FT.q ? NOME_FT[FT.op] + ": " + reais(taxaFrete()) + ". Endereço no mapa: " + FT.q.endereco.replace(/, Brasil$/, "") + ". Se não for aí, corrija e toque em Ver taxa." : "", "ok");
 }
 function mudouFrete() { mostraFrete(); S.hora = ""; ver("p4", false); if (!fretePronto()) { S.vez++; ver("p3", false); return; } if (I.pet.pelo && !PT.pelo && !$("pt-l-pelo").classList.contains("esconde")) return; if (S.sv.length) buscar(); }
-$("fr-op").addEventListener("click", ev => { const b = ev.target.closest("button"); if (!b || b.dataset.v === FT.op) return; FT.op = b.dataset.v; mudouFrete(); if (FT.op && !FT.q) $("fr-end").focus(); });
-$("fr-end").addEventListener("input", () => { FT.vez++; if (FT.q) { FT.q = null; mudouFrete(); } else mostrar($("fr-msg"), ""); });
+$("fr-op").addEventListener("click", ev => { const b = ev.target.closest("button"); if (!b || b.dataset.v === FT.op) return; FT.op = b.dataset.v; mudouFrete(); if (FT.op && !FT.q) { if (!$("fr-cid").value) $("fr-cid").value = cidadeDaqui(); $("fr-rua").focus(); } });
+["fr-rua", "fr-num", "fr-bai", "fr-cid"].forEach(id => $(id).addEventListener("input", () => { FT.vez++; if (FT.q) { FT.q = null; mudouFrete(); } else mostrar($("fr-msg"), ""); }));
+// "Av. X, 1800 - Centro, Dourados - MS" vira "Dourados - MS": a cidade já vem preenchida
+function cidadeDaqui() { const m = String(I.endereco || "").match(/([^,\-–\/]+?)\s*[-–\/,]\s*([A-Z]{2})(?=[\s,.]*(?:\d{5}-?\d{3}[\s,.]*)?(?:Brasil)?[\s.]*$)/); return m && !/\d/.test(m[1]) ? (m[1].trim() + " - " + m[2]).slice(0, 35) : ""; }
+// quem já marcou antes: o endereço volta nos campos (o formato antigo era uma linha só)
+function enderecoSalvo(g) { const l = Array.isArray(g.ed) ? g.ed : String(g.end || "").split(",").map(x => x.trim()); if (!Array.isArray(g.ed) && (l.length < 2 || l.length > 3 || !/^\d/.test(l[1]))) return; ["fr-rua", "fr-num", "fr-bai", "fr-cid"].forEach((id, i) => { $(id).value = String(l[i] || "").slice(0, $(id).maxLength); }); }
 $("fr-f").onsubmit = async ev => {
-  ev.preventDefault(); const e = $("fr-end").value.trim(), vez = ++FT.vez; if (e.length < 8 || !/\d/.test(e)) return mostrar($("fr-msg"), "Escreva a rua, o número e o bairro.", "erro");
+  ev.preventDefault(); const v = id => $(id).value.replace(/[\s,]+/g, " ").trim(), rua = v("fr-rua"), num = v("fr-num"), bai = v("fr-bai"), uf = (cidadeDaqui().match(/ - [A-Z]{2}$/) || [""])[0], c0 = v("fr-cid"), cid = /(-|\/| )\s*[a-z]{2}$/i.test(c0) || !c0 ? c0.replace(/\s*[-\/ ]\s*([a-z]{2})$/i, (m, u) => " - " + u.toUpperCase()) : c0 + uf, vez = ++FT.vez;
+  const falta = (id, t) => { mostrar($("fr-msg"), t, "erro"); $(id).focus(); };
+  if (!/[a-zà-ú]{3}/i.test(rua)) return falta("fr-rua", "Escreva o nome da rua ou avenida.");
+  if (!/\d/.test(num)) return falta("fr-num", "Escreva o número da casa ou do prédio.");
+  if (!/[a-zà-ú]{3}/i.test(cid)) return falta("fr-cid", "Escreva a cidade.");
+  const e = [rua, num, bai, cid].filter(Boolean).join(", ");
   $("fr-ver").disabled = true; mostrar($("fr-msg"), "Calculando…");
   try { const q = await pedir("frete", { n: N, endereco: e }); if (vez === FT.vez) { FT.q = q; mudouFrete(); } } catch (x) { if (vez === FT.vez) mostrar($("fr-msg"), x.message, "erro"); } finally { $("fr-ver").disabled = false; }
 };
@@ -253,7 +265,7 @@ $("f").onsubmit = async ev => {
   $("ok").disabled = true; $("ok").textContent = "Marcando…"; mostrar($("fm"), "");
   try {
     const r = await pedir("marcar", { n: N, servicos: S.sv, prof: S.prof, dia: S.dia, hora: S.hora, nome, telefone: tel, ...(I.pet ? { pet, ...doPet() } : {}), ...(I.clinica ? { ...doPet(), resp: CL.idade < 18 ? quem : "" } : {}) });
-    ls.set("ag_" + N, { nome: I.clinica ? "" : nome, tel, c: r.c, ...(I.pet ? { pet: { nome: pet, especie: PT.especie, porte: PT.porte, end: FT.op ? $("fr-end").value.trim() : (((ls.get("ag_" + N) || {}).pet || {}).end || "") } } : {}) }); ver("marcar", false); ver("ja", false);
+    ls.set("ag_" + N, { nome: I.clinica ? "" : nome, tel, c: r.c, ...(I.pet ? { pet: { nome: pet, especie: PT.especie, porte: PT.porte, ed: FT.op ? ["fr-rua", "fr-num", "fr-bai", "fr-cid"].map(id => $(id).value.trim()) : (((ls.get("ag_" + N) || {}).pet || {}).ed || undefined) } } : {}) }); ver("marcar", false); ver("ja", false);
     if (r.c) { history.replaceState(null, "", "?c=" + r.c); await abrirAgendado(r.c, true); }
     else desenharFeito({ situacao: "marcado", negocio: I.nome, slug: N, endereco: I.endereco, servico: r.servico, profissional: r.profissional, valor: r.valor, inicio: r.inicio, nome }, "", true);
     scrollTo(0, 0);
