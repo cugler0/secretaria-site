@@ -413,7 +413,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
     <div class="cartao">
       <h2>Pacotes dos clientes</h2>
       <label><span id="pp-t">Procurar por pet, tutor ou telefone</span><input id="pp-busca" placeholder="Ex.: Thor, Carla ou 67 99999"></label>
-      <div id="pp-lista" style="margin-top:12px"></div>
+      <p class="msg" id="pp-msg" role="status"></p><div id="pp-lista" style="margin-top:12px"></div>
     </div>
     <div class="cartao">
       <h2>Registrar pacote vendido</h2>
@@ -1251,7 +1251,7 @@ function desenharGrade(cols) {
 function botoesEvento(e) {
   return e.bloqueio
     ? '<button class="sec peq" data-liberar=\'' + esc(JSON.stringify({ p: e.profissional_id, i: e.inicio, f: e.fim, t: e.dia_todo })) + '\'>Liberar</button>'
-    : botoesPresenca(e) + botoesConfirmar(e) + ((ePet() && e.telefone) ? '<button class="sec peq" data-pronto="' + esc(linkPronto(e)) + '">Avisar que está pronto</button> ' : "") + '<button class="perigo peq" data-desmarcar="' + esc(e.id) + '" data-agenda="' + esc(e.id_agenda) + '" data-info="' + esc(e.titulo + " - " + new Date(e.inicio).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })) + '">Desmarcar</button>';
+    : botoesPresenca(e) + botoesConfirmar(e) + ((ePet() && e.telefone) ? '<button class="sec peq" data-pronto="' + esc(linkPronto(e)) + '">Avisar que está pronto</button> ' : "") + (!DONO && passou(e) ? "" : '<button class="perigo peq" data-desmarcar="' + esc(e.id) + '" data-agenda="' + esc(e.id_agenda) + '" data-info="' + esc(e.titulo + " - " + new Date(e.inicio).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })) + '">Desmarcar</button>');
 }
 function desenharLista(evs) {
   if (!evs.length) return '<p class="vazio">Nenhum horário marcado nesse período.</p>';
@@ -2081,8 +2081,16 @@ function desenharPacotesPet() {
     const tag = acabou ? '<span class="etiqueta vermelha">acabou</span>' : venc ? '<span class="etiqueta vermelha">vencido</span>' : x.restantes === 1 ? '<span class="etiqueta ambar">último</span>' : '<span class="etiqueta verde">ativo</span>';
     return '<tr><td><strong>' + esc(x.pet) + '</strong>' + (x.porte ? ' <span class="miudo">' + esc(PORTES[x.porte] || x.porte) + '</span>' : '') + '<div class="miudo">' + (x.tutor ? esc(x.tutor) + " · " : "") + esc(telBonito(x.telefone)) + '</div></td><td>' + esc(x.nome) + '<div class="miudo">' + esc(x.servico_nome) + '</div></td><td>' + tag + '<div>restam <strong>' + x.restantes + '</strong> de ' + x.total + '</div>' +
       (x.usos.length ? '<div class="miudo">usado em ' + x.usos.map(u => new Date(u).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })).join(", ") + '</div>' : '') + '</td><td>' + (x.valido_ate ? brData(x.valido_ate) : 'sem validade') + '</td><td style="white-space:nowrap">' +
-      (DONO ? '<button class="sec peq" data-pp-ajustar="' + x.id + '">Ajustar saldo</button> ' : '') + '<button class="perigo peq" data-pp-cancelar="' + x.id + '">Cancelar</button></td></tr>';
+      (DONO ? '<button class="sec peq" data-pp-ajustar="' + x.id + '">Ajustar saldo</button> <button class="perigo peq" data-pp-cancelar="' + x.id + '">Cancelar</button>' : '') + '</td></tr>';
   }).join("") + '</tbody></table>' : '<p class="vazio">' + (q ? 'Nada encontrado.' : 'Nenhum pacote registrado ainda.') + '</p>';
+}
+// Pacote cancelado: tira o "já está pago" dos horários que ainda vão acontecer e conta quais são
+async function voltarAoPreco(l) {
+  const ids = new Set(l.map(x => x.id)), evs = []; let falhou = 0;
+  for (const [a, b] of [[0, 44], [45, 89], [90, 134]]) { if (evs.length >= ids.size) break; try { evs.push(...(await api("agenda_listar", { de: hojeISO(a), ate: hojeISO(b) })).eventos.filter(e => ids.has(e.id))); } catch (e) { falhou++; } }
+  for (const e of evs) if (/^Pacote:/m.test(e.descricao || "")) { try { await api("agenda_editar", { id_evento: e.id, id_agenda: e.id_agenda, titulo: e.titulo.replace("[CONFIRMADO]", "").trim(), telefone: e.telefone, detalhes: detalhesSemTel(e).replace(/^Pacote:.*\n?/gm, "").trim() }); } catch (x) { falhou++; } }
+  const q = l.map(x => new Date(x.inicio).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })).join("; ");
+  return "Pacote cancelado. " + (l.length === 1 ? "Este horário voltou ao preço normal: " : "Estes horários voltaram ao preço normal: ") + q + ". Avise o cliente, ou desmarque na Agenda." + (falhou ? " Em algum deles a Agenda ainda diz que está pago: confira." : "");
 }
 $("pp-busca").addEventListener("input", desenharPacotesPet);
 $("pp-lista").addEventListener("click", async ev => {
@@ -2094,7 +2102,7 @@ $("pp-lista").addEventListener("click", async ev => {
       if (v === null || !/^\d+$/.test(v.trim())) return;
       await api("pacote_pet_ajustar", { id: x.id, restantes: v.trim() }); await carregar();
     }
-    if (b.dataset.ppCancelar && confirm("Cancelar o pacote de " + x.pet + "? A secretária para de usar esse pacote.")) { await api("pacote_pet_cancelar", { id: x.id }); await carregar(); }
+    if (b.dataset.ppCancelar && confirm("Cancelar o pacote de " + x.pet + "? A secretária para de usar esse pacote. Os horários que ainda vão acontecer voltam ao preço normal.")) { const r = await api("pacote_pet_cancelar", { id: x.id }); await carregar(); mostrar($("pp-msg"), "Pacote cancelado." + (r.eventos && r.eventos.length ? " Ajustando os horários marcados…" : ""), "ok"); if (r.eventos && r.eventos.length) mostrar($("pp-msg"), await voltarAoPreco(r.eventos), "erro"); }
   } catch (e) { alert(e.message); }
 });
 let PV_PETS = [];
