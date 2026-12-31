@@ -25,7 +25,7 @@ main{max-width:960px;margin:0 auto;padding:16px 16px 60px}
 .ev .info strong{display:block}
 .ev .info .miudo{white-space:pre-line}
 .vazio{color:var(--suave);padding:18px 0}
-#at-box{display:grid;gap:10px;margin:0 0 14px}#at-box:empty{display:none}
+#at-box,#sx-box{display:grid;gap:10px;margin:0 0 14px}#at-box:empty,#sx-box:empty{display:none}.sx-l{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid #ecd9a8}.sx-l span{min-width:0;overflow-wrap:anywhere}
 .at-item{display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap;background:#fff6e0;border:2px solid #e0a100;border-radius:12px;padding:12px 14px}.at-item.at-calmo{background:#fff;border:1px solid var(--linha)}
 .at-txt{flex:1 1 260px;min-width:0;overflow-wrap:anywhere}.at-txt p{margin:6px 0}.at-item .acoes{margin:0}
 .at-num{display:inline-block;min-width:20px;padding:1px 6px;border-radius:10px;background:#b42318;color:#fff;font-size:.8rem;text-align:center}
@@ -205,6 +205,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
   <section id="s-agenda">
     <details class="ajuda"><summary>Como funciona a Agenda</summary><ul><li>Mostra tudo que está na Agenda do Google, marcado pela secretária digital ou pela sua equipe.</li><li><strong>Cliente esperando a equipe:</strong> quando a secretária não consegue resolver algo, o aviso aparece aqui no topo. Toque em <strong>Responder</strong> para ler a conversa e escrever pelo número da loja. Depois que alguém responde, a secretária fica quieta naquela conversa até você tocar em <strong>Atendido</strong>, ou até passar 12 horas.</li><li><strong>Novo agendamento:</strong> para quem ligou ou veio no balcão. O sistema confere se o horário está livre. Se for mais de um serviço, use Adicionar outro serviço: o tempo e o valor somam sozinhos.</li><li><strong>Clique em um horário:</strong> para editar, remarcar ou desmarcar. Em Pedir confirmação, o WhatsApp abre com a mensagem pronta e você só envia.</li><li><strong>Veio ou Faltou:</strong> aparece depois do horário e alimenta a aba Resumo.</li><li><strong>Lista de espera:</strong> quem queria um horário sem vaga. Quando abre, o nome aparece no topo desta tela.</li><li><strong>Bloquear horário:</strong> use para folga, almoço ou compromisso. A secretária não marca nada nele.</li></ul></details>
     <div id="at-box" aria-live="polite"></div>
+    <div id="sx-box" aria-live="polite"></div>
     <div class="ag-barra">
       <div class="ag-nav"><button class="sec peq" id="ag-ant" aria-label="Anterior">‹</button><button class="sec peq" id="ag-hoje">Hoje</button><button class="sec peq" id="ag-prox" aria-label="Próximo">›</button></div>
       <h2 id="ag-titulo" aria-live="polite"></h2>
@@ -453,7 +454,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
   <!-- EQUIPE -->
   <section id="s-equipe" class="esconde">
     <details class="ajuda"><summary>Como funciona a Equipe</summary><ul><li><strong>Quem faz cada serviço:</strong> escolha na aba Serviços, no campo Quem faz.</li><li>Cada pessoa aqui tem a própria agenda no Google. A secretária só marca dentro do horário dela.</li><li><strong>Dizer este nome ao cliente:</strong> desligue quando a agenda não é de uma pessoa, como Banho e tosa.</li><li><strong>Atendimentos ao mesmo tempo:</strong> quantos clientes cabem no mesmo horário. Ex.: 3 mesas de banho = 3.</li><li class="so-clinica"><strong>Criança ou adulto:</strong> marcando um só, a secretária não agenda o outro. Criança vai até 12 anos e adulto começa em 18. De 13 a 17 ela marca com qualquer um.</li><li><strong>Desativar:</strong> a secretária para de marcar com essa pessoa. A agenda dela continua no Google.</li></ul></details>
-    <div id="eq-lista"></div>
+    <div id="ep-lista"></div>
     <div class="cartao" id="eq-form">
       <h2 id="eq-titulo">Adicionar profissional</h2>
       <input type="hidden" id="eq-id">
@@ -480,7 +481,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
       <p class="miudo" style="margin-top:10px">Horários no formato 09:00-12:00. Dois turnos: 08:00-12:00, 14:00-18:00. Vazio = não atende.</p>
       <div class="grade-dias" id="eq-dias"></div>
       <div class="acoes"><button id="eq-salvar">Salvar profissional</button><button class="sec" id="eq-limpar">Limpar</button></div>
-      <p class="msg" id="eq-msg"></p>
+      <p class="msg" id="ep-msg"></p>
     </div>
     <div class="cartao">
       <h2>Próximos feriados</h2>
@@ -669,7 +670,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
         <label>Link do convite<input id="cv-link" readonly></label>
         <div class="acoes"><button class="sec" id="cv-copiar">Copiar link</button><button class="sec" id="cv-whats">Enviar pelo WhatsApp</button></div>
       </div>
-      <p class="msg" id="cv-msg" role="alert"></p>
+      <p class="msg" id="cvt-msg" role="alert"></p>
     </div>
     <div class="cartao">
       <h2>Convites gerados</h2>
@@ -786,7 +787,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
 <dialog id="dlg-cam" aria-labelledby="cam-t"><h2 id="cam-t"></h2><div class="cam-q" id="cam-q"><video id="cam-v" playsinline muted></video><i></i></div><p class="msg" id="cam-m" role="status"></p><div id="cam-extra"></div><div class="acoes"><button type="button" id="cam-x">Pronto</button><button type="button" class="sec esconde" id="cam-luz">Acender luz</button></div></dialog>
 <dialog id="dlg-x" aria-labelledby="xj-t"><form id="xj-f"><h2 id="xj-t"></h2><p class="sub" id="xj-s"></p><div id="xj-c"></div><p class="msg" id="xj-m" role="status"></p><div class="acoes"><button type="submit" id="xj-ok">Salvar</button><button type="button" class="sec" id="xj-x">Fechar</button></div></form></dialog>
 <dialog id="dlg-caixa" aria-labelledby="cx-dt"><form id="cx-form"><h2 id="cx-dt">Gasto</h2><p class="sub" id="cx-ds"></p><label>O que foi<input id="cx-desc" maxlength="120" required></label><label>Tipo<select id="cx-cat"></select></label><label>Valor (R$)<input id="cx-valor" inputmode="decimal" required></label><label>Dia<input type="date" id="cx-dia" required></label><label id="cx-l-forma"><span id="cx-t-forma"></span><select id="cx-forma"></select></label><p class="msg" id="cx-fmsg" role="status"></p><div class="acoes"><button type="submit" id="cx-salvar">Salvar</button><button type="button" class="sec" id="cx-fechar">Fechar</button></div></form></dialog>
-<dialog id="dlg-cmval" aria-labelledby="cv-titulo"><form id="cv-form"><h2 id="cv-titulo">Valor cobrado</h2><p class="sub" id="cv-quem"></p><label>Valor (R$)<input id="cv-valor" inputmode="decimal"></label><p class="miudo">Deixe vazio para voltar ao preço da tabela.</p><p class="msg" id="cv-msg" role="status"></p><div class="acoes"><button type="submit" id="cv-salvar">Salvar</button><button type="button" class="sec" id="cv-fechar">Fechar</button></div></form></dialog>
+<dialog id="dlg-cmval" aria-labelledby="cv-titulo"><form id="cv-form"><h2 id="cv-titulo">Valor cobrado</h2><p class="sub" id="cv-quem"></p><label>Valor (R$)<input id="cv-valor" inputmode="decimal"></label><p class="miudo">Deixe vazio para voltar ao preço da tabela.</p><p class="msg" id="cvl-msg" role="status"></p><div class="acoes"><button type="submit" id="cv-salvar">Salvar</button><button type="button" class="sec" id="cv-fechar">Fechar</button></div></form></dialog>
 <dialog id="dlg-cmnovo" aria-labelledby="cn-titulo"><form id="cn-form"><h2 id="cn-titulo">Atendimento sem horário marcado</h2><label>Quem atendeu<select id="cn-prof"></select></label><label>Dia<input type="date" id="cn-dia"></label><label>Serviço<select id="cn-sv"></select></label><label id="cn-l-desc" class="esconde">O que foi feito<input id="cn-desc" maxlength="80"></label><label>Valor cobrado (R$)<input id="cn-valor" inputmode="decimal"></label><p class="msg" id="cn-msg" role="status"></p><div class="acoes"><button type="submit" id="cn-salvar">Adicionar</button><button type="button" class="sec" id="cn-fechar">Fechar</button></div></form></dialog>
 <dialog id="dlg-at" aria-labelledby="ac-t" style="max-width:560px">
   <h2 id="ac-t" style="margin:0"></h2><p class="miudo" id="ac-s" style="margin:4px 0 10px"></p>
@@ -886,7 +887,7 @@ async function carregarConvites() {
       return "<tr><td><code>" + esc(c.codigo) + "</code></td><td>" + esc(obs) + "</td><td>" + (c.criado_em ? brData(c.criado_em) : "") + "</td><td>" + sit + "</td><td>" + botoes + "</td></tr>";
     });
     $("cv-lista").innerHTML = linhas.join("") || '<tr><td colspan="5" class="vazio">Nenhum convite ainda.</td></tr>';
-  } catch (e) { mostrar($("cv-msg"), e.message, "erro"); }
+  } catch (e) { mostrar($("cvt-msg"), e.message, "erro"); }
 }
 $("cv-criar").addEventListener("click", async () => {
   const b = $("cv-criar"); b.disabled = true;
@@ -894,20 +895,20 @@ $("cv-criar").addEventListener("click", async () => {
     const r = await api("convite_criar", { observacao: $("cv-obs").value });
     $("cv-link").value = LINK_CADASTRO + r.codigo;
     $("cv-novo").classList.remove("esconde"); $("cv-obs").value = "";
-    mostrar($("cv-msg"), "Convite " + r.codigo + " gerado.", "ok");
+    mostrar($("cvt-msg"), "Convite " + r.codigo + " gerado.", "ok");
     carregarConvites();
-  } catch (e) { mostrar($("cv-msg"), e.message, "erro"); }
+  } catch (e) { mostrar($("cvt-msg"), e.message, "erro"); }
   finally { b.disabled = false; }
 });
-$("cv-copiar").addEventListener("click", () => copiar($("cv-link").value, $("cv-msg")));
+$("cv-copiar").addEventListener("click", () => copiar($("cv-link").value, $("cvt-msg")));
 $("cv-whats").addEventListener("click", () => abrirWhats($("cv-link").value));
 $("cv-lista").addEventListener("click", async ev => {
   const cp = ev.target.closest("[data-copiar]"), cn = ev.target.closest("[data-cancelar]");
-  if (cp) copiar(LINK_CADASTRO + cp.dataset.copiar, $("cv-msg"));
+  if (cp) copiar(LINK_CADASTRO + cp.dataset.copiar, $("cvt-msg"));
   if (cn) {
     if (!confirm("Cancelar o convite " + cn.dataset.cancelar + "? O link para de funcionar.")) return;
-    try { await api("convite_cancelar", { codigo: cn.dataset.cancelar }); mostrar($("cv-msg"), "Convite cancelado.", "ok"); carregarConvites(); }
-    catch (e) { mostrar($("cv-msg"), e.message, "erro"); }
+    try { await api("convite_cancelar", { codigo: cn.dataset.cancelar }); mostrar($("cvt-msg"), "Convite cancelado.", "ok"); carregarConvites(); }
+    catch (e) { mostrar($("cvt-msg"), e.message, "erro"); }
   }
 });
 
@@ -1151,9 +1152,22 @@ async function carregarAgenda() {
   try {
     const r = await api("agenda_listar", { de: p.de, ate: p.ate, profissional_id: $("ag-prof").value });
     AG.evs = r.eventos || []; AG.profs = (r.profissionais || []).filter(x => !$("ag-prof").value || String(x.id) === $("ag-prof").value);
-    desenharAgenda(); carregarEspera();
+    desenharAgenda(); carregarEspera(); carregarSairam();
   } catch (e) { lista.innerHTML = '<p class="msg erro">' + esc(e.message) + '</p>'; }
 }
+// Quem saiu da equipe e ainda tem cliente marcado: aviso no topo da Agenda até remarcar ou cancelar todos
+const SX = { l: [], n: 0 };
+async function marcadosDeQuemSaiu(p) {
+  const r = await api("agenda_listar", { de: hojeISO(), ate: hojeISO(44), profissional_id: p.id });
+  return (r.eventos || []).filter(e => !e.bloqueio && !e.dia_todo && new Date(e.inicio) > new Date());
+}
+async function carregarSairam() {
+  const vez = ++SX.n, neg = D, ps = D.profissionais.filter(p => !p.ativo && p.tem_agenda); if (!ps.length) { SX.l = []; $("sx-box").innerHTML = ""; return; }
+  const l = []; for (const p of ps) { try { const evs = await marcadosDeQuemSaiu(p); if (evs.length) l.push({ p, evs }); } catch (e) { return; } if (vez !== SX.n || neg !== D) return; }
+  SX.l = l;
+  $("sx-box").innerHTML = l.map((x, i) => '<div class="at-item"><div class="at-txt"><strong>' + esc(x.p.nome) + ' saiu da equipe e ainda tem ' + (x.evs.length === 1 ? "1 cliente marcado" : x.evs.length + " clientes marcados") + '</strong><div class="miudo" style="margin-bottom:8px">Passe para outra pessoa em Remarcar, ou cancele.</div>' + x.evs.slice(0, 15).map((e, k) => '<div class="sx-l"><span>' + brData(e.inicio.slice(0, 10)).slice(0, 5) + ", " + hm(e.inicio) + ", " + esc(e.titulo.replace("[CONFIRMADO]", "").trim()) + '</span><button type="button" class="sec peq" data-sx="' + i + ',' + k + '">Abrir</button></div>').join("") + (x.evs.length > 15 ? '<div class="miudo">E mais ' + (x.evs.length - 15) + '.</div>' : "") + '</div></div>').join("");
+}
+$("sx-box").addEventListener("click", ev => { const b = ev.target.closest("[data-sx]"); if (!b) return; const [i, k] = b.dataset.sx.split(",").map(Number), e = ((SX.l[i] || {}).evs || [])[k]; if (e) abrirEvento(e); });
 // Atualiza sozinha: a cada 2 minutos e ao voltar para a aba, só com a Agenda aberta e sem janela em uso.
 // Se a pessoa mexer em algo enquanto a leitura não chega, a resposta é descartada.
 async function atualizarAgenda(espera) {
@@ -1558,10 +1572,10 @@ $("s-comissao").addEventListener("click", async ev => {
     const r = cmResumoDe(x.cmcopiar, cmItens()), p = prof(x.cmcopiar), txt = "Comissão de " + p.nome + "\n" + brData(CM.de) + " a " + brData(CM.ate) + "\n\n" + r.m.filter(i => !i.faltou && i.valor != null).map(i => brData(i.dia).slice(0, 5) + (i.hora ? " " + i.hora : "") + " " + i.nome + ": " + reais(i.valor) + (i.com == null ? "" : " (comissão " + reais(i.com) + ")")).join("\n") + "\n\nTotal feito: " + reais(r.bruto) + "\nComissão: " + reais(r.com) + (r.pagar !== r.com ? "\nFalta pagar: " + reais(r.pagar) : "");
     try { await navigator.clipboard.writeText(txt); mostrar($("cm-msg"), "Copiado. É só colar no WhatsApp de " + p.nome + ".", "ok"); } catch (e) { mostrar($("cm-msg"), "Não deu para copiar neste navegador.", "erro"); } return;
   }
-  if (x.cmvalor) { const i = cmItens().find(y => y.id === x.cmvalor); CM.val = x.cmvalor; CM.volta = ""; $("cv-quem").textContent = i.nome + ", " + brData(i.dia).slice(0, 5) + " às " + i.hora; $("cv-valor").value = i.valor == null ? "" : i.valor.toFixed(2).replace(".", ","); mostrar($("cv-msg"), ""); $("dlg-cmval").showModal(); $("cv-valor").select(); }
+  if (x.cmvalor) { const i = cmItens().find(y => y.id === x.cmvalor); CM.val = x.cmvalor; CM.volta = ""; $("cv-quem").textContent = i.nome + ", " + brData(i.dia).slice(0, 5) + " às " + i.hora; $("cv-valor").value = i.valor == null ? "" : i.valor.toFixed(2).replace(".", ","); mostrar($("cvl-msg"), ""); $("dlg-cmval").showModal(); $("cv-valor").select(); }
 });
 $("cv-fechar").onclick = () => $("dlg-cmval").close();
-$("cv-form").onsubmit = async ev => { ev.preventDefault(); const t = $("cv-valor").value.trim(), v = t ? num(t) : null; if (t && (v === "" || !(v >= 0 && v <= 99999))) return mostrar($("cv-msg"), "Escreva o valor, ex.: 45,00.", "erro"); $("cv-salvar").disabled = true; try { await api("comissao_valor", { id_evento: CM.val, valor: v }); $("dlg-cmval").close(); CM.volta === "caixa" ? carregarCaixa(true) : carregarComissao(true); } catch (e) { mostrar($("cv-msg"), e.message, "erro"); } finally { $("cv-salvar").disabled = false; } };
+$("cv-form").onsubmit = async ev => { ev.preventDefault(); const t = $("cv-valor").value.trim(), v = t ? num(t) : null; if (t && (v === "" || !(v >= 0 && v <= 99999))) return mostrar($("cvl-msg"), "Escreva o valor, ex.: 45,00.", "erro"); $("cv-salvar").disabled = true; try { await api("comissao_valor", { id_evento: CM.val, valor: v }); $("dlg-cmval").close(); CM.volta === "caixa" ? carregarCaixa(true) : carregarComissao(true); } catch (e) { mostrar($("cvl-msg"), e.message, "erro"); } finally { $("cv-salvar").disabled = false; } };
 $("cm-novo").onclick = () => {
   $("cn-form").reset(); mostrar($("cn-msg"), ""); $("cn-prof").innerHTML = cmProfs().map(p => '<option value="' + p.id + '">' + esc(p.nome) + '</option>').join("");
   $("cn-sv").innerHTML = D.servicos.map(s => '<option value="' + s.id + '">' + esc(nomeSv(s)) + '</option>').join("") + '<option value="">Outro</option>'; $("cn-dia").max = hojeISO(); $("cn-dia").value = CM.ate && CM.ate < hojeISO() ? CM.ate : hojeISO(); $("cn-sv").onchange(); $("dlg-cmnovo").showModal();
@@ -1733,7 +1747,7 @@ $("cx-corpo").addEventListener("click", async ev => {
   if (x.cxpres !== undefined) return faz(() => api("presenca", { id_evento: x.id, status: x.cxpres, dia: x.dia }));
   if (x.cxeditar) { const l = CX.r.lancamentos.find(y => String(y.id) === x.cxeditar); return abrirLanc(l.tipo, l); }
   if (x.cxtirar) { const l = CX.r.lancamentos.find(y => String(y.id) === x.cxtirar); if (confirm("Remover " + l.descricao + ", " + reais(l.valor) + "?")) faz(() => api("caixa_tirar", { id: l.id })); return; }
-  if (x.cxvalor) { const i = cxConta().feitos.find(y => y.id === x.cxvalor); CM.val = i.id; CM.volta = "caixa"; $("cv-quem").textContent = i.nome + ", " + brData(i.dia).slice(0, 5) + " às " + i.hora + (i.frete ? ". Sem o leva e traz." : ""); $("cv-valor").value = i.base == null ? "" : i.base.toFixed(2).replace(".", ","); mostrar($("cv-msg"), ""); $("dlg-cmval").showModal(); $("cv-valor").select(); }
+  if (x.cxvalor) { const i = cxConta().feitos.find(y => y.id === x.cxvalor); CM.val = i.id; CM.volta = "caixa"; $("cv-quem").textContent = i.nome + ", " + brData(i.dia).slice(0, 5) + " às " + i.hora + (i.frete ? ". Sem o leva e traz." : ""); $("cv-valor").value = i.base == null ? "" : i.base.toFixed(2).replace(".", ","); mostrar($("cvl-msg"), ""); $("dlg-cmval").showModal(); $("cv-valor").select(); }
 });
 const passoCaixa = n => { const [a, m] = CX.mes.split("-").map(Number), d = new Date(a, m - 1 + n, 15); CX.mes = d.getFullYear() + "-" + pad(d.getMonth() + 1); carregarCaixa(); };
 $("cx-ant").onclick = () => passoCaixa(-1); $("cx-prox").onclick = () => passoCaixa(1); $("aba-caixa").addEventListener("click", carregarCaixa);
@@ -2130,7 +2144,7 @@ $("pk-salvar").onclick = async () => {
 $("eq-dias").innerHTML = DIAS.map(d => '<span>' + NOMES_DIA[d] + '</span><input data-dia="' + d + '" placeholder="' + (d === "sabado" || d === "domingo" ? "" : "09:00-12:00, 13:00-18:00") + '">').join("");
 function desenharEquipe() {
   if (!$("eq-id").value && !$("eq-nome").value) $("eq-mostra").checked = tipo() !== "petshop";
-  $("eq-lista").innerHTML = D.profissionais.map(p => {
+  $("ep-lista").innerHTML = D.profissionais.map(p => {
     const porDia = {}; for (const h of p.horarios) (porDia[h.dia] = porDia[h.dia] || []).push(h.inicio + "-" + h.fim);
     const resumo = DIAS.filter(d => porDia[d]).map(d => NOMES_DIA[d].slice(0, 3) + " " + porDia[d].join(", ")).join(" · ") || "sem horários";
     return '<div class="cartao"><div class="linha" style="align-items:center"><div><h3 style="margin:0">' + esc(p.nome) + ' ' + (p.ativo ? "" : '<span class="etiqueta vermelha">Inativo</span>') + (p.tem_agenda ? "" : ' <span class="etiqueta ambar">Sem agenda</span>') + '</h3>' +
@@ -2140,7 +2154,7 @@ function desenharEquipe() {
 }
 function limparEquipe() { ["eq-id", "eq-nome", "eq-esp", "eq-valor", "eq-ins"].forEach(i => $(i).value = ""); $("eq-cobra").value = "true"; $("eq-feriados").value = ""; $("eq-cap").value = "1"; $("eq-crianca").checked = $("eq-adulto").checked = true; $("eq-mostra").checked = tipo() !== "petshop"; $("eq-dias").querySelectorAll("input").forEach(i => i.value = ""); $("eq-titulo").textContent = "Adicionar profissional"; }
 $("eq-limpar").onclick = limparEquipe;
-$("eq-lista").addEventListener("click", async ev => {
+$("ep-lista").addEventListener("click", async ev => {
   const b = ev.target.closest("button"); if (!b) return;
   if (b.dataset.editar) {
     const p = D.profissionais.find(x => String(x.id) === b.dataset.editar);
@@ -2150,12 +2164,13 @@ $("eq-lista").addEventListener("click", async ev => {
     $("eq-titulo").textContent = "Editar " + p.nome; $("eq-form").scrollIntoView({ behavior: "smooth" });
   }
   if (b.dataset.ativo) {
-    if (b.dataset.v === "false" && !confirm("Desativar este profissional? A secretária para de marcar com ele. Os horários já marcados continuam na agenda.")) return;
-    try { await api("profissional_ativo", { id: b.dataset.ativo, ativo: b.dataset.v === "true" }); await carregar(); } catch (e) { mostrar($("eq-msg"), e.message, "erro"); }
+    if (b.dataset.v === "false" && !confirm("Desativar este profissional? A secretária para de marcar com ele. O que ele já atendeu continua no Caixa e nas Comissões, e os horários já marcados continuam na Agenda.")) return;
+    try { await api("profissional_ativo", { id: b.dataset.ativo, ativo: b.dataset.v === "true" }); await carregar(); mostrar($("ep-msg"), "");
+      const p = b.dataset.v === "false" && D.profissionais.find(x => String(x.id) === b.dataset.ativo); if (p && p.tem_agenda) { const n = (await marcadosDeQuemSaiu(p)).length; if (n) mostrar($("ep-msg"), p.nome + " ainda tem " + (n === 1 ? "1 cliente marcado" : n + " clientes marcados") + ". Veja no topo da aba Agenda para passar para outra pessoa.", "erro"); } } catch (e) { mostrar($("ep-msg"), e.message, "erro"); }
   }
 });
 $("eq-salvar").onclick = async () => {
-  const st = $("eq-msg"), horarios = [];
+  const st = $("ep-msg"), horarios = [];
   for (const i of $("eq-dias").querySelectorAll("input")) {
     for (const f of i.value.split(",").map(x => x.trim()).filter(Boolean)) {
       const m = /^(\d{1,2}):?(\d{2})?\s*(?:-|a|às|as)\s*(\d{1,2}):?(\d{2})?$/i.exec(f.replace(/h/gi, ":").replace(/:\s/g, ":"));
