@@ -1,5 +1,6 @@
 // Topo da Agenda: clientes esperando a equipe. Dá para ler a conversa, responder pelo número da loja e devolver para a secretária.
 const AT = { l: [], vistos: null, id: null, t: 0, ocupado: false, msgs: "" };
+const semEla = () => { const n = D.negocio, h = n.robo_horarios, g = n.robo_agora || {}; return n.robo_ativo === false ? "A secretária está pausada: quem responde é a equipe." : h && h.ativo && g.dentro === false ? "Fora do horário da secretária: quem responde é a equipe." : ""; };
 const haQuanto = d => { const m = Math.max(0, Math.round((Date.now() - new Date(d)) / 6e4)); return m < 1 ? "agora" : m < 60 ? "há " + m + " min" : m < 1440 ? "há " + Math.floor(m / 60) + " h" : "há " + Math.floor(m / 1440) + (m < 2880 ? " dia" : " dias"); };
 async function carregarAtender() {
   if (!D || !D.negocio) return; const neg = String(D.negocio.id); if (AT.neg && AT.neg !== neg) { AT.neg = neg; AT.vistos = null; AT.l = []; desenharAtender(); } if (AT.ocupado) return; AT.ocupado = true; AT.t = Date.now();
@@ -14,12 +15,12 @@ async function carregarAtender() {
 function desenharAtender() {
   const esp = AT.l.filter(x => x.espera), l = [...esp, ...AT.l.filter(x => !x.espera)], aba = document.querySelector('nav.abas [data-aba="agenda"]');
   aba.innerHTML = "Agenda" + (esp.length ? ' <span class="at-num" aria-label="' + esp.length + (esp.length === 1 ? " cliente esperando" : " clientes esperando") + '">' + esp.length + '</span>' : "");
-  $("at-box").innerHTML = l.map(x => '<div class="at-item' + (x.espera ? "" : " at-calmo") + '"><div class="at-txt"><strong>' + esc(x.nome || telBonito(x.tel)) + (x.espera ? x.mudo ? " respondeu" : " está esperando a equipe" : " está com a equipe") + '</strong><div class="miudo">' + (x.nome ? esc(telBonito(x.tel)) + ", " : "") + haQuanto(x.espera ? x.desde : x.humano_em) + (x.espera && x.mudo && x.novas > 1 ? ", " + x.novas + " mensagens" : "") + '</div>' + (x.espera && x.ultima ? '<p>“' + esc(x.ultima.length > 180 ? x.ultima.slice(0, 180) + "…" : x.ultima) + '”</p>' : "") + '<div class="miudo">' + (D.negocio.robo_ativo === false ? "A secretária está pausada para todos." : x.mudo ? "A secretária está quieta nesta conversa." : "A secretária continua respondendo até alguém da equipe entrar.") + '</div></div><div class="acoes"><button type="button" class="' + (x.espera ? "" : "sec ") + 'peq" data-at="ver" data-id="' + x.id + '">' + (x.espera ? "Responder" : "Abrir conversa") + '</button><button type="button" class="sec peq" data-at="ok" data-id="' + x.id + '">Atendido</button></div></div>').join("");
+  $("at-box").innerHTML = l.map(x => '<div class="at-item' + (x.espera ? "" : " at-calmo") + '"><div class="at-txt"><strong>' + esc(x.nome || telBonito(x.tel)) + (x.espera ? x.mudo ? " respondeu" : " está esperando a equipe" : " está com a equipe") + '</strong><div class="miudo">' + (x.nome ? esc(telBonito(x.tel)) + ", " : "") + haQuanto(x.espera ? x.desde : x.humano_em) + (x.espera && x.mudo && x.novas > 1 ? ", " + x.novas + " mensagens" : "") + '</div>' + (x.espera && x.ultima ? '<p>“' + esc(x.ultima.length > 180 ? x.ultima.slice(0, 180) + "…" : x.ultima) + '”</p>' : "") + '<div class="miudo">' + (semEla() || (x.mudo ? "A secretária está quieta nesta conversa." : "A secretária continua respondendo até alguém da equipe entrar.")) + '</div></div><div class="acoes"><button type="button" class="' + (x.espera ? "" : "sec ") + 'peq" data-at="ver" data-id="' + x.id + '">' + (x.espera ? "Responder" : "Abrir conversa") + '</button><button type="button" class="sec peq" data-at="ok" data-id="' + x.id + '">Atendido</button></div></div>').join("");
 }
 let somAt; addEventListener("pointerdown", () => { try { somAt = somAt || new (window.AudioContext || window.webkitAudioContext)(); if (somAt.state === "suspended") somAt.resume(); } catch (e) {} });
 function bipAtender() { if (!somAt || somAt.state !== "running") return; try { [0, .25].forEach(t => { const o = somAt.createOscillator(), g = somAt.createGain(), a = somAt.currentTime + t; o.frequency.value = 880; g.gain.setValueAtTime(.0001, a); g.gain.exponentialRampToValueAtTime(.3, a + .02); g.gain.exponentialRampToValueAtTime(.0001, a + .2); o.connect(g); g.connect(somAt.destination); o.start(a); o.stop(a + .22); }); } catch (e) {} }
 async function atendido(id) {
-  await api("x_atender_resolver", { id }); AT.l = AT.l.filter(x => String(x.id) !== String(id)); desenharAtender(); mostrar($("msg-geral"), "Pronto. A secretária volta a responder esse cliente.", "ok");
+  await api("x_atender_resolver", { id }); AT.l = AT.l.filter(x => String(x.id) !== String(id)); desenharAtender(); mostrar($("msg-geral"), semEla() ? "Pronto. Se ele escrever de novo, volta a aparecer aqui." : "Pronto. A secretária volta a responder esse cliente.", "ok");
 }
 $("at-box").addEventListener("click", async ev => {
   const b = ev.target.closest("[data-at]"); if (!b) return; if (b.dataset.at === "ver") return abrirConversa(b.dataset.id); b.disabled = true;
@@ -39,7 +40,7 @@ async function lerConversa(primeira) {
 }
 $("ac-env").onclick = async () => {
   const id = AT.id, t = $("ac-x").value.trim(); if (!t) { $("ac-x").focus(); return mostrar($("ac-m"), "Escreva a mensagem.", "erro"); } $("ac-env").disabled = true; mostrar($("ac-m"), "Enviando…");
-  try { const r = await api("x_atender_enviar", { id, texto: t }); if (AT.id !== id) return; $("ac-x").value = ""; mostrar($("ac-m"), "Enviada. A secretária fica quieta até você tocar em Atendido.", "ok"); desenharMensagens(r); $("ac-l").scrollTop = 1e6; carregarAtender(); }
+  try { const r = await api("x_atender_enviar", { id, texto: t }); if (AT.id !== id) return; $("ac-x").value = ""; mostrar($("ac-m"), semEla() ? "Enviada. Quando terminar, toque em Atendido." : "Enviada. A secretária fica quieta até você tocar em Atendido.", "ok"); desenharMensagens(r); $("ac-l").scrollTop = 1e6; carregarAtender(); }
   catch (e) { if (AT.id === id) mostrar($("ac-m"), e.message, "erro"); } finally { $("ac-env").disabled = false; }
 };
 $("ac-x").addEventListener("keydown", e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $("ac-env").click(); } });
