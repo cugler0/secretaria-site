@@ -282,7 +282,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
 
   <!-- RESUMO DO MÊS -->
   <section id="s-resumo" class="esconde">
-    <details class="ajuda"><summary>Como funciona o Resumo</summary><ul><li>Conta os horários com data no mês escolhido, direto da Agenda do Google. Cancelado não entra.</li><li><strong>Com o estabelecimento fechado:</strong> são os horários que a secretária digital marcou quando não havia ninguém atendendo.</li><li><strong>Valor:</strong> usa o preço cadastrado hoje ou o valor combinado. É uma previsão, não o que entrou no caixa.</li><li><strong>Faltas:</strong> só aparecem se a equipe marcar Veio ou Faltou na Agenda.</li></ul></details>
+    <details class="ajuda"><summary>Como funciona o Resumo</summary><ul><li>Conta os horários com data no mês escolhido, direto da Agenda do Google. Cancelado não entra.</li><li><strong>Com o estabelecimento fechado:</strong> são os horários que a secretária digital marcou quando não havia ninguém atendendo.</li><li><strong>Valor:</strong> usa o preço de quando o horário foi marcado. Mudar um preço agora não mexe no que já estava marcado. É uma previsão, não o que entrou no caixa.</li><li><strong>Faltas:</strong> só aparecem se a equipe marcar Veio ou Faltou na Agenda.</li></ul></details>
     <div class="ag-barra">
       <div class="ag-nav"><button class="sec peq" id="rm-ant" aria-label="Mês anterior">‹</button><button class="sec peq" id="rm-prox" aria-label="Próximo mês">›</button></div>
       <h2 id="rm-titulo" aria-live="polite"></h2>
@@ -1395,23 +1395,35 @@ let RM = { mes: "", txt: "", n: 0 };
 const normRm = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const nomeSv = s => s.nome + (s.especie === "gato" ? " - gato" : "") + (s.porte ? " - porte " + (PORTES[s.porte] || s.porte) : "");
 // "Serviço A + Serviço B" vira a lista de serviços cadastrados; se algum não existe, devolve vazio
-const servicosDoTexto = txt => {
+const servicosDoTexto = (txt, lista = D.servicos) => {
   const t = normRm(txt).trim(); if (!t) return [];
-  const um = D.servicos.find(s => normRm(nomeSv(s)) === t); if (um) return [um];
-  const l = t.split("+").map(x => x.trim()).filter(Boolean).map(x => D.servicos.find(s => normRm(nomeSv(s)) === x));
+  const um = lista.find(s => normRm(nomeSv(s)) === t); if (um) return [um];
+  const l = t.split("+").map(x => x.trim()).filter(Boolean).map(x => lista.find(s => normRm(nomeSv(s)) === x));
   return l.every(Boolean) ? l.filter((s, i) => l.indexOf(s) === i) : [];
 };
+// Preço combinado: reajustar, renomear ou tirar um serviço não muda o que já estava marcado. precos_hist guarda como era ANTES de cada mudança.
+const precoAntes = (t, ref, quando) => (D.precos_hist || []).find(h => h.t === t && String(h.ref) === String(ref) && new Date(h.ate) > quando);
+function servicosEm(quando) {
+  const hs = (D.precos_hist || []).filter(h => h.t === "servico"), q = new Date(quando || NaN); if (!hs.length || isNaN(q)) return D.servicos;
+  const velho = {}; for (const h of hs) if (!(h.ref in velho) && new Date(h.ate) > q) velho[h.ref] = h;
+  if (!Object.keys(velho).length) return D.servicos;
+  const como = (h, s) => ({ ...(s || { id: h.ref, duracao: h.duracao, profissional_ids: null }), nome: h.nome, porte: h.porte, especie: h.especie, preco: h.preco == null ? null : Number(h.preco) }), antes = Object.values(velho).map(h => como(h, D.servicos.find(s => String(s.id) === String(h.ref)))), nomes = new Set(antes.map(s => normRm(nomeSv(s))));
+  return [...antes, ...D.servicos.filter(s => !(s.id in velho) && !nomes.has(normRm(nomeSv(s))))];
+}
+// nome que não existe mais no cadastro (marcado depois da mudança, com o nome antigo): vale a última versão dele
+const servicosAntigos = () => (D.precos_hist || []).filter(h => h.t === "servico").reverse().map(h => ({ id: h.ref, nome: h.nome, porte: h.porte, especie: h.especie, preco: h.preco == null ? null : Number(h.preco), duracao: h.duracao, profissional_ids: null }));
 const servicosDoEvento = e => {
-  const tit = e.titulo.replace("[CONFIRMADO]", "").trim();
-  for (const x of [(String(e.descricao || "").match(/^Serviço:\s*([^\n]+)/m) || [])[1], tit.split(" - ").slice(0, -1).join(" - ")]) { const l = servicosDoTexto(x); if (l.length) return l; }
-  const s = servicoDoEvento(e); return s ? [s] : [];
+  const tit = e.titulo.replace("[CONFIRMADO]", "").trim(), txt = [(String(e.descricao || "").match(/^Serviço:\s*([^\n]+)/m) || [])[1], tit.split(" - ").slice(0, -1).join(" - ")], em = servicosEm(e.criado);
+  for (const lista of em === D.servicos ? [em] : [em, D.servicos]) { for (const x of txt) { const l = servicosDoTexto(x, lista); if (l.length) return l; } const s = servicoDoEvento(e, lista); if (s) return [s]; }
+  const velhos = servicosAntigos(); if (velhos.length) for (const x of txt) { const l = servicosDoTexto(x, [...D.servicos, ...velhos]); if (l.length) return l; }
+  return [];
 };
 // quem faz todos os serviços da lista (vazio = qualquer um; null = ninguém faz todos)
 const quemFazTodos = l => l.map(s => (s.profissional_ids || []).map(String)).filter(x => x.length).reduce((a, x) => a === null ? null : a.length ? (y => y.length ? y : null)(a.filter(i => x.includes(i))) : x, []);
 const minutosDe = l => l.reduce((t, s) => t + (Number(s.duracao) || Number(D.negocio.duracao) || 30), 0);
-function servicoDoEvento(e) {
+function servicoDoEvento(e, lista = D.servicos) {
   const t = normRm(e.titulo.replace("[CONFIRMADO]", "").trim()), d = normRm((String(e.descricao || "").match(/^Serviço:\s*([^\n]+)/m) || [])[1]);
-  return [...D.servicos].sort((a, b) => nomeSv(b).length - nomeSv(a).length).find(x => { const n = normRm(nomeSv(x)); return d === n || t === n || t.startsWith(n + " "); });
+  return [...lista].sort((a, b) => nomeSv(b).length - nomeSv(a).length).find(x => { const n = normRm(nomeSv(x)); return d === n || t === n || t.startsWith(n + " "); });
 }
 const instrucoesDe = e => { const l = servicosDoEvento(e), p = tipo() === "clinica" && !l.length && D.profissionais.find(x => String(x.id) === String(e.profissional_id)); return [...new Set((l.length ? l : [p || {}]).map(x => (x.instrucoes || "").trim()).filter(Boolean))].join("\n"); };
 const zapLink = (tel, texto) => { let d = String(tel).replace(/\D/g, ""); if (d.length <= 11) d = "55" + d; return "https://wa.me/" + d + "?text=" + encodeURIComponent(texto); };
@@ -1420,8 +1432,9 @@ function valorServicos(e, pacotes) {
   if (pacotes.includes(e.id)) { const l = servicosDoEvento(e), k = l.find(s => (D.pacotes || []).some(p => String(p.servico_id) === String(s.id)) || (D.clube_sv || []).includes(s.id)) || l[0]; return l.length < 2 ? 0 : l.filter(s => s !== k).reduce((t, s) => t + (Number(s.preco) || 0), 0); }
   const desc = String(e.descricao || ""), num = x => Number(x.replace(/\./g, "").replace(",", ".")), m = desc.match(/^Valor:\s*R\$\s*([\d.,]+)/m); if (m) return num(m[1]);
   const l = servicosDoEvento(e);
-  if (l.length) return l.some(s => s.preco == null) ? null : l.reduce((t, s) => t + Number(s.preco), 0) + (/^Pelo longo:?\s*sim/im.test(desc) && D.negocio.pelo_longo_ativo ? Number(D.negocio.pelo_longo_valor) || 0 : 0);
+  if (l.length) return l.some(s => s.preco == null) ? null : l.reduce((t, s) => t + Number(s.preco), 0) + (/^Pelo longo:?\s*sim/im.test(desc) ? (h => h ? Number(h.preco) || 0 : D.negocio.pelo_longo_ativo ? Number(D.negocio.pelo_longo_valor) || 0 : 0)(precoAntes("pelo", 0, new Date(e.criado || NaN))) : 0);
   if (tipo() !== "clinica" || /^Convênio:\s*\S/m.test(desc)) return null;
+  const h = precoAntes("prof", e.profissional_id, new Date(e.criado || NaN)); if (h) return h.cobra ? (h.preco == null ? null : Number(h.preco)) : 0;
   const p = D.profissionais.find(x => String(x.id) === String(e.profissional_id)); return !p ? null : p.gera_cobranca ? (p.valor_consulta == null ? null : Number(p.valor_consulta)) : 0;
 }
 async function carregarResumo() {
@@ -1441,7 +1454,7 @@ async function carregarResumo() {
   $("rm-corpo").innerHTML = '<div class="cartao"><p class="rm-frase">' + esc(frase) + '</p></div>' +
     '<div class="cartao"><h2>Quem marcou</h2><table><thead><tr><th>Origem</th><th class="n">Horários</th><th class="n">Valor</th></tr></thead><tbody>' +
     [["Secretária digital", ia], ["Sua equipe, pelo painel", g("equipe")], ...(g("link").length ? [["O próprio cliente, pelo link", g("link")]] : []), ["Direto na Agenda do Google", g("google")], ["Total", evs]].map(([t, x], i) => '<tr><td>' + (x === evs ? "<strong>Total</strong>" : t) + '</td><td class="n">' + x.length + '</td><td class="n">' + reais(soma(x)) + '</td></tr>').join("") + '</tbody></table>' +
-    '<p class="miudo">Horários com data neste mês. Cancelados não entram. Os valores usam o preço cadastrado hoje' + (semValor ? "; " + pl(semValor, "horário ficou", "horários ficaram") + " sem valor (convênio ou preço a combinar)" : "") + '.</p></div>' +
+    '<p class="miudo">Horários com data neste mês. Cancelados não entram. Os valores usam o preço de quando cada horário foi marcado' + (semValor ? "; " + pl(semValor, "horário ficou", "horários ficaram") + " sem valor (convênio ou preço a combinar)" : "") + '.</p></div>' +
     (nFr ? '<div class="cartao"><h2>Leva e traz</h2><p>' + pl(nFr, "atendimento", "atendimentos") + ' com leva e traz. As taxas somam <strong>' + reais(vFr) + '</strong> e já estão nos valores acima.</p></div>' : "") +
     '<div class="cartao"><h2>Quem veio e quem faltou</h2>' + (veio.length + faltas.length ? '<p>Vieram: <strong>' + veio.length + '</strong>. Faltaram: <strong>' + faltas.length + '</strong> (' + Math.round(faltas.length / (veio.length + faltas.length) * 100) + '% de faltas).' + (soma(faltas) ? " O valor das faltas é " + reais(soma(faltas)) + "." : "") + '</p>' : '<p class="sub">Na aba Agenda, abra um horário que já passou e marque Veio ou Faltou.</p>') +
     (semMarca ? '<p class="miudo">' + pl(semMarca, "horário que já passou está", "horários que já passaram estão") + ' sem marcação.</p>' : "") +
