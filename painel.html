@@ -25,6 +25,12 @@ main{max-width:960px;margin:0 auto;padding:16px 16px 60px}
 .ev .info strong{display:block}
 .ev .info .miudo{white-space:pre-line}
 .vazio{color:var(--suave);padding:18px 0}
+#at-box{display:grid;gap:10px;margin:0 0 14px}#at-box:empty{display:none}
+.at-item{display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap;background:#fff6e0;border:2px solid #e0a100;border-radius:12px;padding:12px 14px}.at-item.at-calmo{background:#fff;border:1px solid var(--linha)}
+.at-txt{flex:1 1 260px;min-width:0;overflow-wrap:anywhere}.at-txt p{margin:6px 0}.at-item .acoes{margin:0}
+.at-num{display:inline-block;min-width:20px;padding:1px 6px;border-radius:10px;background:#b42318;color:#fff;font-size:.8rem;text-align:center}
+#ac-l{max-height:46vh;overflow:auto;border:1px solid var(--linha);border-radius:10px;padding:10px;display:grid;gap:8px;align-content:start;background:#f7f6f2}
+.at-m{max-width:86%;padding:8px 10px;border-radius:10px;background:#fff;border:1px solid var(--linha);overflow-wrap:anywhere;justify-self:start}.at-robo,.at-equipe{justify-self:end}.at-robo{background:#eef2ff}.at-equipe{background:#e6f6ec}
 .grade-dias{display:grid;grid-template-columns:90px 1fr;gap:6px 10px;align-items:center;margin-top:8px}
 .grade-dias span{font-size:.88rem;color:var(--suave)}
 .grade-dias input{margin:0}
@@ -197,7 +203,8 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
 
   <!-- AGENDA -->
   <section id="s-agenda">
-    <details class="ajuda"><summary>Como funciona a Agenda</summary><ul><li>Mostra tudo que está na Agenda do Google, marcado pela secretária digital ou pela sua equipe.</li><li><strong>Novo agendamento:</strong> para quem ligou ou veio no balcão. O sistema confere se o horário está livre. Se for mais de um serviço, use Adicionar outro serviço: o tempo e o valor somam sozinhos.</li><li><strong>Clique em um horário:</strong> para editar, remarcar ou desmarcar. Em Pedir confirmação, o WhatsApp abre com a mensagem pronta e você só envia.</li><li><strong>Veio ou Faltou:</strong> aparece depois do horário e alimenta a aba Resumo.</li><li><strong>Lista de espera:</strong> quem queria um horário sem vaga. Quando abre, o nome aparece no topo desta tela.</li><li><strong>Bloquear horário:</strong> use para folga, almoço ou compromisso. A secretária não marca nada nele.</li></ul></details>
+    <details class="ajuda"><summary>Como funciona a Agenda</summary><ul><li>Mostra tudo que está na Agenda do Google, marcado pela secretária digital ou pela sua equipe.</li><li><strong>Cliente esperando a equipe:</strong> quando a secretária não consegue resolver algo, o aviso aparece aqui no topo. Toque em <strong>Responder</strong> para ler a conversa e escrever pelo número da loja. Depois que alguém responde, a secretária fica quieta naquela conversa até você tocar em <strong>Atendido</strong>, ou até passar 12 horas.</li><li><strong>Novo agendamento:</strong> para quem ligou ou veio no balcão. O sistema confere se o horário está livre. Se for mais de um serviço, use Adicionar outro serviço: o tempo e o valor somam sozinhos.</li><li><strong>Clique em um horário:</strong> para editar, remarcar ou desmarcar. Em Pedir confirmação, o WhatsApp abre com a mensagem pronta e você só envia.</li><li><strong>Veio ou Faltou:</strong> aparece depois do horário e alimenta a aba Resumo.</li><li><strong>Lista de espera:</strong> quem queria um horário sem vaga. Quando abre, o nome aparece no topo desta tela.</li><li><strong>Bloquear horário:</strong> use para folga, almoço ou compromisso. A secretária não marca nada nele.</li></ul></details>
+    <div id="at-box" aria-live="polite"></div>
     <div class="ag-barra">
       <div class="ag-nav"><button class="sec peq" id="ag-ant" aria-label="Anterior">‹</button><button class="sec peq" id="ag-hoje">Hoje</button><button class="sec peq" id="ag-prox" aria-label="Próximo">›</button></div>
       <h2 id="ag-titulo" aria-live="polite"></h2>
@@ -561,7 +568,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
 
   <!-- SECRETÁRIA -->
   <section id="s-secretaria" class="esconde">
-    <details class="ajuda"><summary>Como funciona a Secretária</summary><ul><li>Ela responde no WhatsApp, marca, remarca, cancela e manda lembretes.</li><li><strong>Quando a sua equipe responde um cliente:</strong> ela para só naquela conversa. Volta quando alguém clica em Resolver no Chatwoot.</li><li><strong>Só nos horários que eu escolher:</strong> fora deles a sua equipe responde. Uma conversa já começada ela termina, por até 30 minutos.</li><li><strong>Conversas do mês:</strong> uma conversa é um cliente no mesmo dia, com quantas mensagens for. Só responder "sim" ao lembrete não conta, nem conversa atendida só pela equipe.</li><li><strong>Regras extras:</strong> escreva o que ela precisa saber e não tem campo próprio. Ex.: tem estacionamento.</li></ul></details>
+    <details class="ajuda"><summary>Como funciona a Secretária</summary><ul><li>Ela responde no WhatsApp, marca, remarca, cancela e manda lembretes.</li><li><strong>Quando a sua equipe responde um cliente:</strong> ela para só naquela conversa. Volta quando alguém toca em Atendido no topo da Agenda, ou sozinha, 12 horas depois da última mensagem da equipe.</li><li><strong>Só nos horários que eu escolher:</strong> fora deles a sua equipe responde. Uma conversa já começada ela termina, por até 30 minutos.</li><li><strong>Conversas do mês:</strong> uma conversa é um cliente no mesmo dia, com quantas mensagens for. Só responder "sim" ao lembrete não conta, nem conversa atendida só pela equipe.</li><li><strong>Regras extras:</strong> escreva o que ela precisa saber e não tem campo próprio. Ex.: tem estacionamento.</li></ul></details>
     <div class="cartao">
       <div class="robo-grande">
         <span class="chave"><input type="checkbox" id="robo" aria-label="Secretária respondendo"><span></span></span>
@@ -781,6 +788,15 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
 <dialog id="dlg-caixa" aria-labelledby="cx-dt"><form id="cx-form"><h2 id="cx-dt">Gasto</h2><p class="sub" id="cx-ds"></p><label>O que foi<input id="cx-desc" maxlength="120" required></label><label>Tipo<select id="cx-cat"></select></label><label>Valor (R$)<input id="cx-valor" inputmode="decimal" required></label><label>Dia<input type="date" id="cx-dia" required></label><label id="cx-l-forma"><span id="cx-t-forma"></span><select id="cx-forma"></select></label><p class="msg" id="cx-fmsg" role="status"></p><div class="acoes"><button type="submit" id="cx-salvar">Salvar</button><button type="button" class="sec" id="cx-fechar">Fechar</button></div></form></dialog>
 <dialog id="dlg-cmval" aria-labelledby="cv-titulo"><form id="cv-form"><h2 id="cv-titulo">Valor cobrado</h2><p class="sub" id="cv-quem"></p><label>Valor (R$)<input id="cv-valor" inputmode="decimal"></label><p class="miudo">Deixe vazio para voltar ao preço da tabela.</p><p class="msg" id="cv-msg" role="status"></p><div class="acoes"><button type="submit" id="cv-salvar">Salvar</button><button type="button" class="sec" id="cv-fechar">Fechar</button></div></form></dialog>
 <dialog id="dlg-cmnovo" aria-labelledby="cn-titulo"><form id="cn-form"><h2 id="cn-titulo">Atendimento sem horário marcado</h2><label>Quem atendeu<select id="cn-prof"></select></label><label>Dia<input type="date" id="cn-dia"></label><label>Serviço<select id="cn-sv"></select></label><label id="cn-l-desc" class="esconde">O que foi feito<input id="cn-desc" maxlength="80"></label><label>Valor cobrado (R$)<input id="cn-valor" inputmode="decimal"></label><p class="msg" id="cn-msg" role="status"></p><div class="acoes"><button type="submit" id="cn-salvar">Adicionar</button><button type="button" class="sec" id="cn-fechar">Fechar</button></div></form></dialog>
+<dialog id="dlg-at" aria-labelledby="ac-t" style="max-width:560px">
+  <h2 id="ac-t" style="margin:0"></h2><p class="miudo" id="ac-s" style="margin:4px 0 10px"></p>
+  <div id="ac-l" tabindex="0" aria-label="Mensagens"></div>
+  <div id="ac-resp"><label style="margin-top:12px">Sua resposta<textarea id="ac-x" maxlength="1500" style="min-height:80px"></textarea></label></div>
+  <p class="miudo esconde" id="ac-fora" style="margin:12px 0 0">Passou de 24 horas da última mensagem do cliente. O WhatsApp só deixa responder por aqui depois que ele escrever de novo. Se precisar, ligue para ele.</p>
+  <p class="msg" id="ac-m" role="status"></p>
+  <div class="acoes"><button id="ac-env">Enviar</button><button class="sec" id="ac-ok">Atendido</button><button class="sec" id="ac-fechar">Fechar</button></div>
+</dialog>
+
 <script src="api.js"></script>
 <script>
 if (!pegarToken()) location.replace("entrar.html");
@@ -803,7 +819,7 @@ function abrirAba(nome) {
   if ((["pacotes", "clube"].includes(nome) && !temPacotes()) || (nome === "frete" && !ePet()) || (nome === "vendas" && !vendeProduto()) || (["inter", "receitas"].includes(nome) && !eVet())) return abrirAba("agenda");
   if (nome === "frete") carregarFrete();
   if (nome === "vendas") carregarVendas(); if (nome === "clube") carregarClube(); if (nome === "estoque") carregarEstoque(); if (nome === "inter") carregarInter(); if (nome === "receitas") carregarReceitas();
-  if (nome === "agenda") carregarAgenda();
+  if (nome === "agenda") { carregarAgenda(); if (typeof carregarAtender === "function") carregarAtender(); }
   if (nome === "retorno") carregarRetorno();
   if (nome === "clientes") carregarClientes();
   if (nome === "negocio") carregarLink();
@@ -2368,10 +2384,11 @@ $("dm9-pet").addEventListener("click", () => trocarDemo9803("petshop"));
 // ---------- Início ----------
 $("bl-data").value = hojeISO();
 </script>
-<script src="extra.js?v=7"></script>
+<script src="extra.js?v=8"></script>
 <script src="camera.js?v=3"></script>
 <script src="importar.js?v=6"></script>
 <script src="clube.js?v=2"></script>
+<script src="atender.js?v=1"></script>
 <script>
 carregar().then(() => { if (D) abrirAba((() => { try { return sessionStorage.getItem("sec_aba"); } catch (e) { return null; } })() || "agenda"); });
 </script>
