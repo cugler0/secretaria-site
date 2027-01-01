@@ -168,7 +168,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
 #dlg-evento dd{margin:0;white-space:pre-line}
 @media (max-width:560px){.mes .cel{min-height:64px}.mes .chip{font-size:0;height:6px;padding:0;border-left-width:0;background:var(--cor)}.mes .chip.bloq{background:#c9c4b8}.mes .mais{font-size:.68rem}.ag-barra h2{order:-1;flex-basis:100%}}
 </style>
-<link rel="stylesheet" href="visual.css?v=2">
+<link rel="stylesheet" href="visual.css?v=3">
 </head>
 <body>
 <header>
@@ -1118,10 +1118,18 @@ function linkFaltou(e) {
   let d = String(e.telefone).replace(/\D/g, ""); if (d.length <= 11) d = "55" + d;
   return "https://wa.me/" + d + "?text=" + encodeURIComponent(texto);
 }
-const botoesPresenca = e => { if (!passou(e)) return ""; const b = (v, t) => '<button class="sec peq" data-pres="' + v + '" data-id="' + esc(e.id) + '" data-dia="' + esc(String(e.inicio).slice(0, 10)) + '">' + t + '</button> ';
-  return e.presenca ? (e.presenca === "faltou" && e.telefone ? '<button class="sec peq" data-pedir="' + esc(linkFaltou(e)) + '">Chamar para remarcar</button> ' : "") + b("", "Desfazer") : b("veio", "Veio") + b("faltou", "Faltou"); };
+// Chegou e começou: só barbearia e salão, só no dia. Fica à parte do Veio/Faltou e não mexe em Caixa nem comissão.
+const podeChegar = () => !!D && ["barbearia", "salao"].includes(tipo());
+const chegadaDe = e => podeChegar() && e.chegada && !e.presenca && !e.bloqueio && e.chegada.d === String(e.inicio).slice(0, 10) ? e.chegada : null;
+const haMin = ms => { const m = Math.max(0, Math.floor((Date.now() - ms) / 6e4)); return m < 1 ? "agora" : m < 60 ? "há " + m + " min" : "há " + Math.floor(m / 60) + "h" + (m % 60 ? pad(m % 60) : ""); };
+const chegadaTxt = c => c.i ? "Em atendimento " + haMin(c.i) : "Esperando " + haMin(c.c);
+const botaoCheg = (e, s, t, cls) => '<button type="button" class="' + (cls || "sec peq") + '" data-cheg="' + s + '" data-id="' + esc(e.id) + '" data-dia="' + esc(String(e.inicio).slice(0, 10)) + '">' + t + '</button> ';
+const botoesChegada = e => { if (!podeChegar() || e.bloqueio || e.dia_todo || e.presenca || String(e.inicio).slice(0, 10) !== hojeISO()) return ""; const c = chegadaDe(e);
+  return !c ? botaoCheg(e, "chegou", "Chegou") + botaoCheg(e, "comecou", "Começou") : c.i ? botaoCheg(e, "chegou", "Ainda não começou") : botaoCheg(e, "comecou", "Começou") + botaoCheg(e, "", "Ainda não chegou"); };
+const botoesPresenca = e => { const c = chegadaDe(e); if (!passou(e) && !e.presenca && !(c && c.i)) return ""; const b = (v, t) => '<button class="sec peq" data-pres="' + v + '" data-id="' + esc(e.id) + '" data-dia="' + esc(String(e.inicio).slice(0, 10)) + '">' + t + '</button> ';
+  return e.presenca ? (e.presenca === "faltou" && e.telefone ? '<button class="sec peq" data-pedir="' + esc(linkFaltou(e)) + '">Chamar para remarcar</button> ' : "") + b("", "Desfazer") : b("veio", c && c.i ? "Terminou" : "Veio") + (c ? "" : b("faltou", "Faltou")); };
 const etiquetaPago = e => /^Pagamento: PAGO pelo Pix/m.test(String(e.descricao || "")) ? '<span class="etiqueta verde">Pago</span> ' : "";
-const etiquetaPres = e => e.presenca === "veio" ? '<span class="etiqueta verde">Veio</span> ' : e.presenca === "faltou" ? '<span class="etiqueta vermelha">Faltou</span> ' + (e.presenca_por ? '<span class="miudo">Falta marcada por ' + esc(e.presenca_por) + '</span> ' : "") : "";
+const etiquetaPres = e => chegadaDe(e) ? '<span class="etiqueta">' + chegadaTxt(chegadaDe(e)) + '</span> ' : e.presenca === "veio" ? '<span class="etiqueta verde">Veio</span> ' : e.presenca === "faltou" ? '<span class="etiqueta vermelha">Faltou</span> ' + (e.presenca_por ? '<span class="miudo">Falta marcada por ' + esc(e.presenca_por) + '</span> ' : "") : "";
 const botaoInstrucoes = e => { const i = e.telefone && !passou(e) && !e.dia_todo ? instrucoesDe(e) : ""; return i ? '<button class="sec peq" data-pedir="' + esc(zapLink(e.telefone, "Olá! Aqui é " + daCasa() + ". Antes do seu horário de " + brData(String(e.inicio).slice(0, 10)).slice(0, 5) + ":\n\n" + i)) + '">Enviar instruções</button> ' : ""; };
 const botoesConfirmar = e => e.dia_todo || passou(e) ? "" : botaoInstrucoes(e) + (e.confirmado
   ? '<button class="sec peq" data-conf="nao" data-id="' + esc(e.id) + '" data-agenda="' + esc(e.id_agenda) + '">Tirar confirmação</button> '
@@ -1263,7 +1271,7 @@ function desenharGrade(cols) {
 function botoesEvento(e) {
   return e.bloqueio
     ? '<button class="sec peq" data-liberar=\'' + esc(JSON.stringify({ p: e.profissional_id, i: e.inicio, f: e.fim, t: e.dia_todo })) + '\'>Liberar</button>'
-    : botoesPresenca(e) + (typeof botaoNota === "function" ? botaoNota(e) : "") + botoesConfirmar(e) + ((ePet() && e.telefone) ? '<button class="sec peq" data-pronto="' + esc(linkPronto(e)) + '">Avisar que está pronto</button> ' : "") + (!DONO && passou(e) ? "" : '<button class="perigo peq" data-desmarcar="' + esc(e.id) + '" data-agenda="' + esc(e.id_agenda) + '" data-info="' + esc(e.titulo + " - " + new Date(e.inicio).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })) + '">Desmarcar</button>');
+    : botoesChegada(e) + botoesPresenca(e) + (typeof botaoNota === "function" ? botaoNota(e) : "") + botoesConfirmar(e) + ((ePet() && e.telefone) ? '<button class="sec peq" data-pronto="' + esc(linkPronto(e)) + '">Avisar que está pronto</button> ' : "") + (!DONO && passou(e) ? "" : '<button class="perigo peq" data-desmarcar="' + esc(e.id) + '" data-agenda="' + esc(e.id_agenda) + '" data-info="' + esc(e.titulo + " - " + new Date(e.inicio).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })) + '">Desmarcar</button>');
 }
 function desenharLista(evs) {
   if (!evs.length) return '<p class="vazio">Nenhum horário marcado nesse período.</p>';
@@ -1967,13 +1975,24 @@ $("ag-ant").onclick = () => passoAgenda(-1); $("ag-prox").onclick = () => passoA
 $("ag-lista").addEventListener("keydown", ev => { if ((ev.key === "Enter" || ev.key === " ") && ev.target.matches("[data-ev],[data-dia]")) { ev.preventDefault(); ev.target.click(); } });
 $("ag-lista").addEventListener("click", ev => {
   const x = ev.target.closest("[data-ev]"); if (x) { ev.stopPropagation(); abrirEvento(AG.evs[Number(x.dataset.ev)]); return; }
-  const d = ev.target.closest("[data-dia]"); if (d) { AG.ref = d.dataset.dia; AG.modo = "dia"; carregarAgenda(); }
+  const d = ev.target.closest("[data-dia]:not([data-pres],[data-cheg])"); if (d) { AG.ref = d.dataset.dia; AG.modo = "dia"; carregarAgenda(); }
 }, true);
+// Atualiza a tela na hora, sem ler a agenda inteira de novo
+function anotarChegada(id, c) { AG.mexeu = (AG.mexeu || 0) + 1; let tem = false; AG.evs.forEach(e => { if (e.id === id) { e.chegada = c; tem = true; } }); if (tem) desenharAgenda(); }
 const acaoEvento = async ev => {
   const b = ev.target.closest("button"); if (!b) return;
   if (b.dataset.pronto || b.dataset.desmarcar || b.dataset.liberar) { if ($("dlg-evento").open) $("dlg-evento").close(); }
   if (b.dataset.pronto) { window.open(b.dataset.pronto, "_blank", "noopener"); return; }
   if (b.dataset.pedir) { window.open(b.dataset.pedir, "_blank", "noopener"); return; }
+  if (b.dataset.cheg !== undefined) {
+    b.disabled = true;
+    try {
+      const r = await api("x_chegada", { id_evento: b.dataset.id, status: b.dataset.cheg, dia: b.dataset.dia }); anotarChegada(b.dataset.id, r.chegada);
+      if ($("dlg-evento").open) $("dlg-evento").close();
+      mostrar($("msg-geral"), r.chegada ? r.chegada.i ? "Atendimento começou." : "Cliente esperando." : "Marcação desfeita.", "ok");
+    } catch (e) { mostrar($("dlg-evento").open ? $("ev-msg") : $("msg-geral"), e.message, "erro"); b.disabled = false; }
+    return;
+  }
   if (b.dataset.pres !== undefined) {
     b.disabled = true;
     try {
@@ -2449,7 +2468,7 @@ $("bl-data").value = hojeISO();
 <script src="atender.js?v=2"></script>
 <script src="nota.js?v=5"></script>
 <script src="cupom.js?v=2"></script>
-<script src="visual.js?v=3"></script>
+<script src="visual.js?v=4"></script>
 <script>
 carregar().then(() => { if (D) abrirAba((() => { try { return sessionStorage.getItem("sec_aba"); } catch (e) { return null; } })() || (document.documentElement.dataset.visual ? "inicio" : "agenda")); });
 </script>
