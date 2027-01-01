@@ -1,5 +1,5 @@
 // Visual novo do painel (todos os ramos). Camada por cima: usa as funções e a API que já existem e não muda nenhuma regra.
-// Para voltar ao visual antigo: botão no fim do menu. A escolha fica guardada no aparelho.
+// O visual antigo continua no código para emergência: localStorage sec_visual = "antigo". Quem está nele vê o botão "Usar visual novo".
 const VN = { cab: "", sv: [], pq: 0, ini: null, cx: null, rec: [] };
 VN.quer = () => { try { return localStorage.getItem("sec_visual") !== "antigo"; } catch (e) { return true; } };
 VN.serve = () => !!D && ["barbearia", "salao", "clinica", "petshop", "veterinaria"].includes(tipo());
@@ -21,8 +21,8 @@ function vnMontar() {
   const nav = document.querySelector("nav.abas"), ini = vnEl("button", { role: "tab", "data-aba": "inicio", id: "aba-inicio", class: "esconde" }, "Início"); ini.onclick = () => abrirAba("inicio"); nav.prepend(ini);
   for (const [g, l] of VN_GRUPOS) { if (g) nav.append(vnEl("div", { class: "vn-g", "data-g": l.join() }, g)); for (const a of l) { const b = nav.querySelector('[data-aba="' + a + '"]'); if (b) nav.append(b); } }
   nav.addEventListener("click", ev => { if (ev.target.closest("button")) vnMenu(false); });
-  document.querySelector("header").append(vnEl("div", { id: "vn-pe" }, '<button type="button" id="vn-sair">Sair</button><button type="button" id="vn-antigo">Usar visual antigo</button>'));
-  $("vn-sair").onclick = () => $("sair").click(); $("vn-antigo").onclick = () => { if (confirm("Voltar para o visual antigo neste aparelho? Dá para trocar de novo quando quiser.")) VN.trocar("antigo"); };
+  document.querySelector("header").append(vnEl("div", { id: "vn-pe" }, '<button type="button" id="vn-sair">Sair</button>'));
+  $("vn-sair").onclick = () => $("sair").click();
   const main = document.querySelector("main");
   main.prepend(vnEl("div", { id: "vn-cab" }, '<h1 id="vn-h"></h1><button type="button" class="sec vn-so-pc" id="vn-venda">Nova venda</button><button type="button" class="vn-so-pc" id="vn-novo">Novo agendamento</button>'));
   $("vn-venda").onclick = () => abrirAba("vendas"); $("vn-novo").onclick = () => $("ag-novo").click();
