@@ -17,7 +17,7 @@ async function nfApi(acao, dados) {
 async function carregarNota(quieto) {
   if (!D || !DONO) return; const neg = String(D.negocio.id), vez = ++NF.n;
   if (NF.neg !== neg) { NF.neg = neg; NF.r = null; NF.todas = false; NF.mes = hojeISO().slice(0, 7); } if (!NF.r) $("nf-corpo").innerHTML = '<p class="vazio">Carregando…</p>'; if (!quieto) mostrar($("nf-msg"), "");
-  try { const r = await nfApi("nf_estado", { mes: NF.mes }); if (vez !== NF.n) return; NF.r = r; desenharNota(); if (typeof carregarCupons === "function") carregarCupons(quieto); if (!(r.notas || []).some(nfAberta)) for (const i of ["msg-geral", "nf-msg"]) if (/esperando o governo/.test($(i).textContent)) mostrar($(i), ""); }
+  try { const r = await nfApi("nf_estado", { mes: NF.mes }); if (vez !== NF.n) return; NF.r = r; desenharNota(); if (typeof carregarCupons === "function") carregarCupons(quieto); nfLamenu(); if (!(r.notas || []).some(nfAberta)) for (const i of ["msg-geral", "nf-msg"]) if (/esperando o governo/.test($(i).textContent)) mostrar($(i), ""); }
   catch (e) { if (vez !== NF.n || quieto) return; mostrar($("nf-msg"), e.message, "erro"); if (!NF.r) $("nf-corpo").innerHTML = ""; }
 }
 function desenharNota() {
@@ -44,11 +44,20 @@ function nfValeLinha(parte, teste, passou, pronto, passo) {
   const b = nfAdmin() && pronto ? teste ? passou ? '<button type="button" class="peq" data-nf="valer" data-parte="' + parte + '">Passar a valer</button>' : "" : '<button type="button" class="perigo peq" data-nf="testar" data-parte="' + parte + '">Voltar para teste</button>' : "";
   return passo(!teste, "Nota valendo", !teste ? "As notas têm valor fiscal." : passou ? "A nota de teste foi aprovada. " + (nfAdmin() ? "Falta o contador conferir." : "A Automatikai liga depois que o contador conferir.") : "Em teste. Emita uma nota de teste primeiro.", b);
 }
-function formNfValer(parte) {
+function formNfValer(parte, bar) {
   const venda = parte === "venda";
-  janela("Passar a valer", (venda ? "Nota de venda de produto" : "Nota de serviço") + " de " + D.negocio.nome, '<p style="margin:0 0 8px">Daqui em diante cada nota vai para o governo <strong>com valor fiscal</strong> e conta no imposto da empresa. Nota errada só sai cancelando' + (venda ? ", em até 30 minutos" : "") + '.</p><label class="inline"><input type="checkbox" id="xv-c"> O contador conferiu a nota de teste</label><label class="inline"><input type="checkbox" id="xv-d"> O dono pediu para começar</label>' + (venda ? '<p class="miudo" style="margin:8px 0 0">A SEFAZ de MS libera a empresa depois das notas de teste. Se a primeira for recusada por falta de credenciamento, espere ou fale com o contador.</p>' : ""), "Passar a valer", async () => {
-    if (!$("xv-c").checked || !$("xv-d").checked) throw new Error("Marque as duas confirmações."); await nfApi("nf_valer", { parte, ligar: true }); await carregarNota(); mostrar($("nf-msg"), "Valendo. Emita a primeira e confira com o contador.", "ok");
+  janela("Passar a valer", (venda ? "Nota de venda de produto" : "Nota de serviço") + " de " + (bar ? bar.nome : D.negocio.nome), '<p style="margin:0 0 8px">Daqui em diante cada nota vai para o governo <strong>com valor fiscal</strong> e conta no imposto da empresa. Nota errada só sai cancelando' + (venda ? ", em até 30 minutos" : "") + '.</p><label class="inline"><input type="checkbox" id="xv-c"> O contador conferiu a nota de teste</label><label class="inline"><input type="checkbox" id="xv-d"> O dono pediu para começar</label>' + (venda ? '<p class="miudo" style="margin:8px 0 0">A SEFAZ de MS libera a empresa depois das notas de teste. Se a primeira for recusada por falta de credenciamento, espere ou fale com o contador.</p>' : ""), "Passar a valer", async () => {
+    if (!$("xv-c").checked || !$("xv-d").checked) throw new Error("Marque as duas confirmações."); if (bar) await nfLamenuValer(bar.id, true); else await nfApi("nf_valer", { parte, ligar: true }); await carregarNota(); mostrar($("nf-msg"), "Valendo. Emita a primeira e confira com o contador.", "ok");
   }, true);
+}
+// Bares do LaMenu: quem liga a nota deles é a Automatikai, por aqui
+NF.bares = [];
+// O nfApi troca o negócio pelo que está aberto na tela; aqui o alvo é o bar
+async function nfLamenuValer(id, ligar) { const { status, d } = await postar("sec-nota", { token: pegarToken(), acao: "nf_lamenu_valer", dados: { clinica_id: id, ligar } }); if (status >= 400 || d.ok !== true) throw new Error(d.msg || "Não deu certo agora. Tente de novo."); }
+async function nfLamenu() {
+  const cx = $("nb-corpo"); if (!nfAdmin()) { cx.innerHTML = ""; return; }
+  try { NF.bares = (await nfApi("nf_lamenu")).bares; } catch (e) { cx.innerHTML = ""; return; }
+  cx.innerHTML = !NF.bares.length ? "" : '<div class="cartao"><h2>Bares do LaMenu</h2><p class="miudo" style="margin:0 0 6px">Só você vê. A configuração é feita no painel de cada bar.</p>' + NF.bares.map(b => '<div class="cm-item"><div><strong>' + esc(b.nome) + '</strong><div class="miudo">CNPJ ' + esc(nfDoc(b.cnpj)) + ". " + (b.valendo ? "As notas têm valor fiscal." : !b.certificado ? "Falta o certificado." : !b.loja ? "Faltam os dados da loja." : b.aprovado ? "Nota de teste aprovada. Falta o contador conferir." : "Em teste. Falta emitir uma nota de teste.") + '</div></div><div class="cm-val"><span class="etiqueta ' + (b.valendo ? "verde" : "ambar") + '">' + (b.valendo ? "Valendo" : "Teste") + '</span></div><div class="acoes">' + (b.valendo ? '<button type="button" class="perigo peq" data-nf="bar-testar" data-id="' + esc(b.id) + '">Voltar para teste</button>' : b.certificado && b.loja && b.aprovado ? '<button type="button" class="peq" data-nf="bar-valer" data-id="' + esc(b.id) + '">Passar a valer</button>' : "") + '</div></div>').join("") + '</div>';
 }
 function formNfDados() {
   const e = NF.r.empresa || {}, tem = {}; for (const s of e.servicos || []) tem[s.codigo] = s; const cods = [...new Set([...nfServicos(), ...Object.keys(tem)])];
@@ -172,6 +181,7 @@ document.addEventListener("click", async ev => {
     if (na) { mostrar($(alvo), "Abrindo…"); await nfAbrirEvento(x.nfev); mostrar($(alvo), ""); return; } const n = ((NF.r || {}).notas || []).find(z => String(z.id) === x.id); mostrar($(alvo), "");
     if (x.nf === "dados") formNfDados(); else if (x.nf === "cert") formNfCert(); else if (x.nf === "pdf") await nfPdf(x.id); else if (x.nf === "contador") await nfContador(); else if (x.nf === "todas") { NF.todas = true; desenharNota(); }
     else if (x.nf === "ant" || x.nf === "prox") { const d = new Date(NF.mes + "-15T12:00"); d.setMonth(d.getMonth() + (x.nf === "ant" ? -1 : 1)); NF.mes = d.getFullYear() + "-" + pad(d.getMonth() + 1); await carregarNota(); }
+    else if (x.nf === "bar-valer") formNfValer("venda", NF.bares.find(z => z.id === x.id)); else if (x.nf === "bar-testar") { if (confirm("Voltar este bar para teste? As próximas notas saem SEM valor fiscal.")) { await nfLamenuValer(x.id, false); await nfLamenu(); mostrar($("nf-msg"), "Voltou para teste.", "ok"); } }
     else if (x.nf === "valer") formNfValer(x.parte); else if (x.nf === "testar") { if (confirm("Voltar para teste? As próximas notas deste negócio saem SEM valor fiscal. As que já saíram continuam valendo.")) { await nfApi("nf_valer", { parte: x.parte, ligar: false }); await carregarNota(); mostrar($("nf-msg"), "Voltou para teste.", "ok"); } }
     else if (x.nf === "tirar") { if (confirm("Apagar o certificado? Sem ele não dá para emitir nem cancelar nota.")) { await nfApi("nf_cert_apagar"); await carregarNota(); mostrar($("nf-msg"), "Certificado apagado.", "ok"); } }
     else if (x.nf === "denovo") formNfEmitir({ origem: n.origem, data: n.data, valor: n.valor, cliente: n.cliente, documento: n.documento, descricao: n.descricao, servico: n.servico, avisos: [n.motivo].filter(Boolean) });
