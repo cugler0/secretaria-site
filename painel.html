@@ -362,8 +362,8 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
 
   <!-- NOTA FISCAL -->
   <section id="s-nota" class="esconde">
-    <details class="ajuda"><summary>Como funciona a Nota fiscal</summary><ul><li>É a nota de <strong>serviço</strong> (corte, banho, consulta). Produto vendido no balcão usa outro tipo de nota, que não sai por aqui.</li><li><strong>Primeiro configure:</strong> dados fiscais, que o contador passa, e o certificado digital A1 da empresa.</li><li><strong>Para emitir:</strong> abra o atendimento na Agenda, depois do horário, e toque em Nota fiscal.</li><li>Cada atendimento tem uma nota só, mesmo se tocar duas vezes.</li><li><strong>Governo fora do ar?</strong> A nota fica em Enviando e é resolvida sozinha. Não emita outra.</li></ul></details>
-    <div class="cm-topo" style="margin-bottom:12px"><h2>Nota fiscal</h2><button type="button" class="sec peq esconde" id="nf-nova">Nota sem agendamento</button></div>
+    <details class="ajuda"><summary>Como funciona a Nota fiscal</summary><ul><li>É a nota de <strong>serviço</strong> (corte, banho, consulta). Produto vendido no balcão usa outro tipo de nota, que não sai por aqui.</li><li><strong>Primeiro configure:</strong> dados fiscais, que o contador passa, e o certificado digital A1 da empresa.</li><li><strong>Para emitir:</strong> abra o atendimento na Agenda, depois do horário, e toque em Nota fiscal.</li><li><strong>Emitir notas do dia</strong> mostra os atendimentos que já terminaram. Confira, desmarque o que não quiser e emita todas de uma vez.</li><li><strong>Arquivo do contador</strong> baixa todas as notas do mês, com uma lista para o Excel.</li><li>Cada atendimento tem uma nota só, mesmo se tocar duas vezes.</li><li><strong>Governo fora do ar?</strong> A nota fica em Enviando e é resolvida sozinha. Não emita outra.</li></ul></details>
+    <div class="cm-topo" style="margin-bottom:12px"><h2>Nota fiscal</h2><div class="acoes" style="margin:0"><button type="button" class="peq esconde" id="nf-dia">Emitir notas do dia</button><button type="button" class="sec peq esconde" id="nf-nova">Nota sem agendamento</button></div></div>
     <p class="msg" id="nf-msg" role="status"></p><div id="nf-corpo"></div>
   </section>
 
@@ -2436,7 +2436,7 @@ $("bl-data").value = hojeISO();
 <script src="importar.js?v=6"></script>
 <script src="clube.js?v=2"></script>
 <script src="atender.js?v=2"></script>
-<script src="nota.js?v=1"></script>
+<script src="nota.js?v=2"></script>
 <script>
 carregar().then(() => { if (D) abrirAba((() => { try { return sessionStorage.getItem("sec_aba"); } catch (e) { return null; } })() || "agenda"); });
 </script>

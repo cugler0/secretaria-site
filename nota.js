@@ -16,13 +16,13 @@ async function nfApi(acao, dados) {
 }
 async function carregarNota(quieto) {
   if (!D || !DONO) return; const neg = String(D.negocio.id), vez = ++NF.n;
-  if (NF.neg !== neg) { NF.neg = neg; NF.r = null; NF.mes = hojeISO().slice(0, 7); } if (!NF.r) $("nf-corpo").innerHTML = '<p class="vazio">Carregando…</p>'; if (!quieto) mostrar($("nf-msg"), "");
+  if (NF.neg !== neg) { NF.neg = neg; NF.r = null; NF.todas = false; NF.mes = hojeISO().slice(0, 7); } if (!NF.r) $("nf-corpo").innerHTML = '<p class="vazio">Carregando…</p>'; if (!quieto) mostrar($("nf-msg"), "");
   try { const r = await nfApi("nf_estado", { mes: NF.mes }); if (vez !== NF.n) return; NF.r = r; desenharNota(); if (!(r.notas || []).some(nfAberta)) for (const i of ["msg-geral", "nf-msg"]) if (/esperando o governo/.test($(i).textContent)) mostrar($(i), ""); }
   catch (e) { if (vez !== NF.n || quieto) return; mostrar($("nf-msg"), e.message, "erro"); if (!NF.r) $("nf-corpo").innerHTML = ""; }
 }
 function desenharNota() {
   const r = NF.r, e = r.empresa, c = e && e.certificado, bt = (k, t, s, id) => '<button type="button" class="' + (s ?? "sec ") + 'peq" data-nf="' + k + '"' + (id ? ' data-id="' + id + '"' : "") + '>' + t + '</button>';
-  $("nf-nova").classList.toggle("esconde", !nfPode());
+  for (const i of ["nf-nova", "nf-dia"]) $(i).classList.toggle("esconde", !nfPode());
   if (!r.ligado) return void ($("nf-corpo").innerHTML = '<div class="cartao"><p style="margin:0">A parte que emite as notas ainda não foi ligada no servidor.</p></div>');
   const teste = r.teste ? '<div class="cartao" style="background:var(--ambar-claro)"><strong>Modo de teste.</strong> As notas saem com o aviso “sem validade jurídica” e não servem para entregar ao cliente.</div>' : "";
   const passo = (ok, t, d, b) => '<div class="cm-item"><div><strong>' + t + '</strong><div class="miudo">' + d + '</div></div><div class="cm-val"><span class="etiqueta ' + (ok ? "verde" : "ambar") + '">' + (ok ? "Pronto" : "Falta") + '</span></div><div class="acoes">' + b + '</div></div>';
@@ -31,9 +31,9 @@ function desenharNota() {
     (e ? passo(!!(c && c.dias_restantes >= 0), "Certificado digital A1", vence, bt("cert", c ? "Trocar" : "Enviar certificado", c ? "sec " : "") + (c ? bt("tirar", "Apagar", "perigo ") : "")) : "") + '</div>';
   const l = r.notas || [], ok = l.filter(n => n.situacao === "autorizada"), tot = cent(ok.reduce((t, n) => t + Number(n.valor), 0));
   const lista = !e ? "" : '<div class="cartao"><div class="cm-topo"><h2>' + nfMesTxt(NF.mes) + '</h2><div class="ag-nav"><button type="button" class="sec peq" data-nf="ant" aria-label="Mês anterior">‹</button><button type="button" class="sec peq" data-nf="prox" aria-label="Próximo mês"' + (NF.mes >= hojeISO().slice(0, 7) ? " disabled" : "") + '>›</button></div></div>' +
-    (l.length ? '<dl class="cl-num" style="margin:0 0 12px">' + [[ok.length, ok.length === 1 ? "nota emitida" : "notas emitidas"], [reais(tot), "em notas"]].map(([v, t]) => '<div><dt>' + t + '</dt><dd>' + v + '</dd></div>').join("") + '</dl>' + l.map(n => { const [cor, t] = nfSit(n);
+    (l.length ? '<dl class="cl-num" style="margin:0 0 12px">' + [[ok.length, ok.length === 1 ? "nota emitida" : "notas emitidas"], [reais(tot), "em notas"]].map(([v, t]) => '<div><dt>' + t + '</dt><dd>' + v + '</dd></div>').join("") + '</dl>' + (l.some(n => n.tem_arquivo) ? '<div class="acoes" style="margin:0 0 12px">' + bt("contador", "Baixar arquivo do contador") + '</div>' : "") + l.slice(0, NF.todas ? 3000 : 60).map(n => { const [cor, t] = nfSit(n);
       return '<div class="cm-item"><div><strong>' + esc(n.cliente || "Sem nome do cliente") + '</strong><div class="miudo">' + brData(n.data).slice(0, 5) + ", " + esc(n.descricao) + (n.numero ? ", nota nº " + esc(n.numero) : "") + '</div><span class="etiqueta ' + cor + '">' + t + '</span>' + (n.motivo ? '<div class="miudo" style="margin-top:4px">' + esc(n.motivo) + '</div>' : "") + '</div><div class="cm-val">' + reais(n.valor) + '</div><div class="acoes">' +
-        (n.tem_arquivo ? bt("pdf", "Abrir nota", "sec ", n.id) : "") + (n.situacao === "autorizada" ? bt("cancelar", "Cancelar nota", "perigo ", n.id) : "") + (n.situacao === "recusada" ? bt("denovo", "Corrigir e tentar de novo", "", n.id) : "") + '</div></div>'; }).join("") : '<p class="vazio">Nenhuma nota neste mês.' + (nfPode() ? " Abra um atendimento na Agenda e toque em Emitir nota." : "") + '</p>') + '</div>';
+        (n.tem_arquivo ? bt("pdf", "Abrir nota", "sec ", n.id) : "") + (n.situacao === "autorizada" ? bt("cancelar", "Cancelar nota", "perigo ", n.id) : "") + (n.situacao === "recusada" ? bt("denovo", "Corrigir e tentar de novo", "", n.id) : "") + '</div></div>'; }).join("") + (!NF.todas && l.length > 60 ? '<div class="acoes">' + bt("todas", "Mostrar todas as " + l.length) + '</div>' : "") : '<p class="vazio">Nenhuma nota neste mês.' + (nfPode() ? " Abra um atendimento na Agenda e toque em Emitir nota." : "") + '</p>') + '</div>';
   $("nf-corpo").innerHTML = teste + (nfPode() ? lista + config : config + lista);
 }
 const nfDoc = d => { d = String(d || ""); return d.length === 14 ? d.replace(/^(..)(...)(...)(....)(..)$/, "$1.$2.$3/$4-$5") : d.length === 11 ? d.replace(/^(...)(...)(...)(..)$/, "$1.$2.$3-$4") : d; };
@@ -86,6 +86,60 @@ function formNfEmitir(n) {
       const na = !$("s-nota").classList.contains("esconde"); mostrar($(na ? "nf-msg" : "msg-geral"), m, "ok"); if (!na) scrollTo(0, 0);
     });
 }
+// ---------- Emitir todas do dia ----------
+// Uma de cada vez e sempre com a mesma marca do atendimento: parar no meio e começar de novo não repete nota.
+const ND = { dia: "", l: [], vez: 0, rodando: false };
+const nfHora = e => hm(e.inicio);
+function formNfDia() {
+  ND.dia = hojeISO(); ND.l = []; ND.rodando = false;
+  janela("Emitir notas do dia", NF.r.teste ? "Modo de teste: as notas saem sem validade." : "Confira a lista antes de emitir.", campo("xd-d", "Dia dos atendimentos", { tipo: "date", v: ND.dia }) + '<div id="xd-l"></div>', "Emitir notas", rodarNfDia);
+  $("xd-d").max = hojeISO(); $("xd-d").onchange = () => { if ($("xd-d").value) lerNfDia(); }; $("xd-l").onchange = somaNfDia; lerNfDia();
+}
+async function lerNfDia() {
+  const dia = $("xd-d").value, vez = ++ND.vez, cx = $("xd-l"); ND.dia = dia; ND.l = []; $("xj-ok").disabled = true; mostrar($("xj-m"), ""); cx.innerHTML = '<p class="vazio">Carregando…</p>';
+  try {
+    if (dia > hojeISO()) throw new Error("Escolha hoje ou um dia que já passou.");
+    const [a, c, r] = await Promise.all([api("agenda_listar", { de: dia, ate: dia }), api("caixa_ler", { mes: dia.slice(0, 7) }), nfApi("nf_estado", { mes: dia.slice(0, 7) })]); if (vez !== ND.vez || !$("xd-l")) return;
+    const notas = {}, cods = r.empresa.servicos; for (const n of r.notas || []) notas[n.origem] = n;
+    ND.l = (a.eventos || []).filter(e => !e.bloqueio && !e.dia_todo && String(e.inicio).slice(0, 10) === dia && new Date(e.fim || e.inicio) <= new Date()).sort((x, y) => x.inicio < y.inicio ? -1 : 1).map(e => {
+      const pac = (c.pacotes || []).includes(e.id), d = nfDoEvento(e, { pacote: pac, ajuste: (c.ajustes || {})[e.id] ?? null }), n = notas[d.origem], conv = /^Convênio:\s*\S/m.test(String(e.descricao || ""));
+      const sv = cods.length === 1 ? cods[0].codigo : cods.some(x => x.codigo === d.servico) ? d.servico : "", o = { ...d, hora: nfHora(e), nome: e.titulo.replace("[CONFIRMADO]", "").trim(), servico: sv, fora: "", obs: "", marcado: true };
+      if (n && n.situacao !== "recusada") o.fora = "Já tem nota: " + nfSit(n)[1].toLowerCase(); else if (e.presenca === "faltou") o.fora = "Faltou"; else if (pac) { if (!(d.valor > 0)) o.fora = "Usou pacote ou clube"; else { o.marcado = false; o.obs = "Parte usou pacote. Confira o valor antes de marcar."; } } else if (d.valor === 0) o.fora = "Sem cobrança"; else if (!(d.valor > 0)) o.fora = "Sem preço. Emita pelo atendimento na Agenda";
+      if (!o.fora && conv) { o.marcado = false; o.obs = "Convênio: confirme com o contador antes de marcar."; } if (!o.fora && n) { o.marcado = false; o.obs = "Recusada antes: " + (n.motivo || ""); } return o;
+    });
+    const multi = cods.length > 1, podem = ND.l.filter(o => !o.fora);
+    cx.innerHTML = !ND.l.length ? '<p class="vazio">Nenhum atendimento terminado neste dia.</p>' : '<p class="miudo" style="margin:10px 0 0">As notas do dia saem sem o CPF do cliente. Quem pediu com CPF, emita pelo atendimento na Agenda.</p>' + ND.l.map((o, i) => '<div class="cm-item' + (o.fora ? "" : "") + '"><label class="inline" style="margin:0"><input type="checkbox" data-xd="' + i + '"' + (o.fora ? " disabled" : o.marcado ? " checked" : "") + '><span><strong>' + esc(o.hora + " " + o.nome) + '</strong><span class="miudo" style="display:block" data-xdi="' + i + '">' + esc(o.fora || o.obs) + '</span></span></label><div class="cm-val">' + (o.fora ? "" : reais(o.valor)) + '</div>' + (multi && !o.fora ? '<div class="acoes"><select data-xdv="' + i + '" aria-label="Tipo de serviço">' + [["", "Escolha o tipo de serviço"], ...cods.map(x => [x.codigo, NF_SERV[x.codigo] || x.codigo])].map(([v, t]) => '<option value="' + v + '"' + (v === o.servico ? " selected" : "") + '>' + esc(t) + '</option>').join("") + '</select></div>' : "") + '</div>').join("") + (podem.length ? '<p id="xd-t" style="margin:12px 0 0;font-weight:700"></p>' : "");
+    somaNfDia();
+  } catch (e) { if (vez === ND.vez && $("xd-l")) { cx.innerHTML = ""; mostrar($("xj-m"), e.message, "erro"); } }
+}
+const marcadasNfDia = () => [...document.querySelectorAll("[data-xd]")].filter(i => i.checked && !i.disabled).map(i => ND.l[i.dataset.xd]);
+function somaNfDia() {
+  document.querySelectorAll("[data-xdv]").forEach(x => { ND.l[x.dataset.xdv].servico = x.value; }); if (ND.rodando) return; const m = marcadasNfDia(), n = m.length;
+  if ($("xd-t")) $("xd-t").textContent = n ? n + (n === 1 ? " nota, " : " notas, ") + reais(cent(m.reduce((t, o) => t + o.valor, 0))) : "Nenhuma marcada"; $("xj-ok").disabled = !n; $("xj-ok").textContent = n ? "Emitir " + n + (n === 1 ? " nota" : " notas") : "Emitir notas";
+}
+async function rodarNfDia() {
+  const m = marcadasNfDia(), vez = ND.vez, neg = String(D.negocio.id), r = { ok: 0, esp: 0, rec: 0, ja: 0 }; if (!m.length) throw new Error("Marque pelo menos um atendimento."); if (m.some(o => !o.servico)) throw new Error("Escolha o tipo de serviço dos atendimentos marcados.");
+  ND.rodando = true; $("xd-d").disabled = true; document.querySelectorAll("[data-xd],[data-xdv]").forEach(x => { x.disabled = true; }); let erro = "", feitas = 0;
+  // Fechou a janela, trocou de negócio ou de dia: para depois da nota que está saindo
+  const aberta = () => $("dlg-x").open && !!$("xd-l") && vez === ND.vez && neg === String(D.negocio.id);
+  for (const o of m) {
+    if (!aberta()) break; const i = ND.l.indexOf(o), av = document.querySelector('[data-xdi="' + i + '"]'), diz = (t, c) => { if (av && av.isConnected) { av.textContent = t; av.style.color = c || ""; } };
+    mostrar($("xj-m"), "Emitindo " + (feitas + 1) + " de " + m.length + "… não feche esta janela."); diz("Enviando…");
+    try {
+      const n = (await nfApi("nf_emitir", { origem: o.origem, valor: cent(o.valor).toFixed(2), data: o.data, servico: o.servico, descricao: o.descricao, cliente: null })).nota; feitas++;
+      if (n.situacao === "recusada") { r.rec++; diz("Recusada: " + (n.motivo || ""), "var(--vermelho)"); } else if (n.situacao === "autorizada") { n.ja_existia ? r.ja++ : r.ok++; diz((n.ja_existia ? "Já tinha: " : "") + "nota nº " + n.numero, "var(--verde)"); } else { r.esp++; diz("Esperando o governo. Resolve sozinha.", "var(--ambar)"); }
+      // O mesmo erro em todas é problema de cadastro ou certificado: não adianta insistir
+      if (r.rec >= 3 && !r.ok && !r.esp && !r.ja) { erro = "Parei: as 3 primeiras foram recusadas. " + (n.motivo || ""); break; } if (r.esp >= 3 && !r.ok) { erro = "Parei: o governo não está respondendo agora. As que esperam se resolvem sozinhas; faça o resto mais tarde."; break; }
+    } catch (e) { erro = e.message + " Parei aqui. Abra de novo para continuar: o que já saiu não repete."; diz("Não saiu"); break; }
+  }
+  ND.rodando = false; const p = [r.ok && r.ok + (r.ok === 1 ? " nota emitida" : " notas emitidas"), r.ja && r.ja + " já tinha" + (r.ja === 1 ? "" : "m"), r.esp && r.esp + " esperando o governo", r.rec && r.rec + (r.rec === 1 ? " recusada" : " recusadas")].filter(Boolean).join(", ");
+  nfAtualiza(); if (!aberta()) { mostrar($($("s-nota").classList.contains("esconde") ? "msg-geral" : "nf-msg"), "Parou quando a janela fechou. " + (p ? p + "." : ""), "erro"); return; }
+  if (erro || r.rec) { if (ND.l.length) setTimeout(() => { $("xj-ok").disabled = true; }, 0); throw new Error((p ? p + ". " : "") + erro); } mostrar($("nf-msg"), p + ".", "ok");
+}
+async function nfContador() {
+  const r = await nfApi("nf_arquivo", { mes: NF.mes }); if (!/^https:\/\/[a-z0-9.-]+\.automatikai\.cloud\/arquivo\?c=[\w-]{20,80}$/.test(r.endereco || "")) throw new Error("Endereço do arquivo inválido. Avise o suporte.");
+  const a = document.createElement("a"); a.href = r.endereco; a.rel = "noreferrer"; document.body.append(a); a.click(); a.remove(); mostrar($("nf-msg"), "Baixando " + r.notas + (r.notas === 1 ? " nota" : " notas") + " de " + nfMesTxt(NF.mes).toLowerCase() + ". Com muitas notas, pode levar até 1 minuto. O arquivo tem CPF de cliente: mande só para o contador.", "ok");
+}
 function nfAtualiza() { if (!$("s-nota").classList.contains("esconde")) carregarNota(true); }
 async function nfAbrirEvento(id) {
   const e = AG.evs.find(x => String(x.id) === id); if (!e) throw new Error("Atualize a Agenda e tente de novo.");
@@ -104,12 +158,13 @@ document.addEventListener("click", async ev => {
   const b = ev.target.closest("[data-nfev],[data-nf]"); if (!b || b.disabled) return; const x = b.dataset, na = x.nfev !== undefined, alvo = na ? ($("dlg-evento").open ? "ev-msg" : "msg-geral") : $("dlg-x").open ? "xj-m" : "nf-msg"; b.disabled = true;
   try {
     if (na) { mostrar($(alvo), "Abrindo…"); await nfAbrirEvento(x.nfev); mostrar($(alvo), ""); return; } const n = ((NF.r || {}).notas || []).find(z => String(z.id) === x.id); mostrar($(alvo), "");
-    if (x.nf === "dados") formNfDados(); else if (x.nf === "cert") formNfCert(); else if (x.nf === "pdf") await nfPdf(x.id);
+    if (x.nf === "dados") formNfDados(); else if (x.nf === "cert") formNfCert(); else if (x.nf === "pdf") await nfPdf(x.id); else if (x.nf === "contador") await nfContador(); else if (x.nf === "todas") { NF.todas = true; desenharNota(); }
     else if (x.nf === "ant" || x.nf === "prox") { const d = new Date(NF.mes + "-15T12:00"); d.setMonth(d.getMonth() + (x.nf === "ant" ? -1 : 1)); NF.mes = d.getFullYear() + "-" + pad(d.getMonth() + 1); await carregarNota(); }
     else if (x.nf === "tirar") { if (confirm("Apagar o certificado? Sem ele não dá para emitir nem cancelar nota.")) { await nfApi("nf_cert_apagar"); await carregarNota(); mostrar($("nf-msg"), "Certificado apagado.", "ok"); } }
     else if (x.nf === "denovo") formNfEmitir({ origem: n.origem, data: n.data, valor: n.valor, cliente: n.cliente, documento: n.documento, descricao: n.descricao, servico: n.servico, avisos: [n.motivo].filter(Boolean) });
     else if (x.nf === "cancelar") janela("Cancelar nota nº " + n.numero, reais(n.valor) + (n.cliente ? ", " + n.cliente : ""), campo("xk-t", "Motivo", { op: [["1", "Erro na nota"], ["2", "Serviço não foi prestado"], ["9", "Outro"]] }) + campo("xk-m", "Explique em uma frase", { area: 2, max: 250, ph: "Ex.: valor digitado errado pelo atendente" }) + '<p class="miudo" style="margin:8px 0 0">Não dá para desfazer o cancelamento.</p>', "Cancelar nota", async () => { if (val("xk-m").length < 15) throw new Error("Escreva pelo menos 15 letras. O governo exige."); mostrar($("xj-m"), "Enviando ao governo…"); const r = await nfApi("nf_cancelar", { id: n.id, tipo: val("xk-t"), motivo: val("xk-m") }); await carregarNota(true); const t = r.nota; if (t.situacao === "autorizada") throw new Error(t.motivo || "A nota não foi cancelada."); mostrar($("nf-msg"), t.situacao === "cancelada" ? "Nota cancelada." : "Cancelamento enviado, esperando o governo.", "ok"); }, true);
   } catch (e) { mostrar($(alvo), e.message, "erro"); } finally { b.disabled = false; }
 });
+$("nf-dia").onclick = formNfDia;
 $("nf-nova").onclick = () => formNfEmitir({ origem: "avulsa:" + novaChave(), data: hojeISO(), avisos: ["Use só para atendimento que não está na Agenda. Para os outros, abra o atendimento na Agenda, senão a nota pode sair repetida."] });
-setInterval(() => { if (D && DONO && NF.r && !document.hidden && !$("s-nota").classList.contains("esconde") && !$("dlg-x").open && (NF.r.notas || []).some(nfAberta)) carregarNota(true); }, 20000);
+setInterval(() => { if (D && DONO && NF.r && !document.hidden && !$("s-nota").classList.contains("esconde") && !$("dlg-x").open && !ND.rodando && (NF.r.notas || []).some(nfAberta)) carregarNota(true); }, 20000);
