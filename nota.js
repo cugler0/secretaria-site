@@ -17,7 +17,7 @@ async function nfApi(acao, dados) {
 async function carregarNota(quieto) {
   if (!D || !DONO) return; const neg = String(D.negocio.id), vez = ++NF.n;
   if (NF.neg !== neg) { NF.neg = neg; NF.r = null; NF.todas = false; NF.mes = hojeISO().slice(0, 7); } if (!NF.r) $("nf-corpo").innerHTML = '<p class="vazio">Carregando…</p>'; if (!quieto) mostrar($("nf-msg"), "");
-  try { const r = await nfApi("nf_estado", { mes: NF.mes }); if (vez !== NF.n) return; NF.r = r; desenharNota(); if (!(r.notas || []).some(nfAberta)) for (const i of ["msg-geral", "nf-msg"]) if (/esperando o governo/.test($(i).textContent)) mostrar($(i), ""); }
+  try { const r = await nfApi("nf_estado", { mes: NF.mes }); if (vez !== NF.n) return; NF.r = r; desenharNota(); if (typeof carregarCupons === "function") carregarCupons(quieto); if (!(r.notas || []).some(nfAberta)) for (const i of ["msg-geral", "nf-msg"]) if (/esperando o governo/.test($(i).textContent)) mostrar($(i), ""); }
   catch (e) { if (vez !== NF.n || quieto) return; mostrar($("nf-msg"), e.message, "erro"); if (!NF.r) $("nf-corpo").innerHTML = ""; }
 }
 function desenharNota() {
