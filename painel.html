@@ -1705,13 +1705,52 @@ const cxSemForma = x => x.resto > 0 && (x.partes ? x.partes.some(k => !k.f) : !x
 const cxSel = x => x.chave && x.resto > 0 ? '<select class="cx-forma" data-cxforma="' + esc(x.chave) + '" data-dia="' + x.dia + '" aria-label="Como pagou: ' + esc(x.nome) + '">' + cxOps(x.forma, "Como pagou?") + (x.partes ? '<option value="dividido" selected>Dividido</option>' : "") + (podeDividir() || x.partes ? '<option value="dividir">' + (x.partes ? "Mudar a divisão…" : "Dividir…") + "</option>" : "") + '</select>' + (x.partes ? '<div class="miudo" style="grid-column:1/-1">' + esc(partesTxt(x.partes)) + "</div>" : "") : "";
 const cxLinhas = (l, li) => { const p = cxPorForma(l); return Object.entries(CX_FORMAS()).filter(([k]) => p[k]).map(([k, v]) => li(v, p[k])).join("") + (p[""] ? li("Não marcado", p[""]) : ""); };
 function cxLimites() { const [a, m] = CX.mes.split("-").map(Number), fim = CX.mes + "-" + pad(new Date(a, m, 0).getDate()), h = hojeISO(); return [CX.mes + "-01", fim > h ? h : fim]; }
+// Abrir e fechar o caixa com registro: barbearia e salão. Quem não abre continua usando o resto igual.
+const cxComDia = () => !!D && ["barbearia", "salao"].includes(tipo()) && CX.dia >= hojeISO(-31) && Array.isArray(CX.r.dias);
+const cxReg = dia => (CX.r.dias || []).find(x => x.dia === dia);
+const horaReg = t => new Date(t).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }), quandoReg = (t, dia) => { const d = new Date(t).toLocaleDateString("sv-SE"); return (d !== dia ? "em " + brData(d).slice(0, 5) + " " : "") + "às " + horaReg(t); };
+const difTxt = d => d === 0 ? '<span class="etiqueta verde">Bateu certinho</span>' : d > 0 ? '<span class="etiqueta ambar">Sobrou ' + reais(d) + '</span>' : '<span class="etiqueta vermelha">Faltou ' + reais(-d) + '</span>';
+// Quanto de dinheiro deveria ter na gaveta naquele dia
+function cxDeveDia(dia, troco, c) { const din = cxPorForma((c || cxConta()).receb.filter(x => x.dia === dia)).dinheiro || 0, g = CX.r.lancamentos.filter(x => x.tipo === "gasto" && x.dia === dia && x.forma === "dinheiro").reduce((t, x) => t + Number(x.valor), 0); return cent(Number(troco) + din - g); }
+function cxDiaCaixa(falta) {
+  const g = cxReg(CX.dia), hoje = CX.dia === hojeISO(), aberto = g && g.aberto_em ? '<p style="margin:14px 0 0">Aberto ' + quandoReg(g.aberto_em, g.dia) + " por " + esc(g.aberto_por || "") + ", com <strong>" + reais(g.troco) + "</strong> de troco.</p>" : "", msg = '<p class="msg" id="cx-dmsg" role="status"></p>';
+  if (g && g.fechado_em) {
+    const agora = cxDeveDia(g.dia, g.troco), dif = cent(g.contado - g.esperado);
+    return aberto + '<p style="margin:' + (aberto ? "6px" : "14px") + ' 0 0">Fechado ' + quandoReg(g.fechado_em, g.dia) + " por " + esc(g.fechado_por || "") + ". Contou <strong>" + reais(g.contado) + "</strong>, deveria ter " + reais(g.esperado) + ". " + difTxt(dif) + "</p>" + (g.obs ? '<p class="miudo" style="margin:6px 0 0">' + esc(g.obs) + "</p>" : "") +
+      (agora !== Number(g.esperado) ? '<p class="msg erro" style="margin:8px 0 0">Este dia mudou depois de fechado: agora deveria ter ' + reais(agora) + ". Confira o que foi marcado ou reabra para fechar de novo.</p>" : "") + '<div class="acoes"><button type="button" class="sec peq" data-cxdia="reabrir">Reabrir caixa</button></div>' + msg;
+  }
+  return aberto + '<div class="cx-gav">' + (g && g.aberto_em && !CX.corrige ? '<input type="hidden" id="cx-troco" value="' + Number(g.troco).toFixed(2).replace(".", ",") + '">' : '<label>Troco que ' + (hoje ? "está na gaveta" : "já estava") + '<input id="cx-troco" inputmode="decimal" placeholder="0,00" value="' + esc(g ? Number(g.troco).toFixed(2).replace(".", ",") : cxTroco()) + '"></label>') +
+    '<label>Contei na gaveta<input id="cx-cont" inputmode="decimal" placeholder="0,00" value="' + esc(CX.cont) + '"></label><label>Observação (opcional)<input id="cx-obs" maxlength="200" autocomplete="off" value="' + esc(CX.obs || "").replace(/"/g, "&quot;") + '"></label></div><p id="cx-gaveta" role="status" style="margin:10px 0 0"></p>' +
+    '<div class="acoes">' + (hoje && (!g || !g.aberto_em) ? '<button type="button" data-cxdia="abrir">Abrir caixa</button>' : g && g.aberto_em ? (CX.corrige ? '<button type="button" class="sec" data-cxdia="abrir">Salvar troco</button>' : '<button type="button" class="sec" data-cxdia="corrigir">Corrigir troco</button>') : "") + '<button type="button"' + (hoje && (!g || !g.aberto_em) ? ' class="sec"' : "") + ' data-cxdia="fechar" data-falta="' + falta + '">Fechar caixa</button></div>' + msg;
+}
+function cxFechados() {
+  const l = (CX.r.dias || []).filter(x => x.dia.slice(0, 7) === CX.mes && x.fechado_em).sort((a, b) => a.dia < b.dia ? 1 : -1); if (!l.length) return ""; const s = cent(l.reduce((t, x) => t + cent(x.contado - x.esperado), 0));
+  return '<div class="cartao"><h2>Fechamentos do mês</h2>' + l.map(x => '<div class="cm-item"><div><strong>' + brData(x.dia).slice(0, 5) + '</strong> ' + difTxt(cent(x.contado - x.esperado)) + '<div class="miudo">Deveria ter ' + reais(x.esperado) + ", contou " + reais(x.contado) + ". Fechado por " + esc(x.fechado_por || "") + (x.reaberto ? ", reaberto " + x.reaberto + (x.reaberto === 1 ? " vez" : " vezes") : "") + '.</div></div><button type="button" class="sec peq" data-cxverdia="' + x.dia + '">Ver</button></div>').join("") + (s ? '<p class="miudo" style="margin:8px 0 0">No mês, ' + (s > 0 ? "sobrou " : "faltou ") + reais(Math.abs(s)) + " na gaveta.</p>" : "") + '</div>';
+}
+async function cxAcaoDia(b) {
+  const op = b.dataset.cxdia, er = m => mostrar($("cx-dmsg"), m, "erro"), le = id => { const t = $(id).value.trim(); if (!t) return ""; const v = num(t); return v === "" || !(v >= 0 && v <= 999999) ? null : cent(v); };
+  if (op === "corrigir") { CX.corrige = true; desenharCaixa(); $("cx-troco").focus(); return; }
+  const d = { op, dia: CX.dia }, dd = brData(CX.dia).slice(0, 5);
+  if (op === "reabrir") { if (!confirm("Reabrir o caixa de " + dd + "? O fechamento de agora fica guardado no registro.")) return; }
+  else {
+    d.troco = le("cx-troco"); if (d.troco === null) return er("Escreva o troco só com números, ex.: 50,00."); if (d.troco === "") d.troco = 0;
+    if (op === "fechar") {
+      d.contado = le("cx-cont"); if (d.contado === null || d.contado === "") { er(d.contado === "" ? "Conte a gaveta e escreva quanto tem. Se está vazia, escreva 0." : "Escreva só o valor, ex.: 350,00."); $("cx-cont").focus(); return; }
+      d.esperado = cxDeveDia(CX.dia, d.troco); d.obs = $("cx-obs").value.trim(); const dif = cent(d.contado - d.esperado), f = Number(b.dataset.falta), av = [f ? (f === 1 ? "1 pagamento está" : f + " pagamentos estão") + " sem a forma marcada e pode ser dinheiro." : "", dif ? (dif > 0 ? "Está sobrando " : "Está faltando ") + reais(Math.abs(dif)) + "." : ""].filter(Boolean);
+      if (av.length && !confirm(av.join("\n") + "\n\nFechar o caixa de " + dd + " assim mesmo?")) return;
+    }
+  }
+  const r = CX.r; $("cx-corpo").querySelectorAll("[data-cxdia]").forEach(x => { x.disabled = true; });
+  try { const g = (await api("x_gaveta", d)).dia; r.dias = r.dias.filter(x => x.dia !== g.dia).concat(g); CX.corrige = false; if (op === "fechar") { CX.cont = ""; CX.obs = ""; } if (CX.r !== r) return; desenharCaixa(); mostrar($("cx-dmsg"), op === "abrir" ? "Caixa aberto." : op === "fechar" ? "Caixa fechado." : "Caixa reaberto.", "ok"); }
+  catch (e) { if (CX.r === r) { $("cx-corpo").querySelectorAll("[data-cxdia]").forEach(x => { x.disabled = false; }); er(e.message); } }
+}
 function cxDiaHtml(c, li) {
   const [ini, fim] = cxLimites(); if (ini > fim) return ""; if (!(CX.dia >= ini && CX.dia <= fim)) { CX.dia = fim; CX.cont = ""; }
   const l = c.receb.filter(x => x.dia === CX.dia).sort((a, b) => (a.hora || "99").localeCompare(b.hora || "99")), falta = l.filter(cxSemForma).length;
   return '<div class="cartao"><div class="cm-topo"><h2>Fechar o dia</h2><label style="margin:0"><span class="so-leitor">Dia</span><input type="date" id="cx-fdia" style="width:auto;margin:0" min="' + ini + '" max="' + fim + '" value="' + CX.dia + '"></label></div>' +
     (l.length ? l.map(x => '<div class="cm-item"><div><strong class="cm-nome">' + esc(x.nome) + '</strong><div class="miudo">' + [x.hora, x.pix ? (x.resto > 0 ? reais(x.pix) + " já pago no Pix, faltam " + reais(x.resto) : x.chave ? "pago no Pix pela secretária" : "") : "", !x.chave ? (x.partes ? esc(partesTxt(x.partes)) : x.forma ? CX_FORMAS()[x.forma] : "forma não marcada") : ""].filter(Boolean).join(", ") + '</div></div><div class="cm-val">' + reais(x.valor) + '</div>' + (x.lanc ? '<button class="sec peq" data-cxeditar="' + x.lanc + '">Editar</button>' : cxSel(x)) + '</div>').join("") +
       '<dl class="cx-linhas" style="margin-top:12px">' + cxLinhas(l, li) + li("Total do dia", cent(l.reduce((t, x) => t + x.valor, 0)), "tot") + '</dl>' + (falta ? '<p class="miudo" style="margin:8px 0 0">' + (falta === 1 ? "Falta marcar como 1 pagou." : "Falta marcar como " + falta + " pagaram.") + '</p>' : "") : '<p class="vazio">Nada entrou neste dia.</p>') +
-    '<div class="cx-gav"><label>Troco que já estava<input id="cx-troco" inputmode="decimal" placeholder="0,00" value="' + esc(cxTroco()) + '"></label><label>Contei na gaveta<input id="cx-cont" inputmode="decimal" placeholder="0,00" value="' + esc(CX.cont) + '"></label></div><p id="cx-gaveta" role="status" style="margin:10px 0 0"></p></div>';
+    (cxComDia() ? cxDiaCaixa(falta) : '<div class="cx-gav"><label>Troco que já estava<input id="cx-troco" inputmode="decimal" placeholder="0,00" value="' + esc(cxTroco()) + '"></label><label>Contei na gaveta<input id="cx-cont" inputmode="decimal" placeholder="0,00" value="' + esc(CX.cont) + '"></label></div><p id="cx-gaveta" role="status" style="margin:10px 0 0"></p>') + '</div>' + cxFechados();
 }
 function cxGaveta() {
   const el = $("cx-gaveta"); if (!el) return; const c = cxConta(), n = t => { t = t.trim(); const v = t ? num(t) : 0; return v === "" || !(v >= 0) ? null : v; }, tr = n($("cx-troco").value), ct = $("cx-cont").value.trim() ? n($("cx-cont").value) : undefined;
@@ -1755,9 +1794,9 @@ $("cx-form").onsubmit = async ev => {
   if (d.length < 2) return er("Escreva o que foi."); if (v === "" || !(v > 0)) return er("Escreva o valor, ex.: 89,90."); if (!dia) return er("Escolha o dia.");
   $("cx-salvar").disabled = true; try { await api("caixa_salvar", { id: CX.id, tipo: CX.tipo, descricao: d, categoria: $("cx-cat").value, valor: v, dia, forma: $("cx-forma").value }); $("dlg-caixa").close(); await carregarCaixa(true); mostrar($("cx-msg"), dia.slice(0, 7) === CX.mes ? "Salvo." : "Salvo em " + brData(dia) + ", que é outro mês.", "ok"); } catch (e) { er(e.message); } finally { $("cx-salvar").disabled = false; }
 };
-$("cx-corpo").addEventListener("input", ev => { const t = ev.target; if (t.id === "cx-troco") { cxTroco(t.value.trim()); cxGaveta(); } if (t.id === "cx-cont") { CX.cont = t.value; cxGaveta(); } });
+$("cx-corpo").addEventListener("input", ev => { const t = ev.target; if (t.id === "cx-troco") { cxTroco(t.value.trim()); cxGaveta(); } if (t.id === "cx-cont") { CX.cont = t.value; cxGaveta(); } if (t.id === "cx-obs") CX.obs = t.value; });
 $("cx-corpo").addEventListener("change", async ev => {
-  const t = ev.target; if (t.id === "cx-fdia") { const [a, b] = cxLimites(); if (t.value >= a && t.value <= b) { CX.dia = t.value; CX.cont = ""; desenharCaixa(); $("cx-fdia").focus(); } return; }
+  const t = ev.target; if (t.id === "cx-fdia") { const [a, b] = cxLimites(); if (t.value >= a && t.value <= b) { CX.dia = t.value; CX.cont = ""; CX.obs = ""; CX.corrige = false; desenharCaixa(); $("cx-fdia").focus(); } return; }
   const ch = t.dataset.cxforma; if (!ch) return; const r = CX.r, antes = r.formas[ch], f = t.value, noDia = !t.closest("details"), volta = () => { const s = [...document.querySelectorAll("#cx-corpo [data-cxforma]")].find(y => y.dataset.cxforma === ch && !y.closest("details") === noDia); if (s) s.focus({ preventScroll: true }); };
   if (f === "dividido") return;
   if (f === "dividir") {
@@ -1770,6 +1809,7 @@ $("cx-corpo").addEventListener("change", async ev => {
 });
 $("cx-corpo").addEventListener("click", async ev => {
   const b = ev.target.closest("button"); if (!b) return;
+  if (b.dataset.cxdia) return cxAcaoDia(b); if (b.dataset.cxverdia) { CX.dia = b.dataset.cxverdia; CX.cont = ""; CX.obs = ""; CX.corrige = false; desenharCaixa(); $("cx-fdia").scrollIntoView({ block: "center" }); return; }
   if (b.id === "cx-tsalvar") {
     const le = id => { const t = $(id).value.replace("%", "").trim(); if (!t) return ""; const v = num(t); return v === "" || !(v >= 0 && v <= 30) ? null : v; }, de = le("cx-tdeb"), cr = le("cx-tcre"); if (de === null || cr === null) return mostrar($("cx-tmsg"), "Escreva a porcentagem, de 0 a 30. Ex.: 3,19.", "erro");
     b.disabled = true; try { await api("caixa_taxas", { debito: de, credito: cr }); await carregarCaixa(true); mostrar($("cx-tmsg"), "Taxas salvas.", "ok"); } catch (e) { b.disabled = false; mostrar($("cx-tmsg"), e.message, "erro"); } return;
@@ -2468,7 +2508,7 @@ $("bl-data").value = hojeISO();
 <script src="atender.js?v=2"></script>
 <script src="nota.js?v=5"></script>
 <script src="cupom.js?v=2"></script>
-<script src="visual.js?v=4"></script>
+<script src="visual.js?v=5"></script>
 <script>
 carregar().then(() => { if (D) abrirAba((() => { try { return sessionStorage.getItem("sec_aba"); } catch (e) { return null; } })() || (document.documentElement.dataset.visual ? "inicio" : "agenda")); });
 </script>
