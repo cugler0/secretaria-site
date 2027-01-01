@@ -299,3 +299,10 @@ html[data-visual=novo][data-acesso] main.centro>.miudo{text-align:center}
 html[data-visual=novo] a{color:var(--ouro)} html[data-visual=novo] .marca a{color:inherit}
 html[data-visual=novo] input:-webkit-autofill{-webkit-text-fill-color:var(--txt);box-shadow:0 0 0 99px var(--s2) inset;caret-color:var(--txt)}
 @media (max-width:480px){html[data-visual=novo][data-acesso] .cartao{padding:24px 18px}}
+html[data-visual=novo][data-acesso="2"] main{width:100%;max-width:760px;margin:0 auto;padding:40px 20px 72px}
+html[data-visual=novo][data-acesso="2"] .cartao .tipos label:not(.inline){margin:0;background:var(--s2);border-color:var(--fio2);color:var(--txt);border-radius:11px} html[data-visual=novo][data-acesso="2"] .cartao .tipos label:not(.inline):has(input:checked){border-color:var(--ouro);background:var(--ouro-f)}
+html[data-visual=novo][data-acesso="2"] .item{background:var(--s2);border-color:var(--fio);border-radius:12px;padding:16px} html[data-visual=novo][data-acesso="2"]:not([data-tema=claro]) .item :is(input:not([type=checkbox]),select){background:var(--s1)}
+html[data-visual=novo][data-acesso="2"] .dias input{margin:0} html[data-visual=novo][data-acesso="2"] h2{font-size:1.15rem}
+@media (max-width:999px){html[data-visual=novo] #vn-cab #vn-link{padding:8px 12px;font-size:.87rem;min-height:40px}}
+html[data-visual=novo][data-acesso] select{padding:13px 12px;font-size:16px;margin-top:6px}
+html[data-visual=novo][data-acesso="1"] main.centro>:is(h1,.sub){text-align:center} html[data-visual=novo][data-acesso="1"] main.centro>.acoes{justify-content:center}

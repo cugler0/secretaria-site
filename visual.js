@@ -24,8 +24,8 @@ function vnMontar() {
   document.querySelector("header").append(vnEl("div", { id: "vn-pe" }, '<button type="button" id="vn-sair">Sair</button><button type="button" id="vn-tema"></button>'));
   $("vn-sair").onclick = () => $("sair").click(); $("vn-tema").onclick = () => vnTema(document.documentElement.dataset.tema === "claro" ? "escuro" : "claro"); vnTema();
   const main = document.querySelector("main");
-  main.prepend(vnEl("div", { id: "vn-cab" }, '<h1 id="vn-h"></h1><button type="button" class="sec vn-so-pc" id="vn-venda">Nova venda</button><button type="button" class="vn-so-pc" id="vn-novo">Novo agendamento</button>'));
-  $("vn-venda").onclick = () => abrirAba("vendas"); $("vn-novo").onclick = () => $("ag-novo").click();
+  main.prepend(vnEl("div", { id: "vn-cab" }, '<h1 id="vn-h"></h1><button type="button" class="sec" id="vn-link">Copiar link de agendamento</button><button type="button" class="sec vn-so-pc" id="vn-venda">Nova venda</button><button type="button" class="vn-so-pc" id="vn-novo">Novo agendamento</button>'));
+  $("vn-venda").onclick = () => abrirAba("vendas"); $("vn-link").onclick = vnLink; $("vn-novo").onclick = () => $("ag-novo").click();
   main.append(vnEl("section", { id: "s-inicio", class: "esconde" }, '<div id="vn-esp"></div><div id="vn-ini"></div>')); $("vn-ini").addEventListener("click", acaoEvento);
   document.body.append(vnEl("nav", { id: "vn-barra", "aria-label": "Atalhos" }, '<button type="button" data-ic="inicio" data-vb="inicio">Início</button><button type="button" data-ic="agenda" data-vb="agenda">Agenda</button><button type="button" data-ic="novo" data-vb="novo" class="vn-mais1">Agendar</button><button type="button" data-ic="vendas" data-vb="vendas">Venda</button><button type="button" data-ic="mais" data-vb="mais" aria-expanded="false">Mais</button>'));
   $("vn-barra").onclick = ev => { const b = ev.target.closest("[data-vb]"); if (!b) return; const k = b.dataset.vb; if (k === "mais") return vnMenu(!document.documentElement.classList.contains("vn-menu")); vnMenu(false); if (k === "novo") return $("ag-novo").click(); abrirAba(k); scrollTo(0, 0); };
@@ -67,7 +67,19 @@ abrirAba = function (nome) {
   if (nome === "inicio" && !(VN.on() && DONO)) nome = "agenda"; vnAbrir(nome); if (!VN.on()) return;
   const a = vnAba(); vnTitulo(a); vnMarcar(); if (a === "inicio") { vnInicio(); vnEsperando(); if (typeof carregarAtender === "function") carregarAtender(); } if (a === "vendas") { vnCatalogo(); vnReceber(); }
 };
-function vnTitulo(a) { $("vn-h").innerHTML = esc((a === "clientes" ? $("aba-clientes").textContent : VN_TIT[a]) || "") + (a === "inicio" ? "<small>" + esc((t => t.charAt(0).toUpperCase() + t.slice(1))(new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }))) + "</small>" : ""); $("vn-venda").classList.toggle("esconde", a === "vendas" || !vendeProduto()); }
+// Link para o cliente marcar sozinho: o mesmo da aba Negócio
+async function vnLink() {
+  const b = $("vn-link"), m = $("msg-geral"); if (b.disabled) return; b.disabled = true; let url = "";
+  const ler = api("link_ler").then(r => { if (!r.ativo) throw new Error("O link de agendamento está desligado. Para ligar, abra Negócio, no primeiro quadro."); return url = location.origin + "/agendar.html?n=" + encodeURIComponent(r.slug); });
+  try {
+    // no iPhone a cópia só vale se começar no toque, por isso o endereço entra como promessa
+    if (window.ClipboardItem && navigator.clipboard && navigator.clipboard.write) { const t = ler.then(u => new Blob([u], { type: "text/plain" })); t.catch(() => {}); try { await navigator.clipboard.write([new ClipboardItem({ "text/plain": t })]); } catch (e) { await ler; await navigator.clipboard.writeText(url); } }
+    else { await ler; await navigator.clipboard.writeText(url); }
+    mostrar(m, "Link copiado. É só colar na conversa com o cliente.", "ok");
+  } catch (e) { mostrar(m, url ? "Não deu para copiar sozinho. O link é: " + url : e.message, "erro"); }
+  b.disabled = false;
+}
+function vnTitulo(a) { $("vn-link").classList.toggle("esconde", !DONO || !["inicio", "agenda"].includes(a)); $("vn-h").innerHTML = esc((a === "clientes" ? $("aba-clientes").textContent : VN_TIT[a]) || "") + (a === "inicio" ? "<small>" + esc((t => t.charAt(0).toUpperCase() + t.slice(1))(new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }))) + "</small>" : ""); $("vn-venda").classList.toggle("esconde", a === "vendas" || !vendeProduto()); }
 
 // Cliente esperando a equipe: aparece também no Início e na barra do celular
 function vnEsperando() {
