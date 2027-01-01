@@ -16,6 +16,9 @@ html[data-visual=novo] .marca b{color:#7f9dff}
 html[data-visual=novo] ::selection{background:rgba(226,184,102,.3)}
 html[data-visual=novo] *{scrollbar-color:var(--fio2) transparent;scrollbar-width:thin}
 
+/* Cor de cada ramo: dourado na barbearia e no salão, azul-claro na clínica, lilás no pet shop e na veterinária */
+html[data-visual=novo][data-ramo=clinica]{--ouro:#7fc8e8;--ouro-h:#95d4ef;--no-ouro:#08202b;--ouro-f:rgba(127,200,232,.13)}
+html[data-visual=novo]:is([data-ramo=petshop],[data-ramo=veterinaria]){--ouro:#c0abf6;--ouro-h:#cebdf9;--no-ouro:#1b1233;--ouro-f:rgba(192,171,246,.14)}
 /* ---------- Estrutura: menu lateral ---------- */
 html[data-visual=novo] header{background:var(--fundo);border:0}
 html[data-visual=novo] .topo{max-width:none}
@@ -186,7 +189,7 @@ html[data-visual=novo] .vn-rec{display:grid;grid-template-columns:minmax(0,1fr) 
 
 html[data-visual=novo] #vn-vercar{display:none}
 @media (max-width:999px){html[data-visual=novo] #vn-vercar.tem{display:flex;justify-content:space-between;position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:19;padding:13px 18px;box-shadow:0 10px 30px rgba(0,0,0,.5)}}
-html[data-visual=novo] label:has(>#eq-busca)+*,html[data-visual=novo] #eq-resumo{margin-top:12px}
+html[data-visual=novo] label:has(>#eq-busca)+*,html[data-visual=novo] :is(#eq-resumo,#rc-lista){margin-top:12px}
 
 /* ---------- Clientes ---------- */
 html[data-visual=novo] #vn-cl{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
@@ -260,3 +263,22 @@ html[data-visual=novo] [data-ic=inter],html[data-visual=novo] nav.abas [data-aba
 html[data-visual=novo] [data-ic=receitas],html[data-visual=novo] nav.abas [data-aba=receitas]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3.500h12v17H6zM9 8h6M9 12h6M9 16h3'/%3E%3C/svg%3E")}
 html[data-visual=novo] [data-ic=mais],html[data-visual=novo] nav.abas [data-aba=mais]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M4 12h16M4 17h16'/%3E%3C/svg%3E")}
 html[data-visual=novo] [data-ic=novo],html[data-visual=novo] nav.abas [data-aba=novo]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E")}
+
+/* ---------- Internação ---------- */
+html[data-visual=novo] .it-dose.atraso{margin:0 -20px;padding:12px 20px} html[data-visual=novo] .it-dose.atraso .etiqueta{background:rgba(0,0,0,.35)}
+html[data-visual=novo] .rc-item{border-color:var(--fio2)} html[data-visual=novo] .it-reg{background:var(--s2)}
+@media (max-width:640px){html[data-visual=novo] .it-dose.atraso{margin:0 -16px;padding:12px 16px}}
+html[data-visual=novo][data-ramo=clinica] nav.abas [data-aba=servicos]{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 4.500h8v3H8zM8 6H5.500v14.500h13V6H16M9 12h6M9 16h4'/%3E%3C/svg%3E")}
+
+/* ---------- Entrar, senha e cadastro ---------- */
+html[data-visual=novo][data-acesso] body{padding:0;min-height:100dvh;display:grid;align-items:center}
+html[data-visual=novo][data-acesso] main.centro{width:100%;max-width:460px;margin:0 auto;padding:40px 20px}
+html[data-visual=novo][data-acesso] .marca{text-align:center;margin-bottom:28px!important;font-size:1.55rem!important}
+html[data-visual=novo][data-acesso] .cartao{padding:30px 28px;border-color:var(--fio);border-radius:18px}
+html[data-visual=novo][data-acesso] h1{font-size:1.45rem;letter-spacing:-.025em}
+html[data-visual=novo][data-acesso] .cartao label:not(.inline){margin-top:16px} html[data-visual=novo][data-acesso] input:not([type=checkbox],[type=radio]){padding:13px 14px;font-size:16px;margin-top:6px}
+html[data-visual=novo][data-acesso] .cartao button[type=submit]{width:100%;padding:13px;margin-top:10px}
+html[data-visual=novo][data-acesso] main.centro>.miudo{text-align:center}
+html[data-visual=novo] a{color:var(--ouro)} html[data-visual=novo] .marca a{color:inherit}
+html[data-visual=novo] input:-webkit-autofill{-webkit-text-fill-color:var(--txt);box-shadow:0 0 0 99px var(--s2) inset;caret-color:var(--txt)}
+@media (max-width:480px){html[data-visual=novo][data-acesso] .cartao{padding:24px 18px}}
