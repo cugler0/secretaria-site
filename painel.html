@@ -102,6 +102,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
 .cx-saldo{font-size:1.9rem;font-weight:700;margin:0;font-variant-numeric:tabular-nums}
 .cx-saldo.neg{color:var(--vermelho)}
 #s-caixa details>summary{cursor:pointer}
+.dv-l{display:grid;grid-template-columns:90px 1fr auto;gap:10px;align-items:center;margin-top:8px}.dv-l label{margin:0}.dv-l input{margin:0;min-width:0}
 .cx-forma{width:auto;justify-self:start;margin:0;padding:8px 10px;min-height:0}
 .cx-gav{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin:12px 0 0}
 .cx-gav label{margin:0}.cx-gav input{width:130px}
@@ -167,7 +168,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
 #dlg-evento dd{margin:0;white-space:pre-line}
 @media (max-width:560px){.mes .cel{min-height:64px}.mes .chip{font-size:0;height:6px;padding:0;border-left-width:0;background:var(--cor)}.mes .chip.bloq{background:#c9c4b8}.mes .mais{font-size:.68rem}.ag-barra h2{order:-1;flex-basis:100%}}
 </style>
-<link rel="stylesheet" href="visual.css?v=1">
+<link rel="stylesheet" href="visual.css?v=2">
 </head>
 <body>
 <header>
@@ -332,7 +333,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
       <div id="vd-itens" style="margin-top:12px"></div>
       <div id="vd-fim" class="esconde">
         <div class="linha"><label>Cliente (opcional)<input id="vd-cli" maxlength="60" autocomplete="off"></label><label>WhatsApp (opcional)<input id="vd-tel" type="tel" maxlength="20" autocomplete="off"></label><label>Desconto (R$)<input id="vd-desc" inputmode="decimal" maxlength="12" autocomplete="off"></label></div>
-        <p class="sub" style="margin:14px 0 6px">Como pagou</p><div class="cm-barra" id="vd-forma"><button type="button" class="sec" data-f="dinheiro">Dinheiro</button><button type="button" class="sec" data-f="pix">Pix</button><button type="button" class="sec" data-f="debito">Débito</button><button type="button" class="sec" data-f="credito">Crédito</button><button type="button" class="sec" data-f="outro">Outro</button></div>
+        <p class="sub" style="margin:14px 0 6px">Como pagou</p><div class="cm-barra" id="vd-forma"><button type="button" class="sec" data-f="dinheiro">Dinheiro</button><button type="button" class="sec" data-f="pix">Pix</button><button type="button" class="sec" data-f="debito">Débito</button><button type="button" class="sec" data-f="credito">Crédito</button><button type="button" class="sec" data-f="outro">Outro</button><button type="button" class="sec esconde" data-f="dividido" id="vd-dividir">Dividir</button></div><p id="vd-div" role="status" style="margin:8px 0 0"></p>
         <label id="vd-l-rec" class="esconde">Dinheiro recebido (R$)<input id="vd-rec" inputmode="decimal" maxlength="12" autocomplete="off" style="max-width:180px"></label><p id="vd-troco" style="margin:6px 0 0;font-weight:600"></p>
         <p class="sub" style="margin:12px 0 0">Total</p><p class="cx-saldo" id="vd-tot"></p>
         <div class="acoes"><button type="button" id="vd-ok">Finalizar venda</button><button type="button" class="sec" id="vd-limpar">Limpar</button></div>
@@ -1656,13 +1657,15 @@ $("cl-ficha").addEventListener("click", async ev => {
 const CX = { mes: "", n: 0, r: null, evs: [], id: "", tipo: "gasto", dia: "", cont: "" };
 const CX_FORMAS = () => ({ dinheiro: "Dinheiro", pix: "Pix", debito: "Débito", credito: "Crédito", outro: tipo() === "clinica" ? "Convênio ou outro" : "Outro" });
 const cxOps = (f, vazio) => '<option value="">' + vazio + '</option>' + Object.entries(CX_FORMAS()).map(([k, v]) => '<option value="' + k + '"' + (k === f ? " selected" : "") + '>' + v + '</option>').join("");
+// Divide o valor pelas partes marcadas. Se o valor mudou depois, a diferença fica sem forma (faltando) ou sai da última parte (sobrando).
+function cxPartes(resto, p) { const o = []; let q = resto; for (const k of p) { const v = Math.min(cent(Number(k.v) || 0), q); if (v > 0) { o.push({ f: k.f, v, t: k.t }); q = cent(q - v); } } if (q > 0) o.push({ f: "", v: q }); return o; }
 // Tudo o que entrou, com a forma de pagamento. Pix pago pela secretária já conta como Pix; a forma marcada vale para o resto.
 function cxReceb(o) {
-  const r = CX.r, l = [], nada = {}, por = (chave, x, pix) => { const v = Number(x.valor) || 0; if (!(v > 0)) return; const g = (chave ? (r.formas || nada)[chave] : { f: x.forma, t: x.taxa }) || nada, px = Math.min(Number(pix) || 0, v), resto = cent(v - px), f = resto > 0 ? g.f || "" : "pix"; l.push({ ...x, chave, valor: v, pix: px, resto, forma: f, tx: resto > 0 && (f === "debito" || f === "credito") ? cent(resto * (Number(g.t) || 0) / 100) : 0 }); };
+  const r = CX.r, l = [], nada = {}, por = (chave, x, pix) => { const v = Number(x.valor) || 0; if (!(v > 0)) return; const g = (chave ? (r.formas || nada)[chave] : { f: x.forma, t: x.taxa, p: x.partes }) || nada, px = Math.min(Number(pix) || 0, v), resto = cent(v - px), tax = (k, n, t) => k === "debito" || k === "credito" ? cent(n * (Number(t) || 0) / 100) : 0, pt = resto > 0 && Array.isArray(g.p) && g.p.length ? cxPartes(resto, g.p) : null, f = pt ? "dividido" : resto > 0 ? g.f || "" : "pix"; l.push({ ...x, chave, valor: v, pix: px, resto, forma: f, partes: pt, tx: pt ? cent(pt.reduce((s, k) => s + tax(k.f, k.v, k.t), 0)) : resto > 0 ? tax(f, resto, g.t) : 0 }); };
   o.feitos.forEach(i => por(i.id, i, r.pix[i.id])); r.avulsos.forEach(x => por("av:" + x.id, { ...x, nome: x.descricao })); r.vendidos.forEach(x => x.id && por("pk:" + x.id, { ...x, nome: x.nome + (x.quem ? ", " + x.quem : "") })); o.outras.forEach(x => por("", { ...x, nome: x.descricao, lanc: x.id })); (r.vendas || []).forEach(x => por("", { ...x, nome: "Venda: " + x.desc + (x.quem ? ", " + x.quem : "") }));
   return l;
 }
-const cxPorForma = l => l.reduce((o, x) => { if (x.pix) o.pix = cent((o.pix || 0) + x.pix); if (x.resto > 0) o[x.forma] = cent((o[x.forma] || 0) + x.resto); return o; }, {});
+const cxPorForma = l => l.reduce((o, x) => { if (x.pix) o.pix = cent((o.pix || 0) + x.pix); if (x.partes) x.partes.forEach(k => { o[k.f] = cent((o[k.f] || 0) + k.v); }); else if (x.resto > 0) o[x.forma] = cent((o[x.forma] || 0) + x.resto); return o; }, {});
 const cxTroco = v => { const k = "cx_troco_" + D.negocio.id; try { if (v === undefined) return localStorage.getItem(k) || ""; localStorage.setItem(k, v); } catch (e) {} return ""; };
 const CX_GASTOS = () => ({ clinica: ["Material de uso", "Medicamentos"], petshop: ["Produtos (shampoo, perfume)", "Enfeites e acessórios", "Produtos para vender"], veterinaria: ["Produtos (shampoo, perfume)", "Enfeites e acessórios", "Medicamentos e vacinas", "Produtos para vender"] }[tipo()] || ["Produtos e lâminas", "Produtos para vender"]).concat(["Aluguel", "Água, luz e gás", "Internet e telefone", "Equipamentos e manutenção", "Limpeza", "Equipe", "Divulgação", "Impostos e taxas", "Outros"]);
 const CX_ENTRADAS = ["Venda de produto", "Serviço por fora", "Convênio", "Outros"];
@@ -1690,14 +1693,15 @@ async function carregarCaixa(quieto) {
   catch (e) { if (vez === CX.n) { $("cx-corpo").innerHTML = ""; mostrar($("cx-msg"), e.message, "erro"); } return; }
   desenharCaixa();
 }
-const cxSel = x => x.chave && x.resto > 0 ? '<select class="cx-forma" data-cxforma="' + esc(x.chave) + '" data-dia="' + x.dia + '" aria-label="Como pagou: ' + esc(x.nome) + '">' + cxOps(x.forma, "Como pagou?") + '</select>' : "";
+const cxSemForma = x => x.resto > 0 && (x.partes ? x.partes.some(k => !k.f) : !x.forma);
+const cxSel = x => x.chave && x.resto > 0 ? '<select class="cx-forma" data-cxforma="' + esc(x.chave) + '" data-dia="' + x.dia + '" aria-label="Como pagou: ' + esc(x.nome) + '">' + cxOps(x.forma, "Como pagou?") + (x.partes ? '<option value="dividido" selected>Dividido</option>' : "") + (podeDividir() || x.partes ? '<option value="dividir">' + (x.partes ? "Mudar a divisão…" : "Dividir…") + "</option>" : "") + '</select>' + (x.partes ? '<div class="miudo" style="grid-column:1/-1">' + esc(partesTxt(x.partes)) + "</div>" : "") : "";
 const cxLinhas = (l, li) => { const p = cxPorForma(l); return Object.entries(CX_FORMAS()).filter(([k]) => p[k]).map(([k, v]) => li(v, p[k])).join("") + (p[""] ? li("Não marcado", p[""]) : ""); };
 function cxLimites() { const [a, m] = CX.mes.split("-").map(Number), fim = CX.mes + "-" + pad(new Date(a, m, 0).getDate()), h = hojeISO(); return [CX.mes + "-01", fim > h ? h : fim]; }
 function cxDiaHtml(c, li) {
   const [ini, fim] = cxLimites(); if (ini > fim) return ""; if (!(CX.dia >= ini && CX.dia <= fim)) { CX.dia = fim; CX.cont = ""; }
-  const l = c.receb.filter(x => x.dia === CX.dia).sort((a, b) => (a.hora || "99").localeCompare(b.hora || "99")), falta = l.filter(x => x.resto > 0 && !x.forma).length;
+  const l = c.receb.filter(x => x.dia === CX.dia).sort((a, b) => (a.hora || "99").localeCompare(b.hora || "99")), falta = l.filter(cxSemForma).length;
   return '<div class="cartao"><div class="cm-topo"><h2>Fechar o dia</h2><label style="margin:0"><span class="so-leitor">Dia</span><input type="date" id="cx-fdia" style="width:auto;margin:0" min="' + ini + '" max="' + fim + '" value="' + CX.dia + '"></label></div>' +
-    (l.length ? l.map(x => '<div class="cm-item"><div><strong class="cm-nome">' + esc(x.nome) + '</strong><div class="miudo">' + [x.hora, x.pix ? (x.resto > 0 ? reais(x.pix) + " já pago no Pix, faltam " + reais(x.resto) : x.chave ? "pago no Pix pela secretária" : "") : "", !x.chave ? (x.forma ? CX_FORMAS()[x.forma] : "forma não marcada") : ""].filter(Boolean).join(", ") + '</div></div><div class="cm-val">' + reais(x.valor) + '</div>' + (x.lanc ? '<button class="sec peq" data-cxeditar="' + x.lanc + '">Editar</button>' : cxSel(x)) + '</div>').join("") +
+    (l.length ? l.map(x => '<div class="cm-item"><div><strong class="cm-nome">' + esc(x.nome) + '</strong><div class="miudo">' + [x.hora, x.pix ? (x.resto > 0 ? reais(x.pix) + " já pago no Pix, faltam " + reais(x.resto) : x.chave ? "pago no Pix pela secretária" : "") : "", !x.chave ? (x.partes ? esc(partesTxt(x.partes)) : x.forma ? CX_FORMAS()[x.forma] : "forma não marcada") : ""].filter(Boolean).join(", ") + '</div></div><div class="cm-val">' + reais(x.valor) + '</div>' + (x.lanc ? '<button class="sec peq" data-cxeditar="' + x.lanc + '">Editar</button>' : cxSel(x)) + '</div>').join("") +
       '<dl class="cx-linhas" style="margin-top:12px">' + cxLinhas(l, li) + li("Total do dia", cent(l.reduce((t, x) => t + x.valor, 0)), "tot") + '</dl>' + (falta ? '<p class="miudo" style="margin:8px 0 0">' + (falta === 1 ? "Falta marcar como 1 pagou." : "Falta marcar como " + falta + " pagaram.") + '</p>' : "") : '<p class="vazio">Nada entrou neste dia.</p>') +
     '<div class="cx-gav"><label>Troco que já estava<input id="cx-troco" inputmode="decimal" placeholder="0,00" value="' + esc(cxTroco()) + '"></label><label>Contei na gaveta<input id="cx-cont" inputmode="decimal" placeholder="0,00" value="' + esc(CX.cont) + '"></label></div><p id="cx-gaveta" role="status" style="margin:10px 0 0"></p></div>';
 }
@@ -1725,7 +1729,7 @@ function desenharCaixa() {
     '<div class="cartao"><h2>Saiu</h2><dl class="cx-linhas">' + cats.map(([k, v]) => li(esc(k), v)).join("") + (r.comissoes.length ? li("Comissões pagas", c.vCom) : "") + (c.vTax ? li("Taxa da maquininha", c.vTax) : "") + li("Total", c.saiu, "tot") + '</dl>' + (!cats.length ? '<p class="miudo" style="margin:8px 0 0">Nenhum gasto anotado neste mês.</p>' : "") + '</div></div>' +
     cxDiaHtml(c, li) + (c.receb.length ? '<div class="cartao"><h2>Como pagaram no mês</h2><dl class="cx-linhas">' + cxLinhas(c.receb, li) + '</dl></div>' : "") +
     '<div class="cartao"><h2>Detalhes</h2>' + (c.feitos.length ? det("ag", "Atendimentos feitos (" + c.feitos.length + ")", c.feitos.map(i => item(i)).join("")) : "") + (r.avulsos.length ? det("av", "Sem horário marcado (" + r.avulsos.length + ")", r.avulsos.map(x => simples(x.descricao, curto(x.dia) + ", " + esc(prof(x.profissional_id)), x.valor, "av:" + x.id)).join("")) : "") + (r.vendidos.length ? det("pk", "Pacotes e clube (" + r.vendidos.length + ")", r.vendidos.map(x => simples(x.nome, curto(x.dia) + ", " + esc(x.quem || ""), x.valor, "pk:" + x.id)).join("")) : "") +
-    ((r.vendas || []).length ? det("ve", "Vendas (" + r.vendas.length + ")", r.vendas.map(x => simples(x.desc, curto(x.dia) + (x.quem ? ", " + esc(x.quem) : "") + (x.forma ? ", " + CX_FORMAS()[x.forma] : ""), x.valor)).join("")) : "") + (c.outras.length ? det("ou", "Outras entradas (" + c.outras.length + ")", c.outras.map(lanc).join("")) : "") + (c.gastos.length ? det("ga", "Gastos (" + c.gastos.length + ")", c.gastos.map(lanc).join("")) : "") + (r.comissoes.length ? det("co", "Comissões pagas (" + r.comissoes.length + ")", r.comissoes.map(x => simples(prof(x.profissional_id), curto(x.dia), x.valor)).join("")) : "") +
+    ((r.vendas || []).length ? det("ve", "Vendas (" + r.vendas.length + ")", r.vendas.map(x => simples(x.desc, curto(x.dia) + (x.quem ? ", " + esc(x.quem) : "") + (x.partes ? ", " + esc(partesTxt(x.partes)) : x.forma ? ", " + CX_FORMAS()[x.forma] : ""), x.valor)).join("")) : "") + (c.outras.length ? det("ou", "Outras entradas (" + c.outras.length + ")", c.outras.map(lanc).join("")) : "") + (c.gastos.length ? det("ga", "Gastos (" + c.gastos.length + ")", c.gastos.map(lanc).join("")) : "") + (r.comissoes.length ? det("co", "Comissões pagas (" + r.comissoes.length + ")", r.comissoes.map(x => simples(prof(x.profissional_id), curto(x.dia), x.valor)).join("")) : "") +
     (c.futuros.length ? det("fu", "Ainda vai acontecer (" + c.futuros.length + ")", c.futuros.map(i => item(i)).join("")) : "") + (c.faltas.length ? det("fa", "Faltaram, não contam (" + c.faltas.length + ")", c.faltas.map(i => item(i, true)).join("")) : "") + (c.feitos.length + c.futuros.length + c.faltas.length + r.lancamentos.length + r.avulsos.length + r.vendidos.length + (r.vendas || []).length + r.comissoes.length ? "" : '<p class="vazio">Nada neste mês ainda.</p>') + '</div>' +
     '<div class="cartao"><h2>Taxa da maquininha</h2><p class="sub">Quanto a maquininha desconta de cada venda. Vale para os pagamentos que você marcar daqui para frente.</p><div class="cx-gav"><label>Débito (%)<input id="cx-tdeb" inputmode="decimal" placeholder="Ex.: 1,99" value="' + pct(tx.debito) + '"></label><label>Crédito (%)<input id="cx-tcre" inputmode="decimal" placeholder="Ex.: 4,99" value="' + pct(tx.credito) + '"></label><button class="sec" id="cx-tsalvar">Salvar taxas</button></div><p class="msg" id="cx-tmsg" role="status"></p></div>';
   cxGaveta();
@@ -1747,6 +1751,11 @@ $("cx-corpo").addEventListener("input", ev => { const t = ev.target; if (t.id ==
 $("cx-corpo").addEventListener("change", async ev => {
   const t = ev.target; if (t.id === "cx-fdia") { const [a, b] = cxLimites(); if (t.value >= a && t.value <= b) { CX.dia = t.value; CX.cont = ""; desenharCaixa(); $("cx-fdia").focus(); } return; }
   const ch = t.dataset.cxforma; if (!ch) return; const r = CX.r, antes = r.formas[ch], f = t.value, noDia = !t.closest("details"), volta = () => { const s = [...document.querySelectorAll("#cx-corpo [data-cxforma]")].find(y => y.dataset.cxforma === ch && !y.closest("details") === noDia); if (s) s.focus({ preventScroll: true }); };
+  if (f === "dividido") return;
+  if (f === "dividir") {
+    const x = cxConta().receb.find(y => y.chave === ch); t.value = x && x.forma || ""; if (!x) return; mostrar($("cx-msg"), "");
+    return dividirPagamento(x.nome, x.resto, x.partes, async l => { const g = await api("caixa_forma", { chave: ch, forma: maiorParte(l), partes: l, dia: x.dia }); r.formas[ch] = { f: maiorParte(l), t: g.t, p: g.partes }; if (CX.r === r) desenharCaixa(); });
+  }
   if (f) r.formas[ch] = { f, t: (r.taxas || {})[f] ?? null }; else delete r.formas[ch]; mostrar($("cx-msg"), ""); desenharCaixa(); volta();
   try { const g = await api("caixa_forma", { chave: ch, forma: f, dia: t.dataset.dia }); if (f && r.formas[ch] && r.formas[ch].f === f && Number(r.formas[ch].t) !== Number(g.t)) { r.formas[ch].t = g.t; if (CX.r === r) desenharCaixa(); } }
   catch (e) { if (antes) r.formas[ch] = antes; else delete r.formas[ch]; if (CX.r === r) { desenharCaixa(); mostrar($("cx-msg"), "Não salvou a forma de pagamento. " + e.message, "erro"); $("cx-msg").scrollIntoView({ block: "center" }); } }
@@ -2433,14 +2442,14 @@ $("dm9-pet").addEventListener("click", () => trocarDemo9803("petshop"));
 // ---------- Início ----------
 $("bl-data").value = hojeISO();
 </script>
-<script src="extra.js?v=9"></script>
+<script src="extra.js?v=10"></script>
 <script src="camera.js?v=3"></script>
 <script src="importar.js?v=6"></script>
 <script src="clube.js?v=2"></script>
 <script src="atender.js?v=2"></script>
 <script src="nota.js?v=5"></script>
 <script src="cupom.js?v=2"></script>
-<script src="visual.js?v=2"></script>
+<script src="visual.js?v=3"></script>
 <script>
 carregar().then(() => { if (D) abrirAba((() => { try { return sessionStorage.getItem("sec_aba"); } catch (e) { return null; } })() || (document.documentElement.dataset.visual ? "inicio" : "agenda")); });
 </script>

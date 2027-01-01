@@ -132,7 +132,7 @@ function vnDesenharInicio(x) {
   const ent = vnPorDia(c.receb, nDias), entP = x.b ? vnPorDia(x.b.c.receb, nP) : null, soma = (l, n) => cent(l.slice(0, n).reduce((t, v) => t + v, 0)), totM = soma(ent, nDias), totP = entP ? soma(entP, dN) : null, hojeV = ent[dN - 1];
   const var_ = totP > 0 ? (totM - totP) / totP * 100 : null, txtVar = !totM ? "Nada entrou ainda neste mês." : totP == null ? "" : var_ == null ? "Nada entrou até o dia " + dN + " de " + nomePass + "." : '<span class="vn-va ' + (var_ >= 0 ? "ma" : "me") + '">' + (var_ >= 0 ? "▲ " : "▼ ") + Math.abs(var_).toLocaleString("pt-BR", { maximumFractionDigits: 0 }) + "%</span> em relação a " + reais(totP) + ", até o dia " + dN + " de " + nomePass + ".";
   const evH = x.a.evs.filter(e => !e.bloqueio && !e.dia_todo && String(e.inicio).slice(0, 10) === h && e.presenca !== "faltou").sort((a, b) => a.inicio < b.inicio ? -1 : 1), feitosH = evH.filter(e => new Date(e.fim || e.inicio) <= new Date()).length + x.a.r.avulsos.filter(a => a.dia === h).length, prox = evH.filter(e => new Date(e.fim || e.inicio) > new Date());
-  const falta = c.receb.filter(i => i.dia === h && i.resto > 0 && !i.forma && i.chave).length; VN.prox = prox;
+  const falta = c.receb.filter(i => i.dia === h && i.resto > 0 && cxSemForma(i) && i.chave).length; VN.prox = prox;
   // desempenho do mês: horários feitos e atendimentos sem horário marcado
   const pb = {}, sv = {}, usos = x.a.r.pacotes, val = Object.fromEntries(c.feitos.map(i => [i.id, i.valor || 0]));
   for (const e of x.a.evs) if (e.id in val) { const k = String(e.profissional_id), p = pb[k] = pb[k] || { n: 0, v: 0, nome: e.profissional }; p.n++; p.v = cent(p.v + val[e.id]); for (const s of servicosDoEvento(e)) sv[nomeSv(s)] = (sv[nomeSv(s)] || 0) + 1; }
@@ -192,7 +192,7 @@ function vnMontarVenda() {
   $("vn-cat").onclick = ev => { const b = ev.target.closest("[data-vs],[data-vp2]"); if (!b) return; if (b.dataset.vp2) return porNaVenda(EQ.l.find(p => String(p.id) === b.dataset.vp2), true); const s = D.servicos.find(x => String(x.id) === b.dataset.vs), ps = vnQuem(s); VN.sv.push({ k: ++VN.pq, s, preco: s.preco == null ? "" : Number(s.preco), prof: ps.some(p => String(p.id) === VN.ultimo) ? VN.ultimo : ps.length === 1 ? String(ps[0].id) : "" }); mostrar($("vd-msg"), ""); desenharVenda(); };
   $("vn-svs").addEventListener("input", ev => { const i = VN.sv.find(x => String(x.k) === ev.target.dataset.k); if (!i) return; if (ev.target.matches("select")) { i.prof = ev.target.value; if (i.prof) VN.ultimo = i.prof; } else { i.preco = num(ev.target.value); somaVenda(); } });
   $("vn-svs").addEventListener("click", ev => { const b = ev.target.closest("[data-vt]"); if (b) { VN.sv = VN.sv.filter(x => String(x.k) !== b.dataset.vt); desenharVenda(); } });
-  $("vn-rc").onclick = async ev => { const b = ev.target.closest("[data-vf]"); if (!b) return; const i = VN.rec[b.dataset.i]; $("vn-rc").querySelectorAll("button").forEach(x => { x.disabled = true; }); try { await api("caixa_forma", { chave: i.chave, forma: b.dataset.vf, dia: i.dia }); if (VN.ini) VN.ini.em = 0; mostrar($("msg-geral"), i.nome + ": " + reais(i.resto) + " em " + FORMAS_X[b.dataset.vf] + ".", "ok"); } catch (e) { mostrar($("msg-geral"), e.message, "erro"); } vnReceber(); };
+  $("vn-rc").onclick = async ev => { const b = ev.target.closest("[data-vf]"); if (!b) return; const i = VN.rec[b.dataset.i]; if (b.dataset.vf === "dividido") return dividirPagamento(i.nome, i.resto, i.partes, async l => { await api("caixa_forma", { chave: i.chave, forma: maiorParte(l), partes: l, dia: i.dia }); if (VN.ini) VN.ini.em = 0; mostrar($("msg-geral"), i.nome + ": " + partesTxt(l) + ".", "ok"); vnReceber(); }); $("vn-rc").querySelectorAll("button").forEach(x => { x.disabled = true; }); try { await api("caixa_forma", { chave: i.chave, forma: b.dataset.vf, dia: i.dia }); if (VN.ini) VN.ini.em = 0; mostrar($("msg-geral"), i.nome + ": " + reais(i.resto) + " em " + FORMAS_X[b.dataset.vf] + ".", "ok"); } catch (e) { mostrar($("msg-geral"), e.message, "erro"); } vnReceber(); };
 }
 const vnQuem = s => { const ids = (s.profissional_ids || []).map(String); return D.profissionais.filter(p => p.ativo && (!ids.length || ids.includes(String(p.id)))); };
 function vnCatalogo() {
@@ -208,26 +208,32 @@ desenharVenda = function () {
   vnDesVenda(); if (VN.on() && VN.sv.length) { if (!VD.itens.length) $("vd-itens").innerHTML = ""; $("vd-fim").classList.remove("esconde"); somaVenda(); } else if (VN.on() && !VD.itens.length) $("vd-itens").innerHTML = '<p class="vazio">Toque em um serviço ou produto para começar.</p>';
 };
 function vnVerCar() { const b = $("vn-vercar"), n = VD.itens.length + VN.sv.length; b.classList.toggle("tem", n > 0 && !VN.carVe); b.innerHTML = "<span>Ver carrinho (" + n + ")</span><span>" + reais(cent(Math.max(0, totVenda().t) + vnSvTotal())) + "</span>"; }
+totalPagar = () => VN.on() ? cent(Math.max(0, totVenda().t) + vnSvTotal()) : cent(Math.max(0, totVenda().t));
 const vnSoma = somaVenda;
 somaVenda = function () {
   vnSoma(); if (!VN.on()) return; vnVerCar(); const s = totVenda(), v = vnSvTotal(), t = cent(Math.max(0, s.t) + v); $("vd-desc").closest("label").classList.toggle("esconde", !VD.itens.length); $("vn-nd").classList.toggle("esconde", !(VD.itens.length && VN.sv.length)); if (!v) return; $("vd-tot").textContent = reais(t);
-  const r = Number(numV("vd-rec")) || 0; $("vd-troco").textContent = VD.forma === "dinheiro" && r ? (r >= t ? "Troco: " + reais(cent(r - t)) : "Faltam " + reais(cent(t - r))) : "";
+  $("vd-troco").textContent = trocoTxt(Number(numV("vd-rec")) || 0, parteDinheiro(t));
 };
 const vnZerar = zerarVenda; zerarVenda = function () { if (!VN.seg) VN.sv = []; vnZerar(); };
 // Produtos vão pela venda de sempre. Cada serviço vira um atendimento sem horário marcado, que já conta no Caixa e na comissão.
+// Tira um valor da fila de pagamentos: devolve o que saiu e o que sobrou
+function vnTirar(fila, valor) { const leva = [], sobra = []; let q = cent(valor); for (const p of fila) { const v = Math.min(p.v, q); if (v > 0) leva.push({ f: p.f, v: cent(v) }); q = cent(q - v); if (cent(p.v - v) > 0) sobra.push({ f: p.f, v: cent(p.v - v) }); } return [leva, sobra]; }
 async function vnFinalizar() {
   const er = m => mostrar($("vd-msg"), m, "erro"), b = $("vn-ok"); if (b.disabled) return; if (!VD.itens.length && !VN.sv.length) return er("O carrinho está vazio.");
   if (VN.sv.some(i => !i.prof)) return er("Escolha quem atendeu em cada serviço."); if (VN.sv.some(i => !(Number(i.preco) > 0 && Number(i.preco) <= 99999))) return er("Confira o preço dos serviços."); if (!VD.forma) return er("Escolha como o cliente pagou.");
-  const forma = VD.forma, tinha = VD.itens.length, chave = VD.chave, total = cent(Math.max(0, totVenda().t) + vnSvTotal()); b.disabled = true;
+  if (!divisaoBate()) return er("A divisão não bate com o total. Toque em Dividir de novo.");
+  const de = { forma: VD.forma, partes: VD.partes }, tinha = VD.itens.length, chave = VD.chave, total = totalPagar(), vProd = Math.max(0, totVenda().t); b.disabled = true;
+  // o que o cliente pagou vira uma fila: os produtos pegam primeiro, depois cada serviço
+  let fila = de.forma === "dividido" ? de.partes.map(p => ({ ...p })) : [{ f: de.forma, v: total }]; const usar = l => { VD.forma = l.length > 1 ? "dividido" : (l[0] || fila[0] || { f: "" }).f; VD.partes = l.length > 1 ? l : null; };
   try {
-    if (tinha) { VN.seg = true; try { await fecharVenda(); } finally { VN.seg = false; } if (VD.chave === chave) return; VD.forma = forma; desenharVenda(); } // não fechou: a mensagem já está na tela
+    if (tinha) { VN.seg = true; const [leva, sobra] = vnTirar(fila, vProd); usar(leva); try { await fecharVenda(); } finally { VN.seg = false; } if (VD.chave === chave) { VD.forma = de.forma; VD.partes = de.partes; somaVenda(); return; } fila = sobra; usar(fila); desenharVenda(); } // não fechou: a mensagem já está na tela
     if (!VN.sv.length) return; mostrar($("vd-msg"), "Salvando…"); const hoje = hojeISO(), ler = async () => (await api("caixa_ler", { mes: hoje.slice(0, 7) })).avulsos, feitos = []; let antes = new Set((await ler()).map(a => a.id)), semForma = 0;
     while (VN.sv.length) {
-      const i = VN.sv[0], desc = nomeSv(i.s), igual = a => !antes.has(a.id) && a.dia === hoje && String(a.profissional_id) === i.prof && Number(a.valor) === cent(i.preco) && a.descricao === desc; let falhou = null;
+      const i = VN.sv[0], [leva, sobra] = vnTirar(fila, cent(i.preco)), passou = () => { VN.sv.shift(); fila = sobra; usar(fila); }, desc = nomeSv(i.s), igual = a => !antes.has(a.id) && a.dia === hoje && String(a.profissional_id) === i.prof && Number(a.valor) === cent(i.preco) && a.descricao === desc; let falhou = null;
       try { await api("comissao_avulso", { profissional_id: i.prof, dia: hoje, servico_id: i.s.id, descricao: desc, valor: cent(i.preco) }); } catch (e) { falhou = e; }
-      let l; try { l = await ler(); } catch (e) { VN.sv.shift(); desenharVenda(); throw new Error(falhou ? "Não deu para saber se " + desc + " foi salvo. Confira no Caixa antes de lançar de novo." : desc + " foi salvo, mas sem a forma de pagamento. Marque no Caixa."); }
-      const a = l.find(igual); if (!a) { if (falhou) throw falhou; semForma++; } else { antes = new Set(l.map(x => x.id)); try { await api("caixa_forma", { chave: "av:" + a.id, forma, dia: hoje }); } catch (e) { semForma++; } } // caiu a internet na volta: confere no Caixa se já tinha salvo, para não lançar duas vezes
-      VN.sv.shift(); feitos.push(desc);
+      let l; try { l = await ler(); } catch (e) { passou(); desenharVenda(); throw new Error(falhou ? "Não deu para saber se " + desc + " foi salvo. Confira no Caixa antes de lançar de novo." : desc + " foi salvo, mas sem a forma de pagamento. Marque no Caixa."); }
+      const a = l.find(igual); if (!a) { if (falhou) throw falhou; semForma++; } else { antes = new Set(l.map(x => x.id)); try { await api("caixa_forma", { chave: "av:" + a.id, forma: maiorParte(leva), dia: hoje, ...(leva.length > 1 ? { partes: leva } : {}) }); } catch (e) { semForma++; } } // caiu a internet na volta: confere no Caixa se já tinha salvo, para não lançar duas vezes
+      passou(); feitos.push(desc);
     }
     zerarVenda(); if (VN.ini) VN.ini.em = 0; mostrar($("vd-msg"), "Registrado: " + reais(total) + "." + (semForma ? " Falta marcar a forma de pagamento de " + semForma + (semForma === 1 ? " serviço" : " serviços") + " no Caixa." : ""), semForma ? "erro" : "ok"); vnReceber();
   } catch (e) { desenharVenda(); er((tinha && VD.chave !== chave ? "Os produtos foram vendidos. Faltou o serviço: " : "") + e.message); } finally { b.disabled = false; }
@@ -235,8 +241,8 @@ async function vnFinalizar() {
 // Atendimentos da Agenda que terminaram hoje e ainda não têm a forma de pagamento
 async function vnReceber() {
   const cx = $("vn-rc"); if (!DONO) return cx.classList.add("esconde"); const neg = String(D.negocio.id), vez = VN.vr = (VN.vr || 0) + 1;
-  try { const h = hojeISO(), [r, l] = await Promise.all([api("caixa_ler", { mes: h.slice(0, 7) }), api("agenda_listar", { de: h, ate: h })]); if (vez !== VN.vr || neg !== String(D.negocio.id)) return; VN.rec = vnConta(r, l.eventos || []).receb.filter(i => i.dia === h && i.chave && i.resto > 0 && !i.forma); } catch (e) { return; }
-  cx.classList.toggle("esconde", !VN.rec.length); cx.innerHTML = "<h2>Atendimentos de hoje para receber</h2><p class=\"sub\">Toque em como o cliente pagou.</p>" + VN.rec.map((i, k) => '<div class="vn-rec"><div><strong style="font-weight:500">' + esc(i.nome) + '</strong><div class="miudo">' + esc([i.hora, i.prof].filter(Boolean).join(", ")) + '</div></div><div class="cm-val" style="font-weight:600">' + reais(i.resto) + '</div><div class="vn-fs">' + Object.entries(FORMAS_X).map(([f, t]) => '<button type="button" class="sec peq" data-vf="' + f + '" data-i="' + k + '">' + t + "</button>").join("") + "</div></div>").join("");
+  try { const h = hojeISO(), [r, l] = await Promise.all([api("caixa_ler", { mes: h.slice(0, 7) }), api("agenda_listar", { de: h, ate: h })]); if (vez !== VN.vr || neg !== String(D.negocio.id)) return; VN.rec = vnConta(r, l.eventos || []).receb.filter(i => i.dia === h && i.chave && cxSemForma(i)); } catch (e) { return; }
+  cx.classList.toggle("esconde", !VN.rec.length); cx.innerHTML = "<h2>Atendimentos de hoje para receber</h2><p class=\"sub\">Toque em como o cliente pagou.</p>" + VN.rec.map((i, k) => '<div class="vn-rec"><div><strong style="font-weight:500">' + esc(i.nome) + '</strong><div class="miudo">' + esc([i.hora, i.prof].filter(Boolean).join(", ")) + '</div></div><div class="cm-val" style="font-weight:600">' + reais(i.resto) + '</div><div class="vn-fs">' + [...Object.entries(FORMAS_X), ["dividido", "Dividir"]].map(([f, t]) => '<button type="button" class="sec peq" data-vf="' + f + '" data-i="' + k + '">' + t + "</button>").join("") + "</div></div>").join("");
 }
 
 // ---------- Clientes: filtros rápidos ----------
