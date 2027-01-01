@@ -187,6 +187,7 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
     <button role="tab" data-aba="resumo" id="aba-resumo" class="so-dono">Resumo</button>
     <button role="tab" data-aba="caixa" id="aba-caixa" class="so-dono">Caixa</button>
     <button role="tab" data-aba="comissao" id="aba-comissao" class="so-dono">Comissões</button>
+    <button role="tab" data-aba="nota" id="aba-nota" class="so-dono">Nota fiscal</button>
     <button role="tab" data-aba="servicos" id="aba-servicos" class="esconde">Serviços</button>
     <button role="tab" data-aba="pacotes" id="aba-pacotes" class="esconde">Pacotes</button>
     <button role="tab" data-aba="clube" id="aba-clube" class="esconde">Clube</button>
@@ -357,6 +358,13 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
     </div>
     <p class="msg" id="cx-msg" role="status"></p>
     <div id="cx-corpo"></div>
+  </section>
+
+  <!-- NOTA FISCAL -->
+  <section id="s-nota" class="esconde">
+    <details class="ajuda"><summary>Como funciona a Nota fiscal</summary><ul><li>É a nota de <strong>serviço</strong> (corte, banho, consulta). Produto vendido no balcão usa outro tipo de nota, que não sai por aqui.</li><li><strong>Primeiro configure:</strong> dados fiscais, que o contador passa, e o certificado digital A1 da empresa.</li><li><strong>Para emitir:</strong> abra o atendimento na Agenda, depois do horário, e toque em Nota fiscal.</li><li>Cada atendimento tem uma nota só, mesmo se tocar duas vezes.</li><li><strong>Governo fora do ar?</strong> A nota fica em Enviando e é resolvida sozinha. Não emita outra.</li></ul></details>
+    <div class="cm-topo" style="margin-bottom:12px"><h2>Nota fiscal</h2><button type="button" class="sec peq esconde" id="nf-nova">Nota sem agendamento</button></div>
+    <p class="msg" id="nf-msg" role="status"></p><div id="nf-corpo"></div>
   </section>
 
   <!-- COMISSÕES -->
@@ -818,6 +826,7 @@ function abrirAba(nome) {
   document.querySelectorAll("main > section").forEach(s => s.classList.toggle("esconde", s.id !== "s-" + nome));
   try { sessionStorage.setItem("sec_aba", nome); } catch (e) {}
   if ((["pacotes", "clube"].includes(nome) && !temPacotes()) || (nome === "frete" && !ePet()) || (nome === "vendas" && !vendeProduto()) || (["inter", "receitas"].includes(nome) && !eVet())) return abrirAba("agenda");
+  if (nome === "nota") { if (!DONO) return abrirAba("agenda"); carregarNota(); }
   if (nome === "frete") carregarFrete();
   if (nome === "vendas") carregarVendas(); if (nome === "clube") carregarClube(); if (nome === "estoque") carregarEstoque(); if (nome === "inter") carregarInter(); if (nome === "receitas") carregarReceitas();
   if (nome === "agenda") { carregarAgenda(); if (typeof carregarAtender === "function") carregarAtender(); }
@@ -1251,7 +1260,7 @@ function desenharGrade(cols) {
 function botoesEvento(e) {
   return e.bloqueio
     ? '<button class="sec peq" data-liberar=\'' + esc(JSON.stringify({ p: e.profissional_id, i: e.inicio, f: e.fim, t: e.dia_todo })) + '\'>Liberar</button>'
-    : botoesPresenca(e) + botoesConfirmar(e) + ((ePet() && e.telefone) ? '<button class="sec peq" data-pronto="' + esc(linkPronto(e)) + '">Avisar que está pronto</button> ' : "") + (!DONO && passou(e) ? "" : '<button class="perigo peq" data-desmarcar="' + esc(e.id) + '" data-agenda="' + esc(e.id_agenda) + '" data-info="' + esc(e.titulo + " - " + new Date(e.inicio).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })) + '">Desmarcar</button>');
+    : botoesPresenca(e) + (typeof botaoNota === "function" ? botaoNota(e) : "") + botoesConfirmar(e) + ((ePet() && e.telefone) ? '<button class="sec peq" data-pronto="' + esc(linkPronto(e)) + '">Avisar que está pronto</button> ' : "") + (!DONO && passou(e) ? "" : '<button class="perigo peq" data-desmarcar="' + esc(e.id) + '" data-agenda="' + esc(e.id_agenda) + '" data-info="' + esc(e.titulo + " - " + new Date(e.inicio).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })) + '">Desmarcar</button>');
 }
 function desenharLista(evs) {
   if (!evs.length) return '<p class="vazio">Nenhum horário marcado nesse período.</p>';
@@ -2427,6 +2436,7 @@ $("bl-data").value = hojeISO();
 <script src="importar.js?v=6"></script>
 <script src="clube.js?v=2"></script>
 <script src="atender.js?v=2"></script>
+<script src="nota.js?v=1"></script>
 <script>
 carregar().then(() => { if (D) abrirAba((() => { try { return sessionStorage.getItem("sec_aba"); } catch (e) { return null; } })() || "agenda"); });
 </script>
