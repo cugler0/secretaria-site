@@ -581,6 +581,24 @@ dialog::backdrop{background:rgba(20,24,32,.45)}
   <!-- SECRETÁRIA -->
   <section id="s-secretaria" class="esconde">
     <details class="ajuda"><summary>Como funciona a Secretária</summary><ul><li>Ela responde no WhatsApp, marca, remarca, cancela e manda lembretes.</li><li><strong>Quando a sua equipe responde um cliente:</strong> ela para só naquela conversa. Volta quando alguém toca em Atendido no topo da Agenda, ou sozinha, 12 horas depois da última mensagem da equipe.</li><li><strong>Só nos horários que eu escolher:</strong> fora deles a sua equipe responde. Uma conversa já começada ela termina, por até 30 minutos.</li><li><strong>Conversas do mês:</strong> uma conversa é um cliente no mesmo dia, com quantas mensagens for. Só responder "sim" ao lembrete não conta, nem conversa atendida só pela equipe.</li><li><strong>Regras extras:</strong> escreva o que ela precisa saber e não tem campo próprio. Ex.: tem estacionamento.</li></ul></details>
+    <details class="ajuda" id="aj-gestor"><summary>O que o gestor pede por áudio no WhatsApp</summary><ul>
+      <li>Mande áudio ou texto do seu celular para o <strong>WhatsApp do negócio</strong>. Ele mostra um resumo e só grava depois do seu <strong>sim</strong>.</li>
+      <li class="so-barba"><strong>Marcar:</strong> "Marca cabelo e barba pro João, segunda às dez."</li>
+      <li class="so-pet"><strong>Marcar:</strong> "Marca um banho pro Thor, segunda às nove."</li>
+      <li class="so-clinica"><strong>Marcar:</strong> "Marca consulta pra Maria com a doutora Ana, terça às duas da tarde."</li>
+      <li>Precisa falar o <strong>nome, o dia e a hora</strong>. O que faltar ele completa pelo cadastro, escolhe quem está livre ou anota "a confirmar".</li>
+      <li class="nao-pet"><strong>Mudar:</strong> "Passa o João pra quinta às três."</li>
+      <li class="so-pet"><strong>Mudar:</strong> "Passa o Thor pra quinta às três."</li>
+      <li class="nao-pet"><strong>Desmarcar:</strong> "Desmarca o João de segunda."</li>
+      <li class="so-pet"><strong>Desmarcar:</strong> "Desmarca o Thor de segunda."</li>
+      <li><strong>Agenda:</strong> "Quem está marcado amanhã?" ou "Fecha a agenda na sexta à tarde."</li>
+      <li class="so-vet"><strong>Internar:</strong> "Interna o Thor da Maria, vômito desde ontem, box três, alérgico a dipirona." Diga sempre a alergia.</li>
+      <li class="so-vet"><strong>Evolução:</strong> "Thor, trinta e oito e meio, comeu metade da ração."</li>
+      <li class="so-vet"><strong>Consultar:</strong> "Como está o Thor?" ou "Quem está internado?"</li>
+      <li class="so-vet">Receita, dose aplicada e alta são feitas só no painel, na aba Internação.</li>
+      <li>Um pedido por vez. São até <strong>40 mensagens por dia</strong>, e cada áudio pode ter até 2 minutos.</li>
+      <li>Funciona só no número que a Automatikai liberou como gestor. Para liberar ou tirar um número, fale com a gente.</li>
+    </ul></details>
     <div class="cartao">
       <div class="robo-grande">
         <span class="chave"><input type="checkbox" id="robo" aria-label="Secretária respondendo"><span></span></span>
@@ -856,7 +874,7 @@ async function carregar() {
   document.querySelectorAll(".so-dono").forEach(e => e.classList.toggle("esconde", !DONO));
   document.querySelectorAll(".so-clinica").forEach(e => e.classList.toggle("esconde", tipo() !== "clinica"));
   document.querySelectorAll(".nao-clinica").forEach(e => e.classList.toggle("esconde", tipo() === "clinica"));
-  document.querySelectorAll(".so-pet").forEach(e => e.classList.toggle("esconde", !ePet())); document.querySelectorAll(".nao-pet").forEach(e => e.classList.toggle("esconde", ePet()));
+  document.querySelectorAll(".so-pet").forEach(e => e.classList.toggle("esconde", !ePet())); document.querySelectorAll(".so-vet").forEach(e => e.classList.toggle("esconde", tipo() !== "veterinaria")); document.querySelectorAll(".so-barba").forEach(e => e.classList.toggle("esconde", ePet() || tipo() === "clinica")); document.querySelectorAll(".nao-pet").forEach(e => e.classList.toggle("esconde", ePet()));
   $("aba-servicos").classList.toggle("esconde", !DONO);
   $("sv-nome").placeholder = tipo() === "clinica" ? "Ex.: Limpeza" : ePet() ? "Ex.: Banho" : "Ex.: Corte de cabelo"; $("sv-ins").placeholder = tipo() === "clinica" ? "Ex.: não coma 2 horas antes" : ePet() ? "Ex.: traga a carteira de vacinação" : "Ex.: venha com o cabelo lavado"; $("sv-ret").placeholder = tipo() === "clinica" ? "Ex.: 180 para limpeza" : "Ex.: 20 para corte";
   $("sv-l-quem").textContent = tipo() === "clinica" ? "Quem faz" : "Quem faz (nenhum marcado = todos)";
